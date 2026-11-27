@@ -2,8 +2,6 @@ use alloy_primitives::U256;
 use asm_rs::{assemble, Arch};
 use ferreth_compiler::{
     compiler::{compile_evm_bytecode, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE},
-    decode,
-    execution::ProgramRunner,
     orchestrator::{
         execute_guest_dup1, execute_guest_dup1_with_initial_stack, execute_guest_evm_bytecode,
     },
@@ -151,15 +149,5 @@ fn rc_ro_and_generator_share_the_linked_rv64_behavior() {
     assert_eq!(
         assemble(generated.assembly(), Arch::Rv64).expect("reassemble DUP1"),
         generated.machine_code()
-    );
-}
-
-#[test]
-fn legacy_host_stack_runner_rejects_dup1() {
-    let mut runner = ProgramRunner::new().expect("initialize legacy arithmetic runner");
-    let instructions = decode(&[0x60, 0x05, 0x80]).expect("decode DUP1 bytecode");
-    assert_eq!(
-        runner.run(&instructions).unwrap_err(),
-        "DUP1 requires the stack-aware RV64 guest execution path"
     );
 }

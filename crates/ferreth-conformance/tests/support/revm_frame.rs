@@ -17,7 +17,7 @@ pub fn run_cancun_frame(
     code: &[u8],
     initial_stack: &[U256],
     limit: u64,
-) -> (Interpreter<EthInterpreter>, InterpreterResult) {
+) -> Result<(Interpreter<EthInterpreter>, InterpreterResult), String> {
     let spec = SpecId::CANCUN;
     let mut interpreter = Interpreter::<EthInterpreter>::new(
         SharedMemory::new(),
@@ -28,10 +28,9 @@ pub fn run_cancun_frame(
         limit,
     );
     for &word in initial_stack {
-        assert!(
-            interpreter.stack.push(word),
-            "{id} REVM stack seed overflow"
-        );
+        if !interpreter.stack.push(word) {
+            return Err(format!("{id} REVM stack seed overflow"));
+        }
     }
     let action = interpreter.run_plain(
         &instruction_table::<EthInterpreter, DummyHost>(),
@@ -39,7 +38,7 @@ pub fn run_cancun_frame(
         &mut DummyHost::new(spec),
     );
     let InterpreterAction::Return(raw) = action else {
-        panic!("{id} {action:?}")
+        return Err(format!("{id} {action:?}"));
     };
-    (interpreter, raw)
+    Ok((interpreter, raw))
 }

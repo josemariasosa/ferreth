@@ -1,9 +1,5 @@
 use alloy_primitives::U256;
-use ferreth_compiler::{
-    decode,
-    execution::{ProgramRunner, Rv64Runner},
-    Opcode,
-};
+use ferreth_compiler::{decode, execution::Rv64Runner, Opcode};
 
 #[test]
 fn arithmetic_runners_preserve_historical_instruction_metrics() {
@@ -29,20 +25,6 @@ fn arithmetic_runners_preserve_historical_instruction_metrics() {
             opcode.name()
         );
     }
-}
-
-#[test]
-fn decoded_program_rejects_stack_underflow() {
-    let mut runner = ProgramRunner::new().expect("initialize RV64 program runners");
-    for bytecode in [&[0x01][..], &[0x60, 0x01, 0x03][..]] {
-        let program = decode(bytecode).expect("decode underflow program");
-        let expected_index = program.len() - 1;
-        assert_eq!(
-            runner.run(&program),
-            Err(format!("stack underflow at instruction {expected_index}"))
-        );
-    }
-    assert_eq!(runner.run(&[]), Err("empty result stack".to_owned()));
 }
 
 #[test]

@@ -35,7 +35,8 @@ struct SettledFrame<'a> {
 }
 
 fn check(id: &str, code: &[u8], limit: u64, reference: RawReference<'_>, frame: SettledFrame<'_>) {
-    let (interpreter, raw) = run_cancun_frame(id, code, &[], limit);
+    let (interpreter, raw) =
+        run_cancun_frame(id, code, &[], limit).unwrap_or_else(|error| panic!("{error}"));
     let stack = interpreter.stack.data();
     eprintln!(
         "{id} REVM {:?}, remaining={}, used={}, stack={}, pc={}",

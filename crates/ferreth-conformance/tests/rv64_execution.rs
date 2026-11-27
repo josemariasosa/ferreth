@@ -1,13 +1,16 @@
 use Instruction::{Add, Push, Sub};
 use ferreth_compiler::{
     Instruction, Opcode, decode,
-    execution::{DEFAULT_RANDOM_SEED, ProgramRunner, Rv64Runner, directed_cases, hex, random_u256},
+    execution::{DEFAULT_RANDOM_SEED, Rv64Runner, directed_cases, hex, random_u256},
     orchestrator::execute_guest_evm_bytecode_with_initial_stack,
     rv64::guest::GuestExecutionStatus,
 };
 use ferreth_conformance::{run_evm, run_evm_bytecode};
 use revm::{interpreter::InstructionResult, primitives::U256};
 
+#[path = "support/arithmetic.rs"]
+mod arithmetic;
+use arithmetic::next_program_random;
 #[path = "support/revm_frame.rs"]
 mod revm_frame;
 use revm_frame::run_cancun_frame;
@@ -131,223 +134,6 @@ fn evm_sub_matches_rv64() {
     }
 }
 
-fn run_evm_program(program: &[Instruction]) -> Result<U256, String> {
-    let mut bytecode = Vec::new();
-    for instruction in program {
-        match instruction {
-            Instruction::Stop => bytecode.push(0x00),
-            Push(value) => {
-                bytecode.push(0x7f);
-                bytecode.extend_from_slice(&value.to_be_bytes::<32>());
-            }
-            Add => bytecode.push(Opcode::Add.evm_byte()),
-            Sub => bytecode.push(Opcode::Sub.evm_byte()),
-            Instruction::Gas => panic!("legacy ProgramRunner test helper does not execute GAS"),
-            Instruction::Pop => panic!("legacy ProgramRunner test helper does not execute POP"),
-            Instruction::Dup1 => {
-                panic!("legacy ProgramRunner test helper does not execute DUP1")
-            }
-        }
-    }
-    run_evm_arithmetic_bytecode(&bytecode)
-}
-
-fn run_evm_arithmetic_bytecode(bytecode: &[u8]) -> Result<U256, String> {
-    let mut wrapped = bytecode.to_vec();
-    // Return the top stack value, leaving any lower values untouched.
-    wrapped.extend_from_slice(&[0x60, 0x00, 0x52, 0x60, 0x20, 0x60, 0x00, 0xf3]);
-    run_evm_bytecode(wrapped)
-}
-
-fn assert_program_parity(
-    runner: &mut ProgramRunner,
-    program: &[Instruction],
-    label: &str,
-    expected: Option<U256>,
-) {
-    let evm = run_evm_program(program);
-    let rv64 = runner.run(program);
-    let context = format!(
-        "{label}; seed=0x{DEFAULT_RANDOM_SEED:016x}; program={program:#?}; revm={evm:?}; RV64={rv64:?}"
-    );
-    let evm = evm.unwrap_or_else(|error| panic!("{context}; revm failed: {error}"));
-    let rv64 = rv64.unwrap_or_else(|error| panic!("{context}; RV64 failed: {error}"));
-    assert_eq!(evm, rv64, "{context}");
-    if let Some(expected) = expected {
-        assert_eq!(
-            evm,
-            expected,
-            "{context}; directed expected={}",
-            hex(expected)
-        );
-        assert_eq!(
-            rv64,
-            expected,
-            "{context}; directed expected={}",
-            hex(expected)
-        );
-    }
-}
-
-#[test]
-fn decoded_sample_matches_revm() {
-    let bytecode = [
-        0x60, 0x03, 0x60, 0x07, 0x01, 0x60, 0x14, 0x60, 0x05, 0x03, 0x01,
-    ];
-    let program = decode(&bytecode).expect("decode sample bytecode");
-    assert_eq!(
-        program,
-        vec![
-            Push(U256::from(3)),
-            Push(U256::from(7)),
-            Add,
-            Push(U256::from(20)),
-            Push(U256::from(5)),
-            Sub,
-            Add
-        ]
-    );
-    let evm = run_evm_arithmetic_bytecode(&bytecode).expect("execute original bytecode in revm");
-    let rv64 = ProgramRunner::new()
-        .and_then(|mut runner| runner.run(&program))
-        .expect("execute decoded program in RV64");
-    let expected = U256::from_limbs([u64::MAX - 4, u64::MAX, u64::MAX, u64::MAX]);
-    assert_eq!(evm, expected);
-    assert_eq!(rv64, expected);
-    println!("decoded sample revm result: {}", hex(evm));
-    println!("decoded sample RV64 result: {}", hex(rv64));
-}
-
-#[test]
-fn decoded_full_width_program_matches_revm_across_limbs() {
-    let operands = [
-        U256::from_limbs([u64::MAX, u64::MAX, u64::MAX, 0x1234]),
-        U256::from_limbs([1, 0, 0, 1]),
-        U256::from_limbs([1, 0, 0, 1]),
-        U256::from_limbs([0, 0, 0, 0x1236]),
-    ];
-    let mut bytecode = Vec::new();
-    for (index, value) in operands.into_iter().enumerate() {
-        bytecode.push(0x7f);
-        bytecode.extend_from_slice(&value.to_be_bytes::<32>());
-        if index == 1 {
-            bytecode.push(0x01);
-        }
-    }
-    bytecode.extend_from_slice(&[0x03, 0x01]);
-    let program = decode(&bytecode).expect("decode full-width bytecode");
-    let evm = run_evm_arithmetic_bytecode(&bytecode).expect("execute full-width bytecode in revm");
-    let rv64 = ProgramRunner::new()
-        .and_then(|mut runner| runner.run(&program))
-        .expect("execute full-width decoded program in RV64");
-    let expected = U256::from_limbs([u64::MAX, u64::MAX, u64::MAX, 0x246a]);
-    assert_eq!(evm, expected);
-    assert_eq!(rv64, expected);
-    println!("full-width revm result: {}", hex(evm));
-    println!("full-width RV64 result: {}", hex(rv64));
-}
-
-#[test]
-fn mixed_arithmetic_directed_programs() {
-    let n = |value: u64| U256::from(value);
-    let three_limb_max = U256::from_limbs([u64::MAX, u64::MAX, u64::MAX, 0]);
-    let cases = [
-        (
-            "ADD then SUB",
-            vec![Push(n(3)), Push(n(7)), Add, Push(n(2)), Sub],
-            U256::from_limbs([u64::MAX - 7, u64::MAX, u64::MAX, u64::MAX]),
-        ),
-        (
-            "SUB then ADD",
-            vec![Push(n(5)), Push(n(20)), Sub, Push(n(7)), Add],
-            n(22),
-        ),
-        (
-            "multiple dependent operations",
-            vec![
-                Push(n(10)),
-                Push(n(25)),
-                Add,
-                Push(n(5)),
-                Sub,
-                Push(n(2)),
-                Add,
-            ],
-            U256::from_limbs([u64::MAX - 27, u64::MAX, u64::MAX, u64::MAX]),
-        ),
-        (
-            "overflow then underflow",
-            vec![
-                Push(n(1)),
-                Push(U256::MAX),
-                Push(n(1)),
-                Add,
-                Sub,
-                Push(U256::ZERO),
-                Add,
-            ],
-            U256::MAX,
-        ),
-        (
-            "multi-limb carry then borrow",
-            vec![Push(n(1)), Push(three_limb_max), Push(n(1)), Add, Sub],
-            three_limb_max,
-        ),
-        (
-            "top operand first",
-            vec![Push(n(5)), Push(n(7)), Sub, Push(n(3)), Add],
-            n(5),
-        ),
-        (
-            "multiple stack values and top result",
-            vec![Push(n(999)), Push(n(10)), Push(n(7)), Push(n(50)), Sub, Add],
-            n(53),
-        ),
-    ];
-    let mut runner = ProgramRunner::new().expect("initialize RV64 program runners");
-    for (label, program, expected) in cases {
-        assert_program_parity(&mut runner, &program, label, Some(expected));
-    }
-}
-
-fn next_program_random(state: &mut u64) -> u64 {
-    random_u256(state).as_limbs()[0]
-}
-
-#[test]
-fn mixed_arithmetic_random_programs() {
-    const PROGRAMS: usize = 500;
-    let mut runner = ProgramRunner::new().expect("initialize RV64 program runners");
-    let mut state = DEFAULT_RANDOM_SEED;
-    for index in 0..PROGRAMS {
-        let operations = 3 + (next_program_random(&mut state) % 18) as usize;
-        let mut program = vec![Push(random_u256(&mut state)), Push(random_u256(&mut state))];
-        let mut depth = 2;
-        for operation_index in 0..operations {
-            if depth < 2 || next_program_random(&mut state).is_multiple_of(4) {
-                program.push(Push(random_u256(&mut state)));
-                depth += 1;
-            }
-            let instruction = match operation_index {
-                0 if index % 2 == 0 => Add,
-                0 => Sub,
-                1 if index % 2 == 0 => Sub,
-                1 => Add,
-                _ if next_program_random(&mut state).is_multiple_of(2) => Add,
-                _ => Sub,
-            };
-            program.push(instruction);
-            depth -= 1;
-        }
-        assert_program_parity(
-            &mut runner,
-            &program,
-            &format!("random program {index}"),
-            None,
-        );
-    }
-}
-
 fn assert_canonical_arithmetic(
     label: &str,
     code: &[u8],
@@ -357,7 +143,8 @@ fn assert_canonical_arithmetic(
     expected_stack: Option<&[U256]>,
 ) {
     let context = format!("{label}; code={code:02x?}; seed stack={seed_stack:x?}; budget={budget}");
-    let (reference, raw) = run_cancun_frame(label, code, seed_stack, budget);
+    let (reference, raw) =
+        run_cancun_frame(label, code, seed_stack, budget).unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(raw.result, InstructionResult::Stop, "{context}");
     // Normal STOP (including padded EOF) preserves the raw remaining gas.
     let reference_remaining = raw.gas.remaining();
@@ -381,6 +168,19 @@ fn assert_canonical_arithmetic(
 #[test]
 fn canonical_sample_matches_complete_revm_frame() {
     let code = [0x60, 3, 0x60, 7, 1, 0x60, 20, 0x60, 5, 3, 1];
+    let program = decode(&code).expect("decode sample bytecode");
+    assert_eq!(
+        program,
+        vec![
+            Push(U256::from(3)),
+            Push(U256::from(7)),
+            Add,
+            Push(U256::from(20)),
+            Push(U256::from(5)),
+            Sub,
+            Add
+        ]
+    );
     // (7 + 3) + (5 - 20) = -5 mod 2^256.
     let expected = U256::from_limbs([u64::MAX - 4, u64::MAX, u64::MAX, u64::MAX]);
     assert_canonical_arithmetic("original sample", &code, &[], 30, 21, Some(&[expected]));

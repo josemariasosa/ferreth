@@ -8,7 +8,7 @@ use asm_rs::{assemble, Arch};
 
 use crate::{
     rv64::executor::{IntegerRegister, Rv64Executor, RvemuExecutor},
-    Instruction, Opcode,
+    Opcode,
 };
 
 const HALT_INSTRUCTION: u32 = 0x0010_0073;
@@ -224,67 +224,6 @@ impl Rv64Runner {
     }
 }
 
-/// Historical Rust Orchestrator prototype retained for experiments and regressions.
-///
-/// Rust manages the operand stack and dispatches decoded PUSH, STOP, ADD, and
-/// SUB. Only the arithmetic routines run in RV64. The prototype has no frame
-/// gas accounting and is unsupported as an ADR-002 EVM frame execution API.
-///
-/// Removal is planned for the separate post-ADR-002 legacy execution cleanup.
-/// Use [`crate::orchestrator::execute_guest_evm_bytecode`] for canonical metered
-/// execution, or [`crate::orchestrator::execute_guest_evm_bytecode_with_initial_stack`]
-/// for stack-seeded tests.
-pub struct ProgramRunner {
-    add: Rv64Runner,
-    sub: Rv64Runner,
-}
-
-impl ProgramRunner {
-    pub fn new() -> Result<Self, String> {
-        Ok(Self {
-            add: Rv64Runner::new(Opcode::Add)?,
-            sub: Rv64Runner::new(Opcode::Sub)?,
-        })
-    }
-
-    /// Returns the top stack value, or an error for underflow or an empty stack.
-    pub fn run(&mut self, program: &[Instruction]) -> Result<U256, String> {
-        let mut stack = Vec::new();
-        for (index, instruction) in program.iter().enumerate() {
-            match instruction {
-                Instruction::Stop => break,
-                Instruction::Push(value) => stack.push(*value),
-                Instruction::Pop => {
-                    return Err("POP requires the stack-aware RV64 guest execution path".to_owned())
-                }
-                Instruction::Dup1 => {
-                    return Err("DUP1 requires the stack-aware RV64 guest execution path".to_owned())
-                }
-                Instruction::Gas => {
-                    return Err("GAS requires the stack-aware RV64 guest execution path".to_owned())
-                }
-                Instruction::Add | Instruction::Sub => {
-                    if stack.len() < 2 {
-                        return Err(format!("stack underflow at instruction {index}"));
-                    }
-                    let a = stack.pop().expect("checked stack depth");
-                    let b = stack.pop().expect("checked stack depth");
-                    let runner = match instruction {
-                        Instruction::Add => &mut self.add,
-                        Instruction::Sub => &mut self.sub,
-                        Instruction::Stop
-                        | Instruction::Push(_)
-                        | Instruction::Pop
-                        | Instruction::Dup1
-                        | Instruction::Gas => unreachable!(),
-                    };
-                    stack.push(runner.run(a, b)?.result);
-                }
-            }
-        }
-        stack.pop().ok_or_else(|| "empty result stack".to_owned())
-    }
-}
 #[derive(Debug, Clone, Copy)]
 pub struct OperandCase {
     pub label: &'static str,

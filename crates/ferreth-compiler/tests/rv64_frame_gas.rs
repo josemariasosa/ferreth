@@ -431,11 +431,9 @@ fn gas_image_and_cli_default_are_budget_independent() {
 }
 
 #[test]
-fn gas_decodes_with_offsets_and_requires_guest_execution() {
+fn gas_decodes_with_offsets_and_first_stop() {
     use alloy_primitives::U256;
-    use ferreth_compiler::{
-        decode, decode_detailed, execution::ProgramRunner, DecodedInstruction, Instruction,
-    };
+    use ferreth_compiler::{decode, decode_detailed, DecodedInstruction, Instruction};
 
     let code = [0x60, 0x5a, 0x5a, 0, 0x5a];
     assert_eq!(
@@ -458,10 +456,6 @@ fn gas_decodes_with_offsets_and_requires_guest_execution() {
             Instruction::Gas,
             Instruction::Stop
         ]
-    );
-    assert_eq!(
-        ProgramRunner::new().unwrap().run(&ops).unwrap_err(),
-        "GAS requires the stack-aware RV64 guest execution path"
     );
 }
 

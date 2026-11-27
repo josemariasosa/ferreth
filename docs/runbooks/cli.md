@@ -12,11 +12,10 @@ The `ferreth-compiler` CLI provides three entry points.
   instruction count. `execute --op` offers isolated guest adapters that use
   the same metered compiler and runner with an implicit `u64::MAX` budget.
 
-The Rust Compiler (RC) path owns whole-program compilation. The historical
-Rust Orchestrator (RO) `ProgramRunner` managed the stack in Rust and ran only
-arithmetic in RV64. It remains available to historical experiments and
-regression tests pending a separate removal milestone. The supported frame
-API is [`execute_guest_evm_bytecode`](../../crates/ferreth-compiler/src/orchestrator.rs).
+The Rust Compiler (RC) path owns whole-program compilation. Phase 2 retired
+the host-stack `ProgramRunner` and moved its historical arithmetic programs
+to canonical bytecode conformance tests. The supported frame API is
+[`execute_guest_evm_bytecode`](../../crates/ferreth-compiler/src/orchestrator.rs).
 
 ## Prerequisites
 

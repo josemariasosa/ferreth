@@ -125,35 +125,18 @@ random pairs, and their reverse-operand counterparts, all with seed
 Run from the repository root:
 
 ```sh
-cargo test --locked -p ferreth-conformance
-cargo test --locked -p ferreth-conformance --test rv64_execution -- --nocapture
+cargo test --frozen -p ferreth-conformance --test rv64_execution -- --nocapture
 ```
 
-The second command also prints an executed `ADD(5, 7)` example and its results.
-The mixed-program tests additionally run seven directed sequences and 500
-deterministic programs with 3-20 arithmetic operations, using seed
-`0x123456789abcdef0`. Each random program contains both operations, and both
-ADD-then-SUB and SUB-then-ADD orders are exercised. The test encodes PUSH32,
-ADD and SUB as actual EVM bytecode; the RV64 path uses a host-managed virtual
-stack and executes the existing assembled routine for every arithmetic
-operation. The top item is the first operand, so `PUSH 3; PUSH 7; ADD;
-PUSH 2; SUB` yields -8 modulo 2^256. Both paths return the top stack value,
-even when other values remain underneath.
+The command prints an executed `ADD(5, 7)` example and its results. It also
+runs the canonical sample `6003600701601460050301`, ten directed arithmetic
+frames and 500 seeded frames. The sample checks the exact decode projection
+and expects a single stack word, 2^256 - 5. The frame comparisons check normal
+completion, full stack and exact gas against direct Cancun REVM.
 
-The library's `decode` function reports unsupported opcodes with byte offsets
-and zero-pads truncated PUSH immediates. The sequence `6003600701601460050301`
-decodes to `PUSH 3; PUSH 7; ADD; PUSH 20; PUSH 5; SUB; ADD`. The arithmetic
-harness uses `execution::ProgramRunner` to execute it with a host stack and
-generated RV64 arithmetic, yielding 2^256 - 5. The REVM comparison appends an
-`MSTORE`/`RETURN` wrapper after decoding the original program. Those two opcodes
-are outside the decoder's subset.
-
-These tests exercise arithmetic composition and data flow, not translation of
-EVM stack instructions into RISC-V or arbitrary EVM bytecode. The experiment
-checks arithmetic results modulo 2^256 and the required SUB operand order. It
-does not verify complete EVM stack semantics, transaction
-behavior, revert handling, other opcodes, or gas parity; the EVM bytecode
-consumes gas, but the RV64 function does not implement gas metering. Passing
-tests are experimental evidence, not a formal correctness proof or universal
-EVM parity. For the separate whole-program differential suite, see the
-[conformance findings](../../docs/research/ferreth-evm-conformance.md).
+The historical full-width program, seven directed sequences and 500 seeded
+mixed programs live in `push32_conformance`. All use PUSH32 for their
+immediates, with the original deterministic programs still generated from
+seed `0x123456789abcdef0`. Their three tests intentionally fail at canonical
+PUSH32 admission until The Giant Word. See the [temporary workspace test gate](../../docs/plans/ghost-of-ro.md#validation-after-the-phase-2-tests-land)
+and the [whole-program conformance findings](../../docs/research/ferreth-evm-conformance.md).
