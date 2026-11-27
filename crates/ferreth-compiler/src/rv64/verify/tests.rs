@@ -224,7 +224,7 @@ fn rejects_undeclared_indirect_transfers_and_non_base_widths() {
 }
 
 #[test]
-fn rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image() {
+fn legacy_rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image() {
     let compiled = compile_evm_bytecode_legacy(MIXED_INPUT).unwrap();
     let publishers = compiled.termination_entry_pcs();
     assert_eq!(publishers, [ENTRY_PC + 472, ENTRY_PC + 508, ENTRY_PC + 548]);
@@ -281,7 +281,7 @@ fn rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image() {
 }
 
 #[test]
-fn verifies_fragment_and_publisher_inventory_and_publication_roles() {
+fn legacy_verifies_fragment_and_publisher_inventory_and_publication_roles() {
     let compiled = compile_evm_bytecode_legacy(MIXED_INPUT).unwrap();
     let code = compiled.machine_code();
     let publishers = compiled.termination_entry_pcs();
@@ -506,4 +506,237 @@ fn gas_rejects_malformed_charge_stack_and_publisher_words() {
             assert!(error.contains("publisher at"), "{error}");
         }
     }
+}
+
+const METERED_MIXED_FRAGMENTS: [Fragment; 6] = [
+    Fragment::MeteredPush1,
+    Fragment::MeteredDup1,
+    Fragment::MeteredPop,
+    Fragment::MeteredArithmetic(ArithmeticCore::Add),
+    Fragment::MeteredArithmetic(ArithmeticCore::Sub),
+    Fragment::Stop,
+];
+// PUSH1 76, DUP1 96, POP 48, ADD/SUB 204 each, STOP 4.
+// Then Normal (36 bytes), Underflow (40), Overflow (40), OOG (40).
+const METERED_MIXED_PCS: [u64; 4] = [
+    ENTRY_PC + 632,
+    ENTRY_PC + 668,
+    ENTRY_PC + 708,
+    ENTRY_PC + 748,
+];
+const METERED_MIXED_LAYOUT: PublisherLayout =
+    PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas;
+
+fn replace_word(bytes: &mut [u8], offset: usize, word: u32) {
+    bytes[offset..offset + 4].copy_from_slice(&word.to_le_bytes());
+}
+
+#[test]
+fn rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image() {
+    let program = compile_evm_bytecode(MIXED_INPUT).unwrap();
+    let code = program.machine_code();
+    let verify = |bytes: &[u8]| {
+        verify_final_image(
+            bytes,
+            METERED_MIXED_FRAGMENTS,
+            METERED_MIXED_LAYOUT,
+            &METERED_MIXED_PCS,
+        )
+    };
+    verify(code).unwrap();
+    for (offset, instruction, diagnostic) in [
+        (68, "jal zero, 12", "expected 0x8000004c"),
+        (164, "jal zero, 544", "expected 0x8000029c"),
+        (168, "jal zero, 500", "expected 0x800002c4"),
+        (272, "jal ra, 20", "expected 0x80000120"),
+        (476, "jal zero, 16", "Jal { rd: 0 }, expected Jal { rd: 1 }"),
+        (
+            420,
+            "jalr zero, 4(ra)",
+            "word 0x00408067, expected 0x00008067",
+        ),
+        (
+            276,
+            "addi s1, s1, -64",
+            "word 0xfc048493, expected 0xfe048493",
+        ),
+        (628, "jal zero, 40", "expected 0x80000278"),
+    ] {
+        let word = assemble(instruction, Arch::Rv64).unwrap();
+        assert_eq!(word.len(), 4);
+        let mut bytes = code.to_vec();
+        assert_ne!(bytes[offset..offset + 4], word);
+        bytes[offset..offset + 4].copy_from_slice(&word);
+        let error = verify(&bytes).unwrap_err();
+        assert!(error.contains(diagnostic), "byte {offset}: {error}");
+    }
+}
+
+#[test]
+fn verifies_fragment_and_publisher_inventory_and_publication_roles() {
+    let program = compile_evm_bytecode(MIXED_INPUT).unwrap();
+    let code = program.machine_code();
+    let pcs = METERED_MIXED_PCS;
+    let verify = |bytes: &[u8], fragments: &[Fragment], pcs: &[u64]| {
+        verify_final_image(bytes, fragments.iter().copied(), METERED_MIXED_LAYOUT, pcs)
+    };
+    assert_eq!(program.termination_entry_pcs(), pcs);
+    assert_eq!(code.len(), 788);
+    let mut assembler = asm_rs::Assembler::new(Arch::Rv64);
+    assembler
+        .base_address(ENTRY_PC)
+        .emit(program.assembly())
+        .unwrap();
+    let reassembled = assembler.finish().unwrap();
+    assert_eq!(reassembled.bytes(), code);
+    for (label, offset) in [
+        ("guest_push1_0", 0),
+        ("guest_dup1_1", 76),
+        ("guest_pop_2", 172),
+        ("guest_arithmetic_3", 220),
+        ("arith_core_3", 288),
+        ("guest_arithmetic_4", 424),
+        ("arith_core_4", 492),
+        ("guest_stop", 628),
+        ("normal_exit", 632),
+        ("binary_stack_underflow_exit", 668),
+        ("push1_stack_overflow_exit", 708),
+        ("out_of_gas_exit", 748),
+    ] {
+        assert_eq!(
+            reassembled.label_address(label),
+            Some(ENTRY_PC + offset),
+            "{label}"
+        );
+    }
+    verify(code, &METERED_MIXED_FRAGMENTS, &pcs).unwrap();
+
+    assert!(verify(code, &METERED_MIXED_FRAGMENTS[..5], &pcs).is_err());
+    let mut duplicate = METERED_MIXED_FRAGMENTS.to_vec();
+    duplicate.insert(3, Fragment::MeteredPop);
+    assert!(verify(code, &duplicate, &pcs).is_err());
+    assert!(verify(code, &METERED_MIXED_FRAGMENTS, &pcs[..3]).is_err());
+    for wrong in [
+        [pcs[0], pcs[1], pcs[1], pcs[3]],
+        [pcs[0], pcs[2], pcs[1], pcs[3]],
+        [pcs[0] + 2, pcs[1], pcs[2], pcs[3]],
+    ] {
+        assert!(verify(code, &METERED_MIXED_FRAGMENTS, &wrong).is_err());
+    }
+
+    let mut bytes = code.to_vec();
+    // Swap whole bodies while keeping all publisher addresses unchanged.
+    bytes[668..748].rotate_left(40);
+    let error = verify(&bytes, &METERED_MIXED_FRAGMENTS, &pcs).unwrap_err();
+    assert!(error.contains("Underflow publisher"), "{error}");
+    bytes.copy_from_slice(code);
+    // Move status materialization and store ahead of the two gas instructions.
+    bytes[648..664].rotate_left(8);
+    let error = verify(&bytes, &METERED_MIXED_FRAGMENTS, &pcs).unwrap_err();
+    assert!(error.contains("Normal publisher"), "{error}");
+    bytes.copy_from_slice(code);
+    bytes.extend(NOP.to_le_bytes());
+    let error = verify(&bytes, &METERED_MIXED_FRAGMENTS, &pcs).unwrap_err();
+    assert!(
+        error.contains("unexpected image bytes after publisher end"),
+        "{error}"
+    );
+}
+
+#[test]
+fn declaration_scan_and_fixed_layout_reject_different_dup1_faults() {
+    let program = compile_evm_bytecode(&[0x80]).unwrap();
+    let pcs = [96, 132, 172, 212].map(|offset| ENTRY_PC + offset);
+    let branch = |site, target, rs1, rs2| DeclaredTransfer {
+        site_pc: ENTRY_PC + site,
+        target_pc: ENTRY_PC + target,
+        kind: Transfer::Branch {
+            funct3: 7,
+            rs1,
+            rs2,
+        },
+    };
+    let jal = |site, target| DeclaredTransfer {
+        site_pc: ENTRY_PC + site,
+        target_pc: ENTRY_PC + target,
+        kind: Transfer::Jal { rd: 0 },
+    };
+    let mut declarations = [
+        branch(16, 24, 5, 7),
+        jal(20, 212),
+        branch(32, 88, 8, 9),
+        branch(44, 92, 9, 5),
+        jal(84, 96),
+        jal(88, 132),
+        jal(92, 172),
+    ];
+    let scan =
+        |bytes: &[u8], decls: &[DeclaredTransfer]| verify_declared_transfers(bytes, pcs[0], decls);
+    let fixed = |bytes: &[u8]| {
+        verify_final_image(bytes, [Fragment::MeteredDup1], METERED_MIXED_LAYOUT, &pcs)
+    };
+    scan(program.machine_code(), &declarations).unwrap();
+    fixed(program.machine_code()).unwrap();
+
+    let mut bytes = program.machine_code().to_vec();
+    replace_word(&mut bytes, 88, 0x0540_006f); // +84 -> Overflow
+    replace_word(&mut bytes, 92, 0x0280_006f); // +40 -> Underflow
+    let expected_error = "transfer at 0x80000058 targets 0x800000ac, expected 0x80000084";
+    let error = scan(&bytes, &declarations).unwrap_err();
+    assert!(error.contains(expected_error), "{error}");
+    declarations[5] = jal(88, 172);
+    declarations[6] = jal(92, 132);
+    scan(&bytes, &declarations).unwrap();
+    let error = fixed(&bytes).unwrap_err();
+    assert!(error.contains(expected_error), "{error}");
+}
+
+#[test]
+fn assembler_replays_historical_numeric_jal_ceiling_and_signed_transfer() {
+    // LF-026 Phase 0 distances, the retained linker oracle's later
+    // distances and the POP capacity oracle's first rejected distance.
+    // Numeric parsing fails even though these J-type words fit.
+    for (distance, word) in [
+        (2048, 0x0010_006f),
+        (2056, 0x0090_006f),
+        (2060, 0x00d0_006f),
+        (2064, 0x0110_006f),
+        (2068, 0x0150_006f),
+    ] {
+        let error = assemble(&format!("jal zero, {distance}"), Arch::Rv64).unwrap_err();
+        assert!(
+            format!("{error:?}").contains(&format!(
+                "ImmediateOverflow {{ value: {distance}, min: -2048, max: 2047"
+            )),
+            "{error:?}"
+        );
+        let padding = "nop\n".repeat(distance / 4 - 1);
+        let bytes = assemble(
+            &format!("jal zero, destination\n{padding}destination:\nnop\n"),
+            Arch::Rv64,
+        )
+        .unwrap();
+        assert_eq!(bytes.len(), distance + 4);
+        assert_eq!(bytes[..4], u32::to_le_bytes(word));
+        assert_eq!(
+            decode_transfer(ENTRY_PC, word),
+            Ok((Transfer::Jal { rd: 0 }, distance as i32))
+        );
+    }
+    // LF-027 sign bit omitted by both historical handwritten encoders.
+    let bytes = assemble("destination: nop\njal zero, destination\n", Arch::Rv64).unwrap();
+    assert_eq!(bytes[4..], 0xffdf_f06f_u32.to_le_bytes());
+    let mut mutant = bytes.clone();
+    replace_word(&mut mutant, 4, 0x7fdf_f06f);
+    let site = [Site::jal(1, 0, ENTRY_PC)];
+    let verify = |bytes| {
+        Image {
+            bytes,
+            base_pc: ENTRY_PC,
+        }
+        .verify_block(ENTRY_PC, 2, &site)
+    };
+    verify(&bytes).unwrap();
+    let error = verify(&mutant).unwrap_err();
+    assert!(error.contains("0x80100000"), "{error}");
 }

@@ -44,16 +44,23 @@ fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &Comp
                 labels += 1;
                 (4, 0, &[])
             }
-            DecodedInstruction::Push { opcode: 0x60, .. } => {
+            DecodedInstruction::Push {
+                opcode: 0x60,
+                value,
+                ..
+            } => {
+                words::assert_push_body(c, body_size + 32, value.to::<u8>());
                 labels += 4;
                 overflow = true;
                 (44, 32, &[40])
             }
             DecodedInstruction::Pop { .. } => {
+                words::assert_pop_body(c, body_size + 32);
                 labels += 3;
                 (16, 32, &[12])
             }
             DecodedInstruction::Dup1 { .. } => {
+                words::assert_dup_body(c, body_size + 32);
                 labels += 4;
                 overflow = true;
                 (64, 32, &[56, 60])
@@ -65,6 +72,7 @@ fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &Comp
                 } else {
                     Opcode::Sub
                 };
+                words::assert_arithmetic_body(c, body_size + 32, opcode);
                 let core = standalone_core(opcode);
                 assert_eq!(core.len(), 136);
                 assert_eq!(c[body_size + 68..body_size + 204], core);
@@ -202,6 +210,7 @@ fn standalone_arithmetic_core_words_and_fingerprints_match() {
         for offset in [0, 204] {
             assert_eq!(candidate.machine_code()[offset + 68..offset + 204], core);
         }
+        words::assert_leaf(&core, 0, opcode);
         let actual = core.iter().fold(0xcbf2_9ce4_8422_2325_u64, |acc, &byte| {
             (acc ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
         });

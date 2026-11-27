@@ -338,6 +338,9 @@ fn short_artifacts_and_execution_match_legacy() {
                 assert_eq!(legacy, compile_push1_program_legacy(immediates).unwrap());
             }
             let pushes = immediates.len();
+            for (index, &immediate) in immediates.iter().enumerate() {
+                words::assert_push_body(candidate.machine_code(), 76 * index + 32, immediate);
+            }
             assert_layout(&candidate, pushes, stop);
             assert_legacy_layout(&candidate, &legacy, pushes, stop);
             let normal = observe(&candidate, &[], pushes, None, true);
@@ -614,6 +617,7 @@ fn declarations_and_namespaces_reject_incomplete_or_corrupted_images() {
 mod arithmetic;
 mod gas;
 mod pop_dup1;
+mod words;
 
 #[test]
 fn pop_dup1_inventory_and_mixed_runtime() {

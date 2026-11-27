@@ -150,7 +150,21 @@ pub(super) fn observe_guest(
             );
             assert_eq!(executor.read_register(s1), before_s1, "step at {pc:#x}");
             executor.read_memory(base - 32, &mut after).unwrap();
-            assert_eq!(after, before, "step at {pc:#x}");
+            assert!(
+                after == before,
+                "failure-path stack allocation changed at {pc:#x}"
+            );
+            for (register, value) in reserved.clone() {
+                assert_eq!(
+                    executor.read_register(register),
+                    value,
+                    "step at {pc:#x}, {register:?}"
+                );
+            }
+            assert_eq!(executor.read_register(ra), expected_ra, "step at {pc:#x}");
+            let mut current_native = [0; 64];
+            executor.read_memory(sp - 32, &mut current_native).unwrap();
+            assert_eq!(current_native, native, "step at {pc:#x}");
         }
         ExecutionReport {
             exit_pc: publisher,
@@ -207,7 +221,28 @@ fn assert_parity(
     );
     assert_eq!(legacy.machine_code().len() as u64, normal - ENTRY_PC + 116);
     let charges = legacy_charge_sites(input);
-    let metered_normal = normal + 32 * charges.len() as u64;
+    let mut at = 0;
+    for instruction in decode_detailed(input).unwrap() {
+        let bytes = candidate.machine_code();
+        at += match instruction {
+            DecodedInstruction::Push { value, .. } => {
+                words::assert_push_body(bytes, at + 32, value.to::<u8>());
+                76
+            }
+            DecodedInstruction::Pop { .. } => {
+                words::assert_pop_body(bytes, at + 32);
+                48
+            }
+            DecodedInstruction::Dup1 { .. } => {
+                words::assert_dup_body(bytes, at + 32);
+                96
+            }
+            DecodedInstruction::Stop { .. } => 4,
+            _ => unreachable!(),
+        };
+    }
+    let metered_normal = ENTRY_PC + at as u64;
+    assert_eq!(metered_normal, normal + 32 * charges.len() as u64);
     let has_overflow = decode_detailed(input).unwrap().iter().any(|op| {
         matches!(
             op,

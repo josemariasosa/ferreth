@@ -350,7 +350,11 @@ fn repeated_push1_bytecode(pushes: usize, explicit_stop: bool) -> Vec<u8> {
     bytecode
 }
 
-fn assert_first_push_reaches_overflow_publisher(program: &CompiledRv64Program) {
+fn assert_first_push_reaches_overflow_publisher(
+    program: &CompiledRv64Program,
+    pushes: usize,
+    explicit_stop: bool,
+) {
     let trampoline = 18 * 4;
     let word = u32::from_le_bytes(
         program.machine_code()[trampoline..trampoline + 4]
@@ -370,14 +374,17 @@ fn assert_first_push_reaches_overflow_publisher(program: &CompiledRv64Program) {
     let target_pc = trampoline_pc
         .checked_add_signed(displacement)
         .expect("overflow destination fits in a PC");
-    // Both bytecode paths list the normal publisher first and overflow second.
-    assert_eq!(target_pc, program.termination_entry_pcs()[1]);
+    // 76 bytes per funded fragment, optional four-byte STOP and 36-byte
+    // Normal publisher precede Overflow.
+    let overflow = 0x8000_0000 + 76 * pushes as u64 + 4 * u64::from(explicit_stop) + 36;
+    assert_eq!(target_pc, overflow);
+    assert_eq!(program.termination_entry_pcs()[1], overflow);
 }
 
 fn assert_repeated_push1_succeeds(pushes: usize, explicit_stop: bool) {
     let bytecode = repeated_push1_bytecode(pushes, explicit_stop);
     let program = compile_evm_bytecode(&bytecode).expect("compile repeated PUSH1 bytecode");
-    assert_first_push_reaches_overflow_publisher(&program);
+    assert_first_push_reaches_overflow_publisher(&program, pushes, explicit_stop);
 
     let execution =
         execute_guest_evm_bytecode(&bytecode, u64::MAX).expect("execute repeated PUSH1 bytecode");
@@ -386,6 +393,16 @@ fn assert_repeated_push1_succeeds(pushes: usize, explicit_stop: bool) {
     assert_eq!(result.exception_code(), 0);
     assert_eq!(result.stack(), vec![U256::from(2); pushes]);
     assert_eq!(result.stack_depth(), pushes as u64);
+    let metrics = execution.instruction_metrics();
+    assert_eq!(
+        metrics.opcode_body(),
+        17 * pushes as u64 + u64::from(explicit_stop)
+    );
+    assert_eq!(metrics.guest_termination(), 9);
+    assert_eq!(
+        metrics.total(),
+        17 * pushes as u64 + u64::from(explicit_stop) + 9
+    );
     assert_eq!(
         result.final_s1(),
         EVM_STACK_REGION.start() + pushes as u64 * EVM_WORD_SIZE
@@ -395,7 +412,7 @@ fn assert_repeated_push1_succeeds(pushes: usize, explicit_stop: bool) {
 fn assert_repeated_push1_overflows(explicit_stop: bool) {
     let bytecode = repeated_push1_bytecode(47, explicit_stop);
     let program = compile_evm_bytecode(&bytecode).expect("compile repeated PUSH1 bytecode");
-    assert_first_push_reaches_overflow_publisher(&program);
+    assert_first_push_reaches_overflow_publisher(&program, 47, explicit_stop);
 
     let mut seed = 42;
     let initial_stack = (0..EVM_STACK_CAPACITY)
@@ -412,6 +429,10 @@ fn assert_repeated_push1_overflows(explicit_stop: bool) {
     );
     assert_eq!(result.stack(), initial_stack);
     assert_eq!(result.stack_depth(), EVM_STACK_CAPACITY);
+    let metrics = execution.instruction_metrics();
+    assert_eq!(metrics.opcode_body(), 11);
+    assert_eq!(metrics.guest_termination(), 10);
+    assert_eq!(metrics.total(), 21);
     assert_eq!(result.final_s1(), EVM_STACK_REGION.end());
 }
 
