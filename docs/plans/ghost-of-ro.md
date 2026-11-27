@@ -1,16 +1,154 @@
 # The Ghost of RO retirement plan
 
-The maintainer approved Option B. Only Phases 0 and 1 are authorized for implementation here. Review each increment independently against ADR-001, ADR-002 and the [research finding](../research/ghost-of-ro.md). The shared validation gate includes formatting, frozen workspace Clippy and tests, portable frame conformance, identity comparison, benchmark parity and a scope review.
+The maintainer approved Option B, architectural retirement. Phases 0–1 are
+committed at `a643190`, and the maintainer has reviewed the three new compiler
+integration witnesses with no blocking issues. The November 27 decision makes
+PUSH32 a v0.2.0 requirement and supersedes archival replay as the disposition
+for historical executable arithmetic programs. The [November 26 handoff](../bitacora/2026-11-26.md)
+retains the earlier seven-opcode release plan and the Phase 0–1 observations.
+The maintainer approved the revised roadmap and clarified both test gates.
+Phase 2 implementation follows the current documentation review.
+
+Review each increment against [ADR-001](../adr/001-evm-guest-state-abi.md),
+[ADR-002](../adr/002-cancun-evm-gas-metering.md) and the
+[RF-032 migration matrix](../research/ghost-of-ro.md#phase-2-migration-matrix).
+The 63-specimen baseline is immutable. Assembly, machine image, publisher,
+frame and instruction-count observations must stay identical. Preserve the
+original seven-opcode ADR-002 corpus, independent verifier and benchmark data
+as evidence for their measured scope.
 
 | Increment | Dependencies and work | Acceptance and stop conditions |
 | --- | --- | --- |
-| Phase 0 — The Last Photograph | Verify the clean accepted revision and create the authorized branch. Freeze compiler, runtime, benchmark and capacity observations before test migration. | Reproduce current observations without writing expectations. Detect an altered expectation by specimen and field. Stop before editing if the starting state differs, or for review if a canonical image or result changes. |
-| Phase 1 — Preserve the Evidence | Phase 0. Inventory ProgramRunner assertions. Add canonical sample, full-width directed and seeded randomized REVM witnesses, and independent decoder/admission checks. Retain original assertions and leaf tooling. | Original tests remain. Canonical and reference inputs agree, the complete gate passes and both verifiers are intact. Stop if a meaningful assertion has no disposition, a claimed reference case has inequivalent inputs, or migration would require production changes or new opcodes. |
-| Phase 2 — Kill the Ghost | Phase 1 and maintainer review. Remove ProgramRunner and its host-only errors/expectations. Keep exact sample decoding, wide immediate decoding and canonical admission assertions. Retain standalone leaf execution, benchmarks and a reproducible historical replay for the old suites. | No active ProgramRunner consumers. Canonical witnesses and shared gate pass. Stop for unresolved historical evidence, unexpected caller impact or an image/result change. |
-| Phase 3 — Bury the Old Linkers | Phase 2 and review. Map legacy whole-program and singleton oracle assertions to independent canonical conditions, immutable reviewed observations or historical replay. Retire patch helpers and review legacy-only layouts separately. | Preserve LF-026 witnesses, leaf fingerprints, independent control-flow and corruption checks, reassembly where meaningful and split metrics. Stop if replacing an oracle would make an assertion self-referential or weaken the verifier. |
-| Phase 4 — Remove the Artifacts | Phase 3 and review. Migrate five historical unlinked-generator consumers and two carriers. Preserve unique raw sentinel/layout/ABI checks, canonical execution adapters, ADD/SUB standalone translation and research replay. Retire historical unlinked PUSH1 translation. | Remaining compiler and conformance users rely on preserved interfaces. Research replay is reproducible and CLI changes are confined to the approved translation route. Stop if replay would require dependency, workspace, ABI or interface redesign outside the decision. |
-| Phase 5 — Close the Tomb | Phase 4 and release review. Run the common gate, review complete historical vs canonical evidence and update the docs/release notes. Resolve the mandatory capacity gate and experimental-version proposals. | Release readiness requires zero unexpected identity or metric changes, conformant reference outcomes, current replay instructions and explicit maintainer decisions. Stop for a gate failure, capacity discrepancy or unapproved release change. |
+| Phase 0 — The Last Photograph | Completed. Freeze compiler, runtime, benchmark and capacity observations before migration. | Read-only capture reproduces all 63 specimens. The negative control detects an altered expectation by specimen and field. |
+| Phase 1 — Preserve the Evidence | Completed. Inventory ProgramRunner and add canonical sample, directed, seeded randomized and decoder/admission witnesses. | Original tests remain at this checkpoint. Reference inputs agree, the common gate passes and both verifiers are intact. |
+| Phase 2 — Kill the Ghost | Phase 1 and review of the clarified gates. Migrate historical programs to canonical bytecode execution, then remove ProgramRunner, dedicated host parity plumbing and obsolete host assertions. Keep patch linkers and unlinked generators for their own increments. | Meet the Phase 2 criteria below. Stop on lost coverage, unexpected caller impact, an unexpected test failure or any frozen identity/benchmark difference. |
+| Phase 3 — Bury the Old Linkers | Phase 2 and review. Map legacy whole-program and singleton oracle assertions to independent canonical conditions, immutable reviewed observations or historical replay of implementation details. Retire the patch helpers and obsolete legacy layouts after the replacements detect deliberate faults. | Preserve LF-026 witnesses, leaf fingerprints, independent transfer and corruption checks, meaningful reassembly and split metrics. Run both test gates, research linking tests and canonical capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
+| Phase 4 — Remove the Artifacts | Phase 3 and review. Migrate the five historical unlinked generators' consumers and retire the two carriers. Preserve raw sentinel/layout/ABI checks through canonical execution, ADD/SUB standalone translation and historical research replay. Retire historical unlinked PUSH1 translation. | Preserve live canonical interfaces and independent consumers. Review reproducibility of research replay and the scoped CLI change. Run both test gates, capacity, identity and benchmarks. Stop if replay requires a dependency, workspace, ABI or interface redesign. |
+| Phase 5 — Close the Tomb | Phase 4 and review. Audit the removals and reconcile the migration matrix, active documentation, compatibility notes and validation evidence. Carry the mandatory historical capacity gate and current research crate versions into release validation. | One supported EVM execution architecture, zero frozen differences, unchanged benchmark metrics and corruption controls, canonical capacity passes and the same controlled PUSH32 RED inventory. Ghost of RO acceptance hands off to The Giant Word. |
+| The Giant Word — PUSH32 | Phase 5 and maintainer review. Research constant materialization and independent verifier design, obtain approval and implement canonical PUSH32 after its behavioral requirements are established. | All migrated specimens and new PUSH32 tests GREEN in the ordinary full workspace suite. Preserve the 63-specimen identity and pass the complete release gate. [Preliminary TDD plan](giant-word.md) |
 
-## Restart after Phase 1
+## Phase 2 acceptance criteria
 
-Review the snapshot metadata and the seven-row migration matrix. Re-run the read-only identity comparison and common gate. Decide how Phase 2 will preserve the original wide-push replay and sample decoder projection. The provisional removal list is the `ProgramRunner` type and implementation, four historical conformance test bodies and their dedicated helpers where unused, the compiler host underflow/empty-stack test, DUP1 host refusal, and only the runner-specific assertion in the GAS decoder test. Review symbol references against the base before approving removal. Phase 3 linkers and Phase 4 generators remain separate increments.
+- No live `ProgramRunner` callers or implementation. Review source, tests,
+  research consumers and active documentation before and after removal.
+  Retire host error strings, empty-result refusal and obsolete host
+  POP/DUP1/GAS refusal. Preserve canonical exceptions and empty completion.
+- Preserve the original supported bytes and exact decoder assertions.
+  Keep the Phase 1 sample, ten directed and 500 seeded frames GREEN, along
+  with independent `Rv64Runner` parity, metrics and benchmarks.
+- Install all 508 migrated PUSH32 specimens in the dedicated conformance
+  target. Preserve the exact interleaved program, all seven directed cases
+  and expectations, and all 500 original generator outputs. The same
+  serialized bytecode, initial stack and gas limit go to RC and direct
+  Cancun REVM. Run every reference check and reach canonical admission for
+  every specimen. Accumulate outcomes through the full batch and require
+  complete successful frame parity. [Specimens and generator contract](../research/ghost-of-ro.md#authorized-push32-red-inventory)
+- Compile every target and require the GREEN gate to pass. Separately,
+  require the RED gate to report all five counters and intentionally fail
+  with exactly 508 typed canonical PUSH32 admission rejections at offset 0.
+- Require zero differences over the 63 immutable specimens and exact
+  deterministic benchmark parity. This phase preserves canonical production
+  behavior, both verifier layers and the independent arithmetic leaves.
+
+## Validation after the Phase 2 tests land
+
+These commands implement the approved gate policy. The
+`push32_conformance` target and its three tests do not exist at the planning
+checkpoint.
+
+### GREEN regression gate
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --frozen --workspace --all-targets -- -D warnings
+cargo test --frozen --workspace --no-run
+cargo test --frozen --workspace -- --list
+cargo test --frozen --workspace -- --list --exact \
+  --skip push32_migrated_full_width \
+  --skip push32_migrated_directed \
+  --skip push32_migrated_random
+cargo test --frozen --workspace --no-fail-fast -- --exact \
+  --skip push32_migrated_full_width \
+  --skip push32_migrated_directed \
+  --skip push32_migrated_random
+cargo test --frozen -p ferreth-conformance --test adr002_frame_gas
+cargo test --frozen -p ferreth-conformance --test rc_revm_conformance
+python3 research/ghost-of-ro/compare.py
+git diff --check
+```
+
+Before accepting the GREEN run, compare the unfiltered and filtered
+listings by target and exact test name. Require exactly the three named
+entries from `ferreth-conformance`'s `push32_conformance` target to
+disappear. The remaining inventory must match, including tests in other
+targets and doctests. Existing opt-in capture and capacity probes still run
+through their separate commands. Run focused compiler `rv64_execution`,
+`rv64_dup1` and `rv64_frame_gas` and conformance `rv64_execution` targets in
+Phase 2 when isolating regressions. Keep verifier and corruption tests active.
+
+### Controlled RED gate
+
+```sh
+cargo test --frozen -p ferreth-conformance --test push32_conformance -- --nocapture --test-threads=1
+```
+
+Require an intentionally failing target with the three named test
+failures. Aggregate each batch's report and verify the totals across all
+three tests.
+
+| Counter | Controlled RED total |
+| --- | ---: |
+| Total specimens executed | 508 |
+| Successful REVM reference checks | 508 |
+| Successful canonical executions | 0 |
+| Typed expected PUSH32 admission rejections at offset 0 | 508 |
+| Unexpected failures | 0 |
+
+A specimen counts as executed after its reference check and canonical
+admission attempt both run. Each expected rejection must match
+`OrchestratorError::Compile(CompileError::UnsupportedInstruction {
+opcode: 0x7f, offset: 0 })`. Check the per-specimen diagnostics and batch
+counts. Compilation errors, missing or duplicate cases, wrong offsets,
+reference failures and any premature canonical success block the
+increment. [Accumulation and reporting](../research/ghost-of-ro.md#authorized-push32-red-inventory)
+
+The ordinary unfiltered workspace suite is expected to be RED through
+Phases 2–5. The Giant Word must make the same assertions pass in the
+unfiltered suite. Its [rejection transition](giant-word.md#existing-rejection-assertions)
+preserves the decoder checks and rejection coverage for unsupported widths.
+
+### Capacity, benchmarks and release
+
+Run both benchmark commands at each retirement increment and compare the
+deterministic fields and complete JSON against the
+[frozen benchmark evidence](../../research/ghost-of-ro/README.md#benchmark-evidence).
+Run the three canonical capacity probes in Phases 3–5 and at release.
+The historical capacity probe remains mandatory at release. Research
+crates retain their current versions.
+
+```sh
+cargo run --frozen -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
+cargo run --frozen -p ferreth-conformance -- bench guest --format json
+cargo test --frozen -p ferreth-compiler --lib capacity -- --ignored --nocapture --test-threads=1
+cargo test --frozen -p ferreth-linking-spike --test capacity_probe -- --ignored --nocapture --test-threads=1
+```
+
+For **Ferreth v0.2.0 — The Metered Machine**, require complete RO retirement
+and eight supported Cancun opcodes (STOP, PUSH1, POP, DUP1, ADD, SUB, GAS
+and PUSH32). Repeat the GREEN checks with the following unfiltered
+workspace run in place of the temporary selection checks and filtered run.
+Validate canonical and historical capacity, benchmarks, PUSH32 boundaries,
+both verifiers and corruption controls on the release candidate.
+Smoke-test normal GAS and PUSH32, OOG, malformed hex, retained isolated
+execution and retired translation. Record the revision, all 63 identity
+matches, conformance results and compatibility changes for explicit
+maintainer acceptance.
+
+```sh
+cargo test --frozen --workspace --no-fail-fast
+RUSTDOCFLAGS='-D warnings' cargo doc --frozen -p ferreth-compiler --no-deps
+```
+
+PUSH0, PUSH2–PUSH31, dynamic control flow, ZisK and unrelated
+architectural changes stay outside v0.2.0. ADR-003 / The Dragon follows
+v0.2.0.
