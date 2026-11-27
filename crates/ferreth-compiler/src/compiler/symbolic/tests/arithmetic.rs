@@ -24,25 +24,20 @@ fn standalone_core(opcode: Opcode) -> Vec<u8> {
     asm_rs::assemble(&instructions, Arch::Rv64).unwrap()
 }
 
-fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &CompiledRv64Program) {
+fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program) {
     let decoded = decode_detailed(input).unwrap();
     let mut body_size = 0;
-    let mut legacy_size = 0;
     let mut labels = 3; // Normal, Underflow and OOG.
     let mut overflow = false;
     let image = assemble_image(candidate.assembly()).unwrap();
     assert_eq!(image.bytes(), candidate.machine_code());
-    assert_eq!(
-        assemble_image(legacy.assembly()).unwrap().bytes(),
-        legacy.machine_code()
-    );
     let c = candidate.machine_code();
-    let l = legacy.machine_code();
     for (index, instruction) in decoded.iter().enumerate() {
-        let (width, prefix, relocated): (usize, usize, &[usize]) = match instruction {
+        body_size += match instruction {
             DecodedInstruction::Stop { .. } => {
                 labels += 1;
-                (4, 0, &[])
+                words::assert_words(c, body_size, &[0x0040_006f]);
+                4
             }
             DecodedInstruction::Push {
                 opcode: 0x60,
@@ -52,18 +47,18 @@ fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &Comp
                 words::assert_push_body(c, body_size + 32, value.to::<u8>());
                 labels += 4;
                 overflow = true;
-                (44, 32, &[40])
+                76
             }
             DecodedInstruction::Pop { .. } => {
                 words::assert_pop_body(c, body_size + 32);
                 labels += 3;
-                (16, 32, &[12])
+                48
             }
             DecodedInstruction::Dup1 { .. } => {
                 words::assert_dup_body(c, body_size + 32);
                 labels += 4;
                 overflow = true;
-                (64, 32, &[56, 60])
+                96
             }
             DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => {
                 labels += 5;
@@ -76,7 +71,6 @@ fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &Comp
                 let core = standalone_core(opcode);
                 assert_eq!(core.len(), 136);
                 assert_eq!(c[body_size + 68..body_size + 204], core);
-                assert_eq!(l[legacy_size + 36..legacy_size + 172], core);
                 for (name, offset) in [
                     ("guest_arithmetic", 0),
                     ("arith_update", 56),
@@ -88,64 +82,28 @@ fn assert_artifacts(input: &[u8], candidate: &CompiledRv64Program, legacy: &Comp
                         Some(ENTRY_PC + (body_size + offset) as u64)
                     );
                 }
-                (172, 32, &[32])
+                204
             }
             _ => unreachable!(),
         };
-        for offset in (0..width)
-            .step_by(4)
-            .filter(|offset| !relocated.contains(offset))
-        {
-            let new = body_size + prefix + offset;
-            let old = legacy_size + offset;
-            assert_eq!(
-                c[new..new + 4],
-                l[old..old + 4],
-                "fragment {index} byte {offset}"
-            );
-        }
-        body_size += width + prefix;
-        legacy_size += width;
     }
     assert_eq!(image.labels().len(), labels + usize::from(overflow));
     let normal = ENTRY_PC + body_size as u64;
-    let old_normal = ENTRY_PC + legacy_size as u64;
     let mut candidate_pcs = vec![normal, normal + 36];
     if overflow {
         candidate_pcs.push(normal + 76);
     }
     candidate_pcs.push(candidate_pcs.last().unwrap() + 40);
     assert_eq!(candidate.termination_entry_pcs(), candidate_pcs);
-    assert_eq!(
-        legacy.termination_entry_pcs(),
-        [old_normal, old_normal + 36, old_normal + 76]
-    );
     assert_eq!(c.len(), body_size + 116 + 40 * usize::from(overflow));
-    assert_eq!(l.len(), legacy_size + 116);
     assert_eq!(candidate.normal_termination_instructions(), 9);
-    assert_eq!(legacy.normal_termination_instructions(), 9);
     assert_eq!(
         candidate.exceptional_termination_instructions(),
         20 + 10 * u64::from(overflow)
     );
-    assert_eq!(legacy.exceptional_termination_instructions(), 10);
-    assert_eq!(
-        c[body_size..body_size + 36],
-        l[legacy_size..legacy_size + 36]
-    );
-    assert_eq!(
-        c[body_size + 36..body_size + 76],
-        l[legacy_size + 76..legacy_size + 116]
-    );
-    if overflow {
-        assert_eq!(
-            c[body_size + 76..body_size + 116],
-            l[legacy_size + 36..legacy_size + 76]
-        );
-    }
 }
 
-fn parity(
+fn assert_execution(
     input: &[u8],
     initial: &[U256],
     expected: &[U256],
@@ -154,12 +112,10 @@ fn parity(
     failure: Option<(u64, FaultPath<'_>)>,
 ) {
     let candidate = compile(input).unwrap();
-    let legacy = crate::compiler::compile_evm_bytecode_legacy(input).unwrap();
-    assert_artifacts(input, &candidate, &legacy);
+    assert_artifacts(input, &candidate);
     let (code, fault) = failure.map_or((0, None), |(code, path)| (code, Some(path)));
-    let offsets = [(0, 0), (76, 36), (36, 76)];
-    let (c_offset, l_offset) = offsets[code as usize];
-    let charges = legacy_charge_sites(input);
+    let publisher_offset = [0, 76, 36][code as usize];
+    let charges = unmetered_charge_sites(input);
     let prefix = |site| charges.partition_point(|&(at, _)| at < site) as u64;
     let funded: Vec<_> = charges
         .iter()
@@ -178,23 +134,13 @@ fn parity(
     let actual = observe_guest(
         &candidate,
         initial,
-        candidate.termination_entry_pcs()[0] + c_offset,
+        candidate.termination_entry_pcs()[0] + publisher_offset,
         code,
         metered_fault,
         &metered_calls,
         budget,
     );
-    let reference = observe_guest(
-        &legacy,
-        initial,
-        legacy.termination_entry_pcs()[0] + l_offset,
-        code,
-        fault,
-        calls,
-        0,
-    );
     assert_guest_result(&actual, expected, code, body_words + 7 * executed);
-    assert_guest_result(&reference, expected, code, body_words);
     assert_eq!(actual.guest.gas_limit(), budget);
 }
 
@@ -226,7 +172,7 @@ fn replays_all_phase_one_mixed_specimens() {
     let two = U256::from(2);
     let wide = U256::from_limbs([0x1234, 0x5678, u64::MAX, 42]);
     // The 17 Phase 1.6 specimens, including both endings of the repeated program.
-    parity(
+    assert_execution(
         &[0x60, 2, 0x60, 3, ADD, 0],
         &[],
         &[U256::from(5)],
@@ -234,7 +180,7 @@ fn replays_all_phase_one_mixed_specimens() {
         &[(88, 2)],
         None,
     );
-    parity(
+    assert_execution(
         &[0x60, 2, 0x60, 3, SUB, 0],
         &[],
         &[U256::from(1)],
@@ -242,17 +188,17 @@ fn replays_all_phase_one_mixed_specimens() {
         &[(88, 2)],
         None,
     );
-    parity(&[0x60, 2, POP, 0], &[], &[], 14, &[], None);
-    parity(&[0x60, 2, DUP1, 0], &[], &[two, two], 25, &[], None);
-    parity(&[DUP1, POP, DUP1], &[wide], &[wide, wide], 31, &[], None);
+    assert_execution(&[0x60, 2, POP, 0], &[], &[], 14, &[], None);
+    assert_execution(&[0x60, 2, DUP1, 0], &[], &[two, two], 25, &[], None);
+    assert_execution(&[DUP1, POP, DUP1], &[wide], &[wide, wide], 31, &[], None);
     for (opcode, words, path) in [
         (ADD, 3, ARITH_UNDERFLOW),
         (POP, 2, POP_UNDERFLOW),
         (DUP1, 2, DUP_UNDERFLOW),
     ] {
-        parity(&[opcode, 0], &[], &[], words, &[], Some((2, (0, path))));
+        assert_execution(&[opcode, 0], &[], &[], words, &[], Some((2, (0, path))));
     }
-    parity(
+    assert_execution(
         &[0x60, 2, SUB, 0],
         &[],
         &[two],
@@ -260,7 +206,7 @@ fn replays_all_phase_one_mixed_specimens() {
         &[],
         Some((2, (44, ARITH_UNDERFLOW))),
     );
-    parity(
+    assert_execution(
         &[0x60, 2, ADD],
         &[],
         &[two],
@@ -270,7 +216,7 @@ fn replays_all_phase_one_mixed_specimens() {
     );
 
     let full = full_stack();
-    parity(
+    assert_execution(
         &[DUP1, 0],
         &full,
         &full,
@@ -278,7 +224,7 @@ fn replays_all_phase_one_mixed_specimens() {
         &[],
         Some((1, (0, DUP_OVERFLOW))),
     );
-    parity(
+    assert_execution(
         &[0x60, 2, DUP1, 0],
         &full,
         &full,
@@ -289,7 +235,7 @@ fn replays_all_phase_one_mixed_specimens() {
     let short = &full[..full.len() - 1];
     let mut filled = short.to_vec();
     filled.push(*short.last().unwrap());
-    parity(
+    assert_execution(
         &[DUP1, DUP1, 0],
         short,
         &filled,
@@ -298,7 +244,7 @@ fn replays_all_phase_one_mixed_specimens() {
         Some((1, (64, DUP_OVERFLOW))),
     );
     let high = U256::from(1) << 192;
-    parity(
+    assert_execution(
         &[ADD],
         &[U256::MAX, U256::from(1)],
         &[U256::ZERO],
@@ -306,7 +252,7 @@ fn replays_all_phase_one_mixed_specimens() {
         &[(0, 2)],
         None,
     );
-    parity(
+    assert_execution(
         &[SUB],
         &[U256::from(1), high],
         &[high - U256::from(1)],
@@ -320,13 +266,13 @@ fn replays_all_phase_one_mixed_specimens() {
     ];
     let calls = &[(88, 2), (368, 3), (600, 2), (896, 2)];
     let expected = [U256::MAX - U256::from(5)];
-    parity(&repeated, &[], &expected, 252, calls, None);
+    assert_execution(&repeated, &[], &expected, 252, calls, None);
     repeated.push(0);
-    parity(&repeated, &[], &expected, 253, calls, None);
+    assert_execution(&repeated, &[], &expected, 253, calls, None);
     let stopped = compile(&repeated).unwrap();
     repeated.extend([ADD, SUB, 0xfe, 0x60]);
     assert_eq!(compile(&repeated).unwrap(), stopped);
-    parity(&repeated, &[], &expected, 253, calls, None);
+    assert_execution(&repeated, &[], &expected, 253, calls, None);
 }
 
 #[test]
@@ -343,12 +289,12 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
         (ADD, wide_a, wide_b, wide_b.wrapping_add(wide_a)),
         (SUB, wide_a, wide_b, wide_b.wrapping_sub(wide_a)),
     ] {
-        parity(&[opcode], &[a, b], &[expected], 42, &[(0, 2)], None);
+        assert_execution(&[opcode], &[a, b], &[expected], 42, &[(0, 2)], None);
     }
     let full = full_stack();
     for opcode in [ADD, SUB] {
         for initial in [&[][..], &[wide_a][..]] {
-            parity(
+            assert_execution(
                 &[opcode],
                 initial,
                 initial,
@@ -365,10 +311,10 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
         } else {
             top.wrapping_sub(*next)
         };
-        parity(&[opcode], &full, &expected, 42, &[(0, 1024)], None);
+        assert_execution(&[opcode], &full, &expected, 42, &[(0, 1024)], None);
     }
     for (input, expected) in [([ADD, ADD], 11), ([SUB, SUB], 1), ([ADD, SUB], 7)] {
-        parity(
+        assert_execution(
             &input,
             &[2, 3, 6].map(U256::from),
             &[U256::from(expected)],
@@ -377,7 +323,7 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
             None,
         );
     }
-    parity(
+    assert_execution(
         &[ADD, SUB],
         &[wide_a, wide_b],
         &[wide_b.wrapping_add(wide_a)],
@@ -385,7 +331,7 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
         &[(0, 2)],
         Some((2, (172, ARITH_UNDERFLOW))),
     );
-    parity(
+    assert_execution(
         &[0x60, 2, 0x60, 3, ADD],
         &[],
         &[U256::from(5)],
@@ -394,7 +340,7 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
         None,
     );
     for (opcode, expected) in [(ADD, 4), (SUB, 0)] {
-        parity(
+        assert_execution(
             &[0x60, 2, DUP1, opcode],
             &[],
             &[U256::from(expected)],
@@ -593,7 +539,7 @@ fn repeated_arithmetic_rejects_colliding_entry_and_leaf_names() {
 #[test]
 fn replays_cancun_multilimb_dup_and_stopped_sub_vectors() {
     // Same inputs as directed_rc_programs_match_revm_cancun.
-    parity(
+    assert_execution(
         &[0x60, 1, 0x60, 0, SUB, DUP1],
         &[],
         &[U256::MAX, U256::MAX],
@@ -601,7 +547,7 @@ fn replays_cancun_multilimb_dup_and_stopped_sub_vectors() {
         &[(88, 2)],
         None,
     );
-    parity(
+    assert_execution(
         &[0x60, 5, DUP1, SUB, 0],
         &[],
         &[U256::ZERO],

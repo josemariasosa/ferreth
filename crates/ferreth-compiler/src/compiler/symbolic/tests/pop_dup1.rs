@@ -9,16 +9,6 @@ const DUP1_OVERFLOW: &[(u64, u32)] = &[(0, 0x63), (4, 0x37), (8, 0x33), (12, 0x6
 
 pub(super) type FaultPath<'a> = (u64, &'a [(u64, u32)]);
 
-fn observe_stack_ops(
-    program: &CompiledRv64Program,
-    initial: &[U256],
-    publisher: u64,
-    code: u64,
-    fault: Option<FaultPath<'_>>,
-) -> Observation {
-    observe_guest(program, initial, publisher, code, fault, &[], 0)
-}
-
 pub(super) fn observe_guest(
     program: &CompiledRv64Program,
     initial: &[U256],
@@ -204,7 +194,7 @@ pub(super) fn observe_guest(
     }
 }
 
-fn assert_parity(
+fn assert_execution(
     input: &[u8],
     initial: &[U256],
     expected: &[U256],
@@ -213,14 +203,6 @@ fn assert_parity(
     fault: Option<FaultPath<'_>>,
 ) {
     let candidate = compile(input).unwrap();
-    let legacy = crate::compiler::compile_evm_bytecode_legacy(input).unwrap();
-    let normal = legacy.termination_entry_pcs()[0];
-    assert_eq!(
-        legacy.termination_entry_pcs(),
-        [normal, normal + 36, normal + 76]
-    );
-    assert_eq!(legacy.machine_code().len() as u64, normal - ENTRY_PC + 116);
-    let charges = legacy_charge_sites(input);
     let mut at = 0;
     for instruction in decode_detailed(input).unwrap() {
         let bytes = candidate.machine_code();
@@ -237,12 +219,14 @@ fn assert_parity(
                 words::assert_dup_body(bytes, at + 32);
                 96
             }
-            DecodedInstruction::Stop { .. } => 4,
+            DecodedInstruction::Stop { .. } => {
+                words::assert_words(bytes, at, &[0x0040_006f]);
+                4
+            }
             _ => unreachable!(),
         };
     }
     let metered_normal = ENTRY_PC + at as u64;
-    assert_eq!(metered_normal, normal + 32 * charges.len() as u64);
     let has_overflow = decode_detailed(input).unwrap().iter().any(|op| {
         matches!(
             op,
@@ -260,12 +244,8 @@ fn assert_parity(
         publishers.last().unwrap() - ENTRY_PC + 40
     );
 
-    let (candidate_publisher, legacy_publisher) = match code {
-        0 => (metered_normal, normal),
-        1 => (metered_normal + 76, normal + 36),
-        2 => (metered_normal + 36, normal + 76),
-        _ => unreachable!("unexpected exception code"),
-    };
+    let publisher = metered_normal + [0, 76, 36][code as usize];
+    let charges = unmetered_charge_sites(input);
     let funded: Vec<_> = charges
         .iter()
         .take_while(|&&(site, _)| fault.is_none_or(|(failure, _)| site <= failure))
@@ -279,27 +259,25 @@ fn assert_parity(
     let actual = observe_guest(
         &candidate,
         initial,
-        candidate_publisher,
+        publisher,
         code,
         metered_fault,
         &[],
         budget,
     );
-    let reference = observe_stack_ops(&legacy, initial, legacy_publisher, code, fault);
     assert_guest_result(&actual, expected, code, body_words + 7 * executed);
-    assert_guest_result(&reference, expected, code, body_words);
     assert_eq!(actual.guest.gas_limit(), budget);
 }
 
 #[test]
-fn pop_runtime_boundaries_match_legacy() {
+fn pop_runtime_boundaries() {
     let words = full_stack();
     for depth in [1, 2, 1024] {
-        assert_parity(&[POP], &words[..depth], &words[..depth - 1], 0, 3, None);
+        assert_execution(&[POP], &words[..depth], &words[..depth - 1], 0, 3, None);
     }
-    assert_parity(&[POP], &[], &[], 2, 2, Some((0, POP_UNDERFLOW)));
-    assert_parity(&[POP, POP], &words[..2], &[], 0, 6, None);
-    assert_parity(
+    assert_execution(&[POP], &[], &[], 2, 2, Some((0, POP_UNDERFLOW)));
+    assert_execution(&[POP, POP], &words[..2], &[], 0, 6, None);
+    assert_execution(
         &[POP, POP, POP],
         &words[..2],
         &[],
@@ -310,21 +288,21 @@ fn pop_runtime_boundaries_match_legacy() {
 }
 
 #[test]
-fn dup1_runtime_boundaries_match_legacy() {
+fn dup1_runtime_boundaries() {
     let words = full_stack();
     for depth in [1, 1022, 1023] {
         let initial = &words[..depth];
         let mut expected = initial.to_vec();
         expected.push(words[depth - 1]);
-        assert_parity(&[DUP1], initial, &expected, 0, 14, None);
+        assert_execution(&[DUP1], initial, &expected, 0, 14, None);
     }
-    assert_parity(&[DUP1], &[], &[], 2, 2, Some((0, DUP1_UNDERFLOW)));
-    assert_parity(&[DUP1], &words, &words, 1, 5, Some((0, DUP1_OVERFLOW)));
+    assert_execution(&[DUP1], &[], &[], 2, 2, Some((0, DUP1_UNDERFLOW)));
+    assert_execution(&[DUP1], &words, &words, 1, 5, Some((0, DUP1_OVERFLOW)));
     let initial = &words[..1022];
     let mut expected = initial.to_vec();
     expected.extend([words[1021]; 2]);
-    assert_parity(&[DUP1, DUP1], initial, &expected, 0, 28, None);
-    assert_parity(
+    assert_execution(&[DUP1, DUP1], initial, &expected, 0, 28, None);
+    assert_execution(
         &[DUP1, DUP1, DUP1],
         initial,
         &expected,
@@ -335,18 +313,14 @@ fn dup1_runtime_boundaries_match_legacy() {
 }
 
 #[test]
-fn mixed_stack_operations_match_legacy() {
+fn mixed_stack_operations_preserve_stack_and_metrics() {
     let words = full_stack();
     // Each duplicate copies a full-width seeded value after the immediate
     // above it has been popped. Trailing operations would change this result.
     let success = [0x60, 7, POP, DUP1, 0x60, 8, POP, DUP1, 0, POP, DUP1];
     let canonical = &success[..9];
     assert_eq!(compile(&success), compile(canonical));
-    assert_eq!(
-        crate::compiler::compile_evm_bytecode_legacy(&success),
-        crate::compiler::compile_evm_bytecode_legacy(canonical)
-    );
-    assert_parity(
+    assert_execution(
         &success,
         &words[..2],
         &[words[0], words[1], words[1], words[1]],
@@ -357,13 +331,13 @@ fn mixed_stack_operations_match_legacy() {
 
     // PUSH + DUP + POP + POP exhausts the stack; the next DUP fails before STOP.
     let underflow = [0x60, 9, DUP1, POP, POP, DUP1, 0];
-    assert_parity(&underflow, &[], &[], 2, 32, Some((140, DUP1_UNDERFLOW)));
+    assert_execution(&underflow, &[], &[], 2, 32, Some((140, DUP1_UNDERFLOW)));
 
     // POP makes one slot available; DUP1 fills it with the preceding live word.
     let overflow = [POP, 0x60, 9, POP, DUP1, DUP1, 0];
     let mut expected = words[..1023].to_vec();
     expected.push(words[1022]);
-    assert_parity(
+    assert_execution(
         &overflow,
         &words,
         &expected,
@@ -378,23 +352,27 @@ fn mixed_stack_operations_match_legacy() {
 fn pop_dup1_capacity_probe() {
     use crate::rv64::memory::EXIT_PC;
 
-    // These smaller legacy specimens already reach the signed 12-bit
-    // numeric parser ceiling, preventing capacity-scale runtime comparisons.
-    for (opcode, last, displacement) in [(POP, 123, 2048), (DUP1, 31, 2068)] {
-        crate::compiler::compile_evm_bytecode_legacy(&vec![opcode; last]).unwrap();
+    // Replay the first trampoline's numeric displacement at the last
+    // accepted and first rejected historical POP and DUP1 counts.
+    for (opcode, last, accepted, word, rejected) in [
+        (POP, 123, 2032, 0x7f00_006f, 2048),
+        (DUP1, 31, 2004, 0x7d40_006f, 2068),
+    ] {
+        let image = assemble_image(&format!("jal zero, {accepted}")).unwrap();
+        words::assert_words(image.bytes(), 0, &[word]);
         let CompileError::Link { description } =
-            crate::compiler::compile_evm_bytecode_legacy(&vec![opcode; last + 1]).unwrap_err()
+            assemble_image(&format!("jal zero, {rejected}")).unwrap_err()
         else {
-            panic!("expected legacy numeric JAL error");
+            panic!("expected historical numeric JAL error");
         };
         assert!(
             description.contains(&format!(
-                "ImmediateOverflow {{ value: {displacement}, min: -2048, max: 2047"
+                "ImmediateOverflow {{ value: {rejected}, min: -2048, max: 2047"
             )),
             "{description}"
         );
         println!(
-            "legacy opcode={opcode:02x} count={} {description}",
+            "historical opcode={opcode:02x} count={} {description}",
             last + 1
         );
     }

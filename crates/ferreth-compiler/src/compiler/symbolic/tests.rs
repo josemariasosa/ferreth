@@ -2,7 +2,7 @@ use alloy_primitives::U256;
 
 use super::*;
 use crate::{
-    compiler::{compile_evm_bytecode, compile_evm_bytecode_legacy, compile_push1_program_legacy},
+    compiler::compile_evm_bytecode,
     execution::random_u256,
     rv64::{
         executor::{ExecutionReport, IntegerRegister, Rv64Executor, RvemuExecutor},
@@ -28,6 +28,9 @@ fn bytecode(immediates: &[u8], stop: bool) -> Vec<u8> {
 
 fn assert_layout(candidate: &CompiledRv64Program, pushes: usize, stop: bool) {
     let normal = ENTRY_PC + 76 * pushes as u64 + 4 * u64::from(stop);
+    if stop {
+        words::assert_words(candidate.machine_code(), 76 * pushes, &[0x0040_006f]);
+    }
     let has_pushes = pushes > 0;
     let expected_publishers = if has_pushes {
         vec![normal, normal + 36, normal + 76]
@@ -53,56 +56,6 @@ fn assert_layout(candidate: &CompiledRv64Program, pushes: usize, stop: bool) {
     );
 }
 
-fn assert_legacy_layout(
-    candidate: &CompiledRv64Program,
-    legacy: &CompiledRv64Program,
-    pushes: usize,
-    stop: bool,
-) {
-    let legacy_body = 44 * pushes + 4 * usize::from(stop);
-    let metered_body = legacy_body + 32 * pushes;
-    let unreachable_tail = 40 * (usize::from(stop) + usize::from(pushes == 0));
-    assert_eq!(
-        legacy.machine_code().len() - unreachable_tail,
-        legacy_body + 36 + 40 * usize::from(pushes > 0)
-    );
-    for index in 0..pushes {
-        // All ten preexisting body words stay identical. The external
-        // overflow JAL relocates because subsequent fragments grow.
-        let old = 44 * index;
-        let new = 76 * index + 32;
-        assert_eq!(
-            candidate.machine_code()[new..new + 40],
-            legacy.machine_code()[old..old + 40]
-        );
-    }
-    if stop {
-        assert_eq!(
-            candidate.machine_code()[metered_body - 4..metered_body],
-            legacy.machine_code()[legacy_body - 4..legacy_body]
-        );
-    }
-    let common_tail = 36 + 40 * usize::from(pushes > 0);
-    assert_eq!(
-        candidate.machine_code()[metered_body..metered_body + common_tail],
-        legacy.machine_code()[legacy_body..legacy_body + common_tail]
-    );
-    for (index, offset) in [0, 36]
-        .into_iter()
-        .take(1 + usize::from(pushes > 0))
-        .enumerate()
-    {
-        assert_eq!(
-            legacy.termination_entry_pcs()[index],
-            ENTRY_PC + (legacy_body + offset) as u64
-        );
-        assert_eq!(
-            candidate.termination_entry_pcs()[index],
-            ENTRY_PC + (metered_body + offset) as u64
-        );
-    }
-}
-
 fn make_fragments(immediates: &[u8], stop: bool) -> Vec<SymbolicFragment> {
     immediates
         .iter()
@@ -126,21 +79,9 @@ fn observe(
     initial: &[U256],
     pushes: usize,
     failing_push: Option<usize>,
-    metered: bool,
 ) -> Observation {
-    const LEGACY_OVERFLOW: &[(u64, u32)] = &[(0, 0x37), (4, 0x33), (8, 0x63), (40, 0x6f)];
-    let path = if metered {
-        METERED_OVERFLOW
-    } else {
-        LEGACY_OVERFLOW
-    };
-    let width = if metered { 76 } else { 44 };
-    let fault = failing_push.map(|index| (width * index as u64, path));
-    let limit = if metered {
-        3 * failing_push.map_or(pushes, |index| index + 1) as u64
-    } else {
-        0
-    };
+    let fault = failing_push.map(|index| (76 * index as u64, METERED_OVERFLOW));
+    let limit = 3 * failing_push.map_or(pushes, |index| index + 1) as u64;
     let code = u64::from(fault.is_some());
     pop_dup1::observe_guest(
         program,
@@ -167,8 +108,8 @@ const METERED_OVERFLOW: &[(u64, u32)] = &[
     (72, 0x6f),
 ];
 
-// Map legacy offsets to the funded instruction prefixes in the candidate.
-fn legacy_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
+// Use offsets before the gas charge words are inserted.
+fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
     let mut at = 0;
     decode_detailed(input)
         .unwrap()
@@ -180,7 +121,9 @@ fn legacy_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Dup1 { .. } => (64, 3),
                 DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => (172, 3),
                 DecodedInstruction::Stop { .. } => return None,
-                DecodedInstruction::Gas { .. } => panic!("GAS has no legacy fragment"),
+                DecodedInstruction::Gas { .. } => {
+                    panic!("GAS is outside the stack and arithmetic fixtures")
+                }
             };
             let site = at;
             at += width;
@@ -326,32 +269,20 @@ fn public_publisher_inventory_counts_resident_exceptional_bodies() {
 }
 
 #[test]
-fn short_artifacts_and_execution_match_legacy() {
+fn short_push_programs_preserve_layout_and_execution() {
     for immediates in [&[][..], &[2], &[2, 3], &[5, 3], &[0, 127, 128, 255, 96]] {
         for stop in [false, true] {
             let input = bytecode(immediates, stop);
             let fragments = make_fragments(immediates, stop);
             let candidate = compile_evm_bytecode(&input).unwrap();
             assert_eq!(candidate, compose(&fragments).unwrap());
-            let legacy = compile_evm_bytecode_legacy(&input).unwrap();
-            if !stop {
-                assert_eq!(legacy, compile_push1_program_legacy(immediates).unwrap());
-            }
             let pushes = immediates.len();
             for (index, &immediate) in immediates.iter().enumerate() {
                 words::assert_push_body(candidate.machine_code(), 76 * index + 32, immediate);
             }
             assert_layout(&candidate, pushes, stop);
-            assert_legacy_layout(&candidate, &legacy, pushes, stop);
-            let normal = observe(&candidate, &[], pushes, None, true);
-            let reference = observe(&legacy, &[], pushes, None, false);
+            let normal = observe(&candidate, &[], pushes, None);
             let expected: Vec<_> = immediates.iter().copied().map(U256::from).collect();
-            assert_result(
-                &reference,
-                &expected,
-                false,
-                10 * pushes as u64 + u64::from(stop),
-            );
             assert_result(
                 &normal,
                 &expected,
@@ -370,20 +301,12 @@ fn frontend_preserves_truncated_push_and_first_stop() {
     ] {
         let candidate = compile(input).unwrap();
         assert_eq!(candidate, compile(canonical).unwrap());
-        let legacy = compile_evm_bytecode_legacy(input).unwrap();
-        assert_eq!(legacy, compile_evm_bytecode_legacy(canonical).unwrap());
-        assert_legacy_layout(&candidate, &legacy, 1, stop);
-        let actual = observe(&candidate, &[], 1, None, true);
-        let reference = observe(&legacy, &[], 1, None, false);
-        assert_result(
-            &reference,
-            &[U256::from(value as u8)],
-            false,
-            10 + u64::from(stop),
-        );
+        assert_layout(&candidate, 1, stop);
+        words::assert_push_body(candidate.machine_code(), 32, value);
+        let actual = observe(&candidate, &[], 1, None);
         assert_result(
             &actual,
-            &[U256::from(value as u8)],
+            &[U256::from(value)],
             false,
             17 + u64::from(stop),
         );
@@ -406,60 +329,34 @@ fn frontend_preserves_truncated_push_and_first_stop() {
 }
 
 #[test]
-fn long_layouts_match_phase_one_and_take_distant_overflow() {
+fn long_push_programs_take_distant_overflow() {
     let full = full_stack();
-    // Historical numeric JAL boundary stays fixed. Metered addresses follow
-    // from 76 bytes per push and a 36-byte normal publisher.
-    for (pushes, stop, displacement, metered_jal) in [
-        (46, false, 2020, 0x5850_006f),
-        (46, true, 2024, 0x5890_006f),
-        (47, false, 2064, 0x5d10_006f),
-        (47, true, 2068, 0x5d50_006f),
+    // Metered addresses follow from 76 bytes per push and a 36-byte normal publisher.
+    for (pushes, stop, metered_jal) in [
+        (46, false, 0x5850_006f),
+        (46, true, 0x5890_006f),
+        (47, false, 0x5d10_006f),
+        (47, true, 0x5d50_006f),
     ] {
         let input = bytecode(&vec![2; pushes], stop);
         let candidate = compile(&input).unwrap();
         assert_layout(&candidate, pushes, stop);
+        for index in 0..pushes {
+            words::assert_push_body(candidate.machine_code(), 76 * index + 32, 2);
+        }
         assert_eq!(
             u32::from_le_bytes(candidate.machine_code()[72..76].try_into().unwrap()),
             metered_jal
         );
-        let normal = observe(&candidate, &[], pushes, None, true);
+        let normal = observe(&candidate, &[], pushes, None);
         assert_result(
             &normal,
             &vec![U256::from(2); pushes],
             false,
             17 * pushes as u64 + u64::from(stop),
         );
-        let exceptional = observe(&candidate, &full, pushes, Some(0), true);
+        let exceptional = observe(&candidate, &full, pushes, Some(0));
         assert_result(&exceptional, &full, true, 11);
-        match compile_evm_bytecode_legacy(&input) {
-            Ok(legacy) if pushes == 46 => {
-                assert_legacy_layout(&candidate, &legacy, pushes, stop);
-                assert_result(
-                    &observe(&legacy, &[], pushes, None, false),
-                    &vec![U256::from(2); pushes],
-                    false,
-                    10 * pushes as u64 + u64::from(stop),
-                );
-                assert_result(
-                    &observe(&legacy, &full, pushes, Some(0), false),
-                    &full,
-                    true,
-                    4,
-                );
-            }
-            Err(CompileError::Link { description }) if pushes == 47 => {
-                assert!(description.contains("ImmediateOverflow"), "{description}");
-                assert!(
-                    description.contains(&format!("value: {displacement}, min: -2048, max: 2047")),
-                    "{description}"
-                );
-                println!("legacy pushes={pushes} stop={stop}: {description}");
-            }
-            other => {
-                panic!("unexpected legacy compilation for {pushes} PUSH1, STOP={stop}: {other:?}")
-            }
-        }
     }
 }
 
@@ -471,14 +368,7 @@ fn push_from_one_below_capacity_before_next_push_fails() {
     expected.push(U256::from(255));
     let input = [0x60, 255, 0x60, 1, 0];
     let candidate = compile(&input).unwrap();
-    let legacy = compile_evm_bytecode_legacy(&input).unwrap();
-    let actual = observe(&candidate, &initial, 2, Some(1), true);
-    assert_result(
-        &observe(&legacy, &initial, 2, Some(1), false),
-        &expected,
-        true,
-        14,
-    );
+    let actual = observe(&candidate, &initial, 2, Some(1));
     assert_result(&actual, &expected, true, 28);
 }
 

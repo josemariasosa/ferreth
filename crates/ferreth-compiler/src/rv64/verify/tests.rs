@@ -1,17 +1,9 @@
 use super::*;
-use crate::compiler::{compile_evm_bytecode, compile_evm_bytecode_legacy};
+use crate::compiler::compile_evm_bytecode;
 use asm_rs::{assemble, Arch};
 
 const NOP: u32 = 0x0000_0013;
 const MIXED_INPUT: &[u8] = &[0x60, 7, 0x80, 0x50, 0x01, 0x03, 0x00];
-const MIXED_FRAGMENTS: [Fragment; 6] = [
-    Fragment::Push1,
-    Fragment::Dup1,
-    Fragment::Pop,
-    Fragment::Arithmetic,
-    Fragment::Arithmetic,
-    Fragment::Stop,
-];
 
 fn check_words(words: &[u32], sites: &[Site]) -> Result<(), String> {
     let bytes = words
@@ -221,108 +213,6 @@ fn rejects_undeclared_indirect_transfers_and_non_base_widths() {
         let error = check_words(&[word], &[]).unwrap_err();
         assert!(error.contains(diagnostic), "{error}");
     }
-}
-
-#[test]
-fn legacy_rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image() {
-    let compiled = compile_evm_bytecode_legacy(MIXED_INPUT).unwrap();
-    let publishers = compiled.termination_entry_pcs();
-    assert_eq!(publishers, [ENTRY_PC + 472, ENTRY_PC + 508, ENTRY_PC + 548]);
-    for (original, mutated, diagnostic) in [
-        (
-            "jal zero, 8\n    jal zero, 468",
-            "jal zero, 12\n    jal zero, 468",
-            "targets 0x80000030, expected 0x8000002c",
-        ),
-        (
-            "guest_dup1_underflow_1:\n    jal zero, 448",
-            "guest_dup1_underflow_1:\n    jal zero, 408",
-            "targets 0x800001fc, expected 0x80000224",
-        ),
-        (
-            "guest_dup1_overflow_1:\n    jal zero, 404",
-            "guest_dup1_overflow_1:\n    jal zero, 444",
-            "targets 0x80000224, expected 0x800001fc",
-        ),
-        (
-            "jal ra, evm_add_3",
-            "jal ra, 20",
-            "targets 0x800000a4, expected 0x800000a0",
-        ),
-        (
-            "jal ra, evm_sub_4",
-            "jal zero, evm_sub_4",
-            "Jal { rd: 0 }, expected Jal { rd: 1 }",
-        ),
-        (
-            "    ret\n",
-            "    jalr zero, 4(ra)\n",
-            "word 0x00408067, expected 0x00008067",
-        ),
-        (
-            "jal ra, evm_add_3\n    addi s1, s1, -32",
-            "jal ra, evm_add_3\n    addi s1, s1, -64",
-            "word 0xfc048493, expected 0xfe048493",
-        ),
-        (
-            "evm_stop:\n    jal zero, 4",
-            "evm_stop:\n    jal zero, 40",
-            "targets 0x800001fc, expected 0x800001d8",
-        ),
-    ] {
-        let source = compiled.assembly().replacen(original, mutated, 1);
-        assert_ne!(source, compiled.assembly(), "missing fixture {original:?}");
-        let bytes = assemble(&source, Arch::Rv64).unwrap();
-        assert_ne!(bytes, compiled.machine_code());
-        let error = verify_final_image(&bytes, MIXED_FRAGMENTS, PublisherLayout::Mixed, publishers)
-            .unwrap_err();
-        assert!(error.contains(diagnostic), "{error}");
-    }
-}
-
-#[test]
-fn legacy_verifies_fragment_and_publisher_inventory_and_publication_roles() {
-    let compiled = compile_evm_bytecode_legacy(MIXED_INPUT).unwrap();
-    let code = compiled.machine_code();
-    let publishers = compiled.termination_entry_pcs();
-    let verify = |bytes: &[u8], fragments: &[Fragment], pcs: &[u64]| {
-        verify_final_image(
-            bytes,
-            fragments.iter().copied(),
-            PublisherLayout::Mixed,
-            pcs,
-        )
-    };
-    verify(code, &MIXED_FRAGMENTS, publishers).unwrap();
-    assert!(verify(code, &MIXED_FRAGMENTS[..5], publishers).is_err());
-    let mut duplicate = MIXED_FRAGMENTS.to_vec();
-    duplicate.insert(3, Fragment::Pop);
-    assert!(verify(code, &duplicate, publishers).is_err());
-    assert!(verify(code, &MIXED_FRAGMENTS, &publishers[..2]).is_err());
-    for wrong in [
-        [publishers[0], publishers[1], publishers[1]],
-        [publishers[0], publishers[2], publishers[1]],
-        [publishers[0] + 2, publishers[1], publishers[2]],
-    ] {
-        assert!(verify(code, &MIXED_FRAGMENTS, &wrong).is_err());
-    }
-    // Both exceptional blocks have the same width. Swapping the two keeps
-    // every declared transfer unchanged but must fail the role check.
-    let mut wrong = code.to_vec();
-    wrong[508..588].rotate_left(40);
-    let error = verify(&wrong, &MIXED_FRAGMENTS, publishers).unwrap_err();
-    assert!(error.contains("Overflow publisher"), "{error}");
-    wrong.copy_from_slice(code);
-    wrong[472 + 12..472 + 24].rotate_left(8);
-    let error = verify(&wrong, &MIXED_FRAGMENTS, publishers).unwrap_err();
-    assert!(error.contains("Normal publisher"), "{error}");
-    wrong.copy_from_slice(code);
-    wrong.extend(NOP.to_le_bytes());
-    let error = verify(&wrong, &MIXED_FRAGMENTS, publishers).unwrap_err();
-    assert!(
-        error.contains("unexpected image bytes after publisher end"),
-        "{error}"
-    );
 }
 
 #[test]
@@ -693,8 +583,13 @@ fn declaration_scan_and_fixed_layout_reject_different_dup1_faults() {
 
 #[test]
 fn assembler_replays_historical_numeric_jal_ceiling_and_signed_transfer() {
-    // LF-026 Phase 0 distances, the retained linker oracle's later
-    // distances and the POP capacity oracle's first rejected distance.
+    // LF-026 numeric distances for the last accepted 46-PUSH1 EOF/STOP images.
+    for (distance, word) in [(2020, 0x7e40_006f_u32), (2024, 0x7e80_006f)] {
+        let bytes = assemble(&format!("jal zero, {distance}"), Arch::Rv64).unwrap();
+        assert_eq!(bytes, word.to_le_bytes());
+    }
+    // LF-026 Phase 0 distances, the retired linker oracle's later
+    // distances and the first rejection in the historical POP capacity probe.
     // Numeric parsing fails even though these J-type words fit.
     for (distance, word) in [
         (2048, 0x0010_006f),
