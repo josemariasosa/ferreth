@@ -464,3 +464,34 @@ fn gas_decodes_with_offsets_and_requires_guest_execution() {
         "GAS requires the stack-aware RV64 guest execution path"
     );
 }
+
+#[test]
+fn canonical_admission_distinguishes_immediates_and_first_stop() {
+    use alloy_primitives::U256;
+    use ferreth_compiler::{compiler::compile_evm_bytecode, decode_detailed, DecodedInstruction};
+
+    let code = [0x60, 0x5a, 0x80, 0x50, 0x5a, 0, 0x7f, 0xff];
+    assert_eq!(
+        decode_detailed(&code).expect("decode only the reachable instructions"),
+        [
+            DecodedInstruction::Push {
+                value: U256::from(0x5a),
+                opcode: 0x60,
+                offset: 0
+            },
+            DecodedInstruction::Dup1 { offset: 2 },
+            DecodedInstruction::Pop { offset: 3 },
+            DecodedInstruction::Gas { offset: 4 },
+            DecodedInstruction::Stop { offset: 5 },
+        ]
+    );
+    let truncated = compile_evm_bytecode(&code[..6]).expect("compile prefix through STOP");
+    let execution = execute_guest_evm_bytecode(&code, 13).expect("admit POP, DUP1 and GAS");
+    assert_eq!(execution.machine_code(), truncated.machine_code());
+    let guest = execution.guest_result();
+    assert_eq!(guest.status(), GuestExecutionStatus::Normal);
+    assert_eq!(guest.exception_code(), 0);
+    assert_eq!(guest.stack(), [U256::from(0x5a), U256::from(3)]);
+    assert_eq!(guest.remaining_gas(), 3);
+    assert_eq!(guest.gas_used(), 10);
+}
