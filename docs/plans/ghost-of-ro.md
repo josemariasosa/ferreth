@@ -10,10 +10,13 @@ The maintainer accepted Phase 2 on November 27 after code review and manual
 RED, frozen identity and GREEN replays. Phase 2 is committed at `3cf20e7`.
 The maintainer approved the Phase 3A disposition and accepted Phase 3B
 after reviewing the source and tests. The agent ran the Phase 3B fault
-controls and validation gates. Phase 3C proceeds in separately authorized
-increments.
+controls and validation gates. The three Phase 3C retirement increments
+were accepted individually. On November 27 the maintainer accepted
+Phase 3 after the agent's Phase 3C.4 validation handoff. Phase 4 remains
+pending separate authorization.
 [Phase 2 acceptance and manual replay](../bitacora/2026-11-27.md#maintainer-acceptance-and-manual-replay)
 · [Phase 3B acceptance](../bitacora/2026-11-27.md#phase-3b-maintainer-acceptance)
+· [Final Phase 3 acceptance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
 
 Review each increment against [ADR-001](../adr/001-evm-guest-state-abi.md),
 [ADR-002](../adr/002-cancun-evm-gas-metering.md) and the
@@ -28,8 +31,8 @@ as evidence for their measured scope.
 | Phase 0 — The Last Photograph | Completed. Freeze compiler, runtime, benchmark and capacity observations before migration. | Read-only capture reproduces all 63 specimens. The negative control detects an altered expectation by specimen and field. |
 | Phase 1 — Preserve the Evidence | Completed. Inventory ProgramRunner and add canonical sample, directed, seeded randomized and decoder/admission witnesses. | Original tests remain at this checkpoint. Reference inputs agree, the common gate passes and both verifiers are intact. |
 | Phase 2 — Kill the Ghost | Accepted. Historical programs migrated to canonical bytecode tests. ProgramRunner, host parity plumbing and obsolete host assertions retired. | All seven migration rows reviewed. The maintainer replayed the controlled RED, frozen identity and temporary GREEN gates. The criteria below record the accepted scope. |
-| Phase 3 — Bury the Old Linkers | Phase 3A disposition approved, Phase 3B witnesses accepted, and Phase 3C.1 accepted. [Phase 3C.2 retirement](#phase-3c--bury-the-old-linkers) is ready for review. | Preserve LF-026 and LF-027 witnesses, leaf fingerprints, independent transfer and corruption checks, reassembly and split metrics. Run both test gates, research linking tests and canonical capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
-| Phase 4 — Remove the Artifacts | Phase 3 and review. Migrate the five historical unlinked generators' consumers and retire the two carriers. Preserve raw sentinel/layout/ABI checks through canonical execution, ADD/SUB standalone translation and historical research replay. Retire historical unlinked PUSH1 translation. | Preserve live canonical interfaces and independent consumers. Review reproducibility of research replay and the scoped CLI change. Run both test gates, capacity, identity and benchmarks. Stop if replay requires a dependency, workspace, ABI or interface redesign. |
+| Phase 3 — Bury the Old Linkers | Accepted by the maintainer at the validated revision `e1d6379`. [Phase 3C.4 evidence](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate) | Preserve LF-026 and LF-027 witnesses, leaf fingerprints, independent transfer and corruption checks, reassembly and split metrics. Run both test gates, research linking tests and all four capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
+| Phase 4 — Remove the Artifacts | Pending separate maintainer authorization. Migrate the five historical unlinked generators' consumers and retire the two carriers. Preserve raw sentinel/layout/ABI checks through canonical execution, ADD/SUB standalone translation and historical research replay. Retire historical unlinked PUSH1 translation. | Preserve live canonical interfaces and independent consumers. Review reproducibility of research replay and the scoped CLI change. Run both test gates, capacity, identity and benchmarks. Stop if replay requires a dependency, workspace, ABI or interface redesign. |
 | Phase 5 — Close the Tomb | Phase 4 and review. Audit the removals and reconcile the migration matrix, active documentation, compatibility notes and validation evidence. Carry the mandatory historical capacity gate and current research crate versions into release validation. | One supported EVM execution architecture, zero frozen differences, unchanged benchmark metrics and corruption controls, canonical capacity passes and the same controlled PUSH32 RED inventory. Ghost of RO acceptance hands off to The Giant Word. |
 | The Giant Word — PUSH32 | Phase 5 and maintainer review. Research constant materialization and independent verifier design, obtain approval and implement canonical PUSH32 after its behavioral requirements are established. | All migrated specimens and new PUSH32 tests GREEN in the ordinary full workspace suite. Preserve the 63-specimen identity and pass the complete release gate. [Preliminary TDD plan](giant-word.md) |
 
@@ -81,28 +84,54 @@ as evidence for their measured scope.
 
 ## Phase 3C — Bury the Old Linkers
 
-The maintainer accepted Phase 3C.1 at `d057810`. Phase 3C.2 retires the
-singleton patch linkers and is ready for maintainer review. The singleton
-test retains exact image size, publisher PCs, and adapter source/image
-equality. The accepted Phase 3B witnesses cover the wrapper and leaf words,
-publisher roles, reassembly, and execution counts. Phase 3C.3 retires obsolete
-verifier layouts, and Phase 3C.4 runs the full acceptance gate.
+The maintainer accepted whole-program linker retirement at
+`d0578109a7c2b8a6d552ec1e207e7e7eea71764d`, singleton linker retirement at
+`d0567e2fc8dbc89bb6c8d6abd5ba754931e70a45` and obsolete verifier layout
+retirement at `4834c19a7c67c048daec4c1673475835f0159e78`. Phase 3C.4 is
+agent-executed validation and documentation at the formatting follow-up
+`e1d6379dd7ab40721a787e6cb7f964f69b49c53d`.
+[Retirement inventory](../bitacora/2026-11-27.md#phase-3c4-retirement-audit) ·
 [Replacement assertions](../bitacora/2026-11-27.md#phase-3b-replacement-assertions)
-· [Remaining dependencies](../bitacora/2026-11-27.md#remaining-legacy-dependencies-and-limits)
 
-- Retire the whole-program and singleton patch linkers, their legacy-only
-  helpers and verifier layouts once their last callers are accounted for.
-  Keep the canonical assertions in tests that also call a legacy oracle.
-  Preserve the assembler replay of the historical boundary and signed-jump
-  defects, including the numeric ceiling evidence in the stack capacity
-  lane. Keep unlinked generators and carriers for Phase 4.
-- Audit remaining references across compiler tests and research. Keep both
-  canonical verifier layers, independent word expectations, executed
-  overflow paths, runtime invariants, split metrics and source/image checks.
-- Repeat the approved GREEN and controlled RED gates, frozen identity,
-  both benchmark comparisons, the linking research tests and all canonical
-  and historical capacity probes. Report the actual test inventory after
-  removal and stop for maintainer review. [Capacity, benchmarks and release](#capacity-benchmarks-and-release)
+- Both patch-linker groups, their exclusive helpers and the obsolete
+  verifier variants are absent. Both canonical layers remain active. The
+  independent word checks, reassembly, overflow paths, runtime invariants,
+  split metrics and historical assembler replay remain executable.
+- Exact test inventory changed by six renames and two legacy verifier
+  fixture removals. GREEN selected 304 of 307 tests and passed 299 with
+  five ignores and three intentional PUSH32 exclusions. The dedicated RED
+  gate exited 101 and accounted for all 508 typed rejections.
+  [Exact test changes](../bitacora/2026-11-27.md#phase-3c4-exact-test-inventory)
+- The agent's Phase 3C.4 formatting, all-target
+  Clippy, test compilation, focused tests, linking research and Git
+  whitespace checks passed. All 63 frozen specimens and both complete
+  benchmark reports matched. The three canonical capacity probes and
+  the historical probe passed. The acceptance record attributes the
+  earlier Phase 3B source review and Phase 2 manual replays to the
+  maintainer and the Phase 3C.4 execution to the agent.
+  [Executed commands, exit codes and limits](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate)
+
+### Proposed Phase 4 human checkpoint
+
+Phase 3 is accepted. Before authorizing Phase 4, review a
+consumer-by-consumer replacement plan for the five
+`generate_guest_*` emitters and both `GeneratedRv64` carrier types.
+
+- Map raw PUSH1, POP, DUP1 and ADD/SUB test assertions to independent
+  witnesses for sentinel and link offsets, source/image agreement, stack
+  order, full allocation and ABI register preservation. Include the
+  compiler integration targets `rv64_push1`, `rv64_pop`, `rv64_dup1`,
+  `rv64_guest_add`, `rv64_guest_sub` and `rv64_push1_program`, and
+  conformance `rv64_guest_sub`.
+- Review reproducible historical replay for the Phase 0.4–0.5 probe's
+  dependency on the unlinked PUSH1 generator. Keep the historical capacity
+  probe runnable with the pinned research workspace. Stop for review if
+  the replay needs a dependency, workspace, ABI or interface redesign.
+  [Historical replay entry point](../../research/guest-linking/README.md)
+- Agree on the public API removal and CLI compatibility note. Retire
+  unlinked `translate --op PUSH1` only in Phase 4 and retain standalone
+  ADD/SUB translation, decode/disassembly, bytecode execution and metered
+  singleton execution. Obtain separate authorization before making changes.
 
 ## Validation after the Phase 2 tests land
 

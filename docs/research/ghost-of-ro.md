@@ -11,7 +11,7 @@ ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and select
 | Classification | Source inventory at bdce730 | Disposition |
 | --- | --- | --- |
 | Historical host execution | One public `execution::ProgramRunner`, seven direct tests across four integration targets. Two conformance helper routes construct test bytecode or compare a runner result. No executable CLI caller. | Retired in Phase 2 after reviewing the migration matrix. |
-| Historical patch linkers | Four test-only entry functions in two groups. Whole-program oracles `compile_evm_bytecode_legacy` and `compile_push1_program_legacy` in `compiler.rs`, and singleton `link_guest_add` / `link_guest_sub` delegating to one `link_guest_arithmetic` implementation in `orchestrator.rs`. | Retire the two groups in Phase 3 after reviewing their independent assertions and legacy verifier layout dependencies. |
+| Historical patch linkers | Four test-only entry functions in two groups. Whole-program oracles `compile_evm_bytecode_legacy` and `compile_push1_program_legacy` in `compiler.rs`, and singleton `link_guest_add` / `link_guest_sub` delegating to one `link_guest_arithmetic` implementation in `orchestrator.rs`. | Retired with their exclusive helpers and verifier variants. The maintainer accepted Phase 3. [Retirement inventory](#phase-3-retirement-disposition) |
 | Historical unlinked artifacts | Five public generators, `generate_guest_push1`, `generate_guest_pop`, `generate_guest_dup1`, `generate_guest_add`, `generate_guest_sub`. Two public carriers, `GeneratedRv64` and `GeneratedRv64LinkMetadata`. Consumers include both patch-linker groups, `translate --op PUSH1`, compiler raw-fragment and layout tests, conformance `rv64_guest_sub`, and the research Phase 0.4–0.5 probe. | Retire in Phase 4 once consumers and historical replay have a reviewed disposition. |
 | Canonical execution | `compile_evm_bytecode`, symbolic fragments and composer, declared-transfer verification and independent fixed-layout final-image verification, the canonical `CompiledRv64Program`, publisher/ABI logic, public empty and seeded bytecode execution, `OrchestratorResult`, and metered singleton adapters. | Preserve. |
 | Shared and independent | `Rv64Runner`, `Rv64Execution`, standalone ADD/SUB leaves, directed and seeded helpers, metrics and fingerprints, executor and sentinel/register contracts, decode and disassembly, benchmark APIs and research workspace. | Preserve. Decoder support for wide pushes remains independent of compiler admission. |
@@ -75,6 +75,50 @@ A replay of the legacy deterministic generator found an immediate greater than 2
 The new test helper seeds the pinned REVM Cancun interpreter using its stack API. The inputs are EVM storage order, bottom to top. Each frame asserts REVM raw STOP, compares the entire REVM stack to Ferreth's published state and checks initial, remaining and gross used gas. Normal STOP preserves the raw remaining gas; the existing portable suite continues to distinguish raw from settled outcomes on exceptions. Fixed expected directed stacks are an additional assertion. Transaction-based checks in `rc_revm_conformance` and independent machine-image verification remain separate. [Test-only reference helper](../../crates/ferreth-conformance/tests/support/revm_frame.rs) · [RF-028](adr-002-reference-corpus.md)
 
 The Phase 0 snapshot detects changes to the reviewed canonical revision. Phase 3B adds direct metered layout and corruption tests, compact literal body and leaf assertions, and assembler replay for LF-026 and LF-027. The [replacement matrix and provenance](../bitacora/2026-11-27.md#phase-3b-replacement-assertions) record the executable evidence and historical dispositions alongside the original oracles. [Snapshot and reproduction](../../research/ghost-of-ro/README.md) · [Retirement roadmap](../plans/ghost-of-ro.md)
+
+## Phase 3 retirement disposition
+
+On November 27 the maintainer accepted Phase 3 — Bury the Old Linkers at
+the validated revision `e1d6379`. The maintainer reviewed the Phase 3B
+source and tests. The documented maintainer manual RED, frozen identity
+and GREEN replays belong to Phase 2. The agent performed the Phase 3B
+fault controls and Phase 3C.4 audit and validation.
+[Final Phase 3 acceptance and evidence provenance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
+
+The maintainer accepted 3C.1 at `d0578109a7c2b8a6d552ec1e207e7e7eea71764d`
+(whole-program linkers), 3C.2 at `d0567e2fc8dbc89bb6c8d6abd5ba754931e70a45`
+(singleton arithmetic linkers) and 3C.3 at
+`4834c19a7c67c048daec4c1673475835f0159e78` (unmetered verifier variants and
+fixtures). At `e1d6379` the agent confirmed source removal of both linker
+groups, their exclusive patching helpers and the obsolete verifier
+layouts. The normal symbolic compile path still calls the declared-transfer
+scan and independent fixed-layout verifier. The exact inventory delta from
+Phase 3B is six renames and two legacy-only verifier fixture removals.
+[Source audit](../bitacora/2026-11-27.md#phase-3c4-retirement-audit) ·
+[Exact test names](../bitacora/2026-11-27.md#phase-3c4-exact-test-inventory)
+
+The agent-executed Phase 3C.4 gates passed their contracts. GREEN passed
+299 with zero failures, five ignores and the three intentional PUSH32
+exclusions. The dedicated RED gate exited 101 with 508 successful REVM
+checks, zero canonical successes, 508 typed opcode `0x7f` rejections at
+offset 0 and zero unexpected outcomes. The frozen capture matched all
+63 specimens exactly. Both complete benchmark JSON reports matched every
+field, and the guest report also matched byte for byte. All three canonical
+capacity probes and the historical linking probe passed.
+[Commands and results](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate)
+
+Phase 4 still depends on the five unlinked emitters and two public carriers,
+their raw fragment consumers, the Phase 0.4–0.5 replay and the translation
+interfaces. Before authorizing retirement, review independent replacements
+for the raw sentinel, layout and ABI contracts, the research replay, and
+the compatibility disposition for unlinked PUSH1 translation. Preserve
+standalone ADD/SUB translation and the canonical execution interfaces.
+[Proposed Phase 4 human checkpoint](../plans/ghost-of-ro.md#proposed-phase-4-human-checkpoint)
+
+Identity conclusions apply to the 63 immutable specimens. Reassembly
+checks consistency using the pinned assembler. PUSH32 success remains a
+release requirement for The Giant Word. Phase 4 remains pending separate
+maintainer authorization.
 
 ## Authorized PUSH32 RED inventory
 
