@@ -12,7 +12,7 @@ ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and select
 | --- | --- | --- |
 | Historical host execution | One public `execution::ProgramRunner`, seven direct tests across four integration targets. Two conformance helper routes construct test bytecode or compare a runner result. No executable CLI caller. | Retired in Phase 2 after reviewing the migration matrix. |
 | Historical patch linkers | Four test-only entry functions in two groups. Whole-program oracles `compile_evm_bytecode_legacy` and `compile_push1_program_legacy` in `compiler.rs`, and singleton `link_guest_add` / `link_guest_sub` delegating to one `link_guest_arithmetic` implementation in `orchestrator.rs`. | Retired with their exclusive helpers and verifier variants. The maintainer accepted Phase 3. [Retirement inventory](#phase-3-retirement-disposition) |
-| Historical unlinked artifacts | Five public generators, `generate_guest_push1`, `generate_guest_pop`, `generate_guest_dup1`, `generate_guest_add`, `generate_guest_sub`. Two public carriers, `GeneratedRv64` and `GeneratedRv64LinkMetadata`. Consumers include both patch-linker groups, `translate --op PUSH1`, compiler raw-fragment and layout tests, conformance `rv64_guest_sub`, and the research Phase 0.4–0.5 probe. | Retire in Phase 4 once consumers and historical replay have a reviewed disposition. |
+| Historical unlinked artifacts | Five public generators, `generate_guest_push1`, `generate_guest_pop`, `generate_guest_dup1`, `generate_guest_add`, `generate_guest_sub`. Two public carriers, `GeneratedRv64` and `GeneratedRv64LinkMetadata`. Consumers include both patch-linker groups, `translate --op PUSH1`, compiler raw-fragment and layout tests, conformance `rv64_guest_sub`, and the research Phase 0.4–0.5 probe. | Retired in the Phase 4C candidate. [Evidence](../../research/ghost-of-ro/phase-4c.md) |
 | Canonical execution | `compile_evm_bytecode`, symbolic fragments and composer, declared-transfer verification and independent fixed-layout final-image verification, the canonical `CompiledRv64Program`, publisher/ABI logic, public empty and seeded bytecode execution, `OrchestratorResult`, and metered singleton adapters. | Preserve. |
 | Shared and independent | `Rv64Runner`, `Rv64Execution`, standalone ADD/SUB leaves, directed and seeded helpers, metrics and fingerprints, executor and sentinel/register contracts, decode and disassembly, benchmark APIs and research workspace. | Preserve. Decoder support for wide pushes remains independent of compiler admission. |
 
@@ -48,7 +48,7 @@ The seven direct tests were counted from workspace Rust references to `ProgramRu
 
 These are relative planning estimates, separate from measured source counts or implemented changes. Phase 2 is expected to be the smallest removal. Phase 3 requires careful fixture provenance and corruption controls. Phase 4 has a public CLI compatibility change and a research dependency to resolve. Phase 5 closes out the release evidence.
 
-Phase 2 removed the public `ProgramRunner` API. Later retirement affects callers of unlinked generator functions and unlinked artifact/link metadata types. The historical linkers are test-only. Once Phase 4 is authorized, retire `translate --op PUSH1` and preserve ADD/SUB translation, `execute --op`, `execute --bytecode`, and decoding/disassembly. Keep the accepted ABI, result contracts, executor limits, manifests, versions, and research workspace membership in this intervention. Review the replay boundary for the Phase 0.4–0.5 probe and the public API release note in their respective increments. The three canonical capacity probes and the historical linking capacity probe are mandatory at release. Research crates retain their current versions.
+Phase 2 removed the public `ProgramRunner` API. Phase 3 removed the historical patch linkers. The Phase 4C candidate removes the public unlinked generators and carriers and withdraws `translate --op PUSH1`. ADD/SUB translation, `execute --op`, `execute --bytecode`, and decoding/disassembly remain supported. The accepted ABI, result contracts, executor limits, manifests, versions and research workspace membership govern the intervention. The three canonical capacity probes and the historical linking capacity probe are mandatory at release. Research crates retain their current versions.
 
 ## Phase 2 migration matrix
 
@@ -139,12 +139,22 @@ original PUSH1 translation passed separately at `f36af1a`. The live
 historical capacity probe reproduced its boundaries.
 [Witness provenance and replay observations](../../research/ghost-of-ro/phase-4b.md)
 
-The 18 generator-dependent compiler tests, five generators, two
-carriers and CLI branch remain. The raw replay preserves implementation
-details such as self-jumps and relative link offsets. Phase 4B is
-ready for review, with artifact retirement and the full Phase 4
-acceptance gate pending a separately authorized removal candidate.
-[Retirement plan](../plans/ghost-of-ro.md#phase-4b--preserve-the-relics)
+## Phase 4C retirement disposition
+
+The maintainer accepted Phase 4B and authorized the public API and CLI
+withdrawal. The Phase 4C candidate removes the five unlinked generators,
+their two carriers and the PUSH1 translation arm. The raw replay
+preserves implementation details such as self-jumps and relative link
+offsets. The LF-026/LF-027 probe stays at its independent replay pin.
+
+The replacement witnesses remain in canonical execution and verify the
+retired arithmetic slot, exact leaf and wrapper words, gas settlement,
+and the fixed layout independently of transfer declarations. The renamed
+DUP1 test keeps both singleton and bytecode stack and gas checks. The
+Phase 4B SUB conformance test keeps its name and all three original seeds.
+The new CLI test exercises usage for the retired invocation and exact
+ADD/SUB assembly output. Phase 4 acceptance still belongs to the maintainer.
+[Retirement inventory and executed gates](../../research/ghost-of-ro/phase-4c.md)
 
 ## Authorized PUSH32 RED inventory
 

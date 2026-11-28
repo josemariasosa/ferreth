@@ -4,8 +4,7 @@
 
 The `ferreth-compiler` CLI provides three entry points.
 
-- `translate` emits assembly for standalone ADD and SUB arithmetic routines or
-  an unlinked PUSH1 body.
+- `translate` emits assembly for standalone ADD and SUB arithmetic routines.
 - `decode` statically disassembles Cancun bytecode.
 - `execute --bytecode` compiles and verifies one RV64 image, runs it as a
   guest-owned EVM frame, and reports the validated result and dynamic RV64
@@ -46,10 +45,13 @@ command prints usage to stderr and exits 1.
 | --- | --- | --- |
 | `cargo run --locked -p ferreth-compiler -- translate --op ADD` | Generate the arithmetic `ADD` RV64 assembly. `--op` must be `ADD` or `SUB` for arithmetic translation. | GNU-style `.text` assembly for the routine. |
 | `cargo run --locked -p ferreth-compiler -- translate --op SUB` | Generate the arithmetic `SUB` RV64 assembly. | GNU-style `.text` assembly for the routine. |
-| `cargo run --locked -p ferreth-compiler -- translate --op PUSH1 --value 5` | Generate a `PUSH1` opcode body. The immediate is an unsigned byte, `0..255`. Decimal and `0x`-prefixed values are accepted. | An unlinked opcode-body assembly listing and its 32-bit machine-code words. The listing includes a patchable overflow trampoline. |
 
-`translate` does not accept other opcodes. The arithmetic translation prints
-assembly only. The `PUSH1` translation also prints machine-code words.
+Phase 4C intentionally removed `translate --op PUSH1 --value 5` and the
+public unlinked RV64 artifact API. That invocation now prints usage to stderr
+and exits 1. Use `execute --op PUSH1 --value 5` for a metered singleton or
+`execute --bytecode 600500 --gas 3` for a complete frame. The original
+translation is reproducible at the detached historical pin.
+[Compatibility and replay evidence](../../research/ghost-of-ro/phase-4c.md)
 
 ### `execute`
 

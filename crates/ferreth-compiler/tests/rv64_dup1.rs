@@ -1,5 +1,4 @@
 use alloy_primitives::U256;
-use asm_rs::{assemble, Arch};
 use ferreth_compiler::{
     compiler::{compile_evm_bytecode, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE},
     orchestrator::{
@@ -130,7 +129,7 @@ fn dup1_overflow_does_not_write_the_next_slot_or_advance_s1() {
 }
 
 #[test]
-fn rc_ro_and_generator_share_the_linked_rv64_behavior() {
+fn singleton_and_bytecode_dup1_preserve_stack_and_metering() {
     let isolated = execute_guest_dup1().expect("execute isolated DUP1");
     let compiled =
         execute_guest_evm_bytecode(&[0x60, 0x00, 0x80], u64::MAX).expect("execute RC DUP1");
@@ -144,10 +143,4 @@ fn rc_ro_and_generator_share_the_linked_rv64_behavior() {
     assert_eq!(isolated.guest_result().remaining_gas(), u64::MAX - 3);
     assert_eq!(isolated.guest_result().gas_used(), 3);
     assert_eq!(compiled.guest_result().gas_used(), 6);
-
-    let generated = ferreth_compiler::rv64::opcodes::dup::generate_guest_dup1();
-    assert_eq!(
-        assemble(generated.assembly(), Arch::Rv64).expect("reassemble DUP1"),
-        generated.machine_code()
-    );
 }

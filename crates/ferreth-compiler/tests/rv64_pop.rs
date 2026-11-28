@@ -5,23 +5,8 @@ use ferreth_compiler::{
         execute_guest_evm_bytecode, execute_guest_evm_bytecode_with_initial_stack,
         execute_guest_pop_with_initial_stack,
     },
-    rv64::{
-        guest::GuestExecutionStatus, memory::EVM_STACK_REGION, opcodes::pop::generate_guest_pop,
-    },
+    rv64::{guest::GuestExecutionStatus, memory::EVM_STACK_REGION},
 };
-
-#[test]
-fn pop_generator_is_a_minimal_stack_pointer_only_body() {
-    let generated = generate_guest_pop();
-
-    assert_eq!(generated.machine_code().len(), 16);
-    assert!(generated.assembly().contains("bgeu s0, s1"));
-    assert!(generated.assembly().contains("addi s1, s1, -32"));
-    assert!(!generated.assembly().contains("addi s0,"));
-    assert!(!generated.assembly().contains("add s0,"));
-    assert!(!generated.assembly().contains("ld "));
-    assert!(!generated.assembly().contains("sd "));
-}
 
 #[test]
 fn pop_programs_update_only_the_live_stack_extent() {

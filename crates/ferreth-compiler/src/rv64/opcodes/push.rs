@@ -1,35 +1,11 @@
 use std::fmt::Write;
 
-use asm_rs::{assemble, Arch};
-
 use crate::{
     compiler::symbolic::{ExternalDeclaration, LocalDeclaration, PublisherRole, SymbolicFragment},
     rv64::verify::{Fragment, Transfer},
 };
 
 use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
-use crate::rv64::codegen::GeneratedRv64;
-
-/// Generates one stack-aware RV64 implementation of EVM `PUSH1`.
-///
-/// `s1` is checked against the ABI stack limit before any stack store or stack
-/// pointer update.  On success, it writes the immediate in limb zero, clears
-/// the remaining three limbs, and advances `s1` by one 32-byte EVM word.  It
-/// neither reads nor writes `sp`, and it preserves `s0`.
-pub fn generate_guest_push1(immediate: u8) -> GeneratedRv64 {
-    let mut assembly = String::from("guest_push1:\n");
-    emit_push1_body(&mut assembly, immediate, "32", "8");
-    assembly.push_str("    jal zero, 0\n");
-    let machine_code = assemble(&assembly, Arch::Rv64)
-        .expect("fixed PUSH1 RV64 assembly must assemble into base RV64 instructions");
-    assert_eq!(machine_code.len(), 11 * 4, "PUSH1 encoding changed width");
-
-    GeneratedRv64 {
-        assembly,
-        machine_code,
-        link_metadata: None,
-    }
-}
 
 pub(crate) fn generate_symbolic_push1(immediate: u8, index: usize) -> SymbolicFragment {
     let entry = format!("guest_push1_{index}");

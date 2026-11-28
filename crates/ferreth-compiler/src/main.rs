@@ -12,7 +12,7 @@ use ferreth_compiler::{
         execute_guest_add, execute_guest_dup1, execute_guest_evm_bytecode, execute_guest_pop,
         execute_guest_push1, execute_guest_sub,
     },
-    rv64::{guest::GuestExecutionStatus, opcodes::push::generate_guest_push1},
+    rv64::guest::GuestExecutionStatus,
     Opcode,
 };
 
@@ -35,24 +35,6 @@ fn translate(args: &[String]) -> ExitCode {
                 _ => return usage_failure(),
             };
             print!("{}", opcode.assembly());
-            ExitCode::SUCCESS
-        }
-        [command, option, operation, value_option, value]
-            if command == "translate"
-                && option == "--op"
-                && operation == "PUSH1"
-                && value_option == "--value" =>
-        {
-            let Some(immediate) = parse_push1_value(value) else {
-                return usage_failure();
-            };
-            let generated = generate_guest_push1(immediate);
-            println!("PUSH1 opcode body (unlinked; overflow trampoline is patchable):");
-            print!("{}", generated.assembly());
-            println!("Machine-code words:");
-            for word in generated.instruction_words() {
-                println!("  0x{word:08x}");
-            }
             ExitCode::SUCCESS
         }
         _ => usage_failure(),
@@ -253,6 +235,6 @@ fn parse_u256(value: &str) -> Option<U256> {
 }
 
 fn usage_failure() -> ExitCode {
-    eprintln!("Usage:\n  ferreth-compiler translate --op ADD|SUB\n  ferreth-compiler translate --op PUSH1 --value 0..255\n  ferreth-compiler execute --op ADD|SUB --a U256 --b U256\n  ferreth-compiler execute --op POP|DUP1\n  ferreth-compiler execute --op PUSH1 --value 0..255\n  ferreth-compiler execute --bytecode HEX [--gas U64]\n  ferreth-compiler decode --bytecode HEX");
+    eprintln!("Usage:\n  ferreth-compiler translate --op ADD|SUB\n  ferreth-compiler execute --op ADD|SUB --a U256 --b U256\n  ferreth-compiler execute --op POP|DUP1\n  ferreth-compiler execute --op PUSH1 --value 0..255\n  ferreth-compiler execute --bytecode HEX [--gas U64]\n  ferreth-compiler decode --bytecode HEX");
     ExitCode::FAILURE
 }

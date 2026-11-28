@@ -10,8 +10,6 @@ use ferreth_compiler::{
     rv64::{
         guest::GuestExecutionStatus,
         memory::{EVM_STACK_CAPACITY, EVM_STACK_REGION, EVM_WORD_SIZE},
-        opcodes::add::generate_guest_add,
-        opcodes::sub::generate_guest_sub,
     },
 };
 
@@ -287,37 +285,6 @@ fn compiled_sub_underflow_publishes_terminal_metadata_without_mutating_stack() {
         assert_eq!(result.guest_result().stack(), initial_stack);
         assert_eq!(result.instruction_metrics().total(), 20);
     }
-}
-
-#[test]
-fn mixed_linker_keeps_the_generated_add_core_machine_code_unchanged() {
-    let generated = generate_guest_add();
-    let compiled = compile_evm_bytecode(&[0x60, 5, 0x60, 3, 0x01]).expect("compile mixed program");
-    let add_start = 2 * 19 * 4;
-    // The continuation is the end of the generated body; the core starts at
-    // the eight-word charge followed by the nine-word arithmetic wrapper.
-    let core_start = add_start + 17 * 4;
-    assert_eq!(
-        &compiled.machine_code()[core_start..core_start + generated.machine_code().len() - 9 * 4],
-        &generated.machine_code()[9 * 4..]
-    );
-}
-
-#[test]
-fn mixed_linker_keeps_the_generated_sub_core_machine_code_unchanged() {
-    let generated = generate_guest_sub();
-    let compiled = compile_evm_bytecode(&[0x60, 5, 0x60, 3, 0x03]).expect("compile mixed program");
-    let sub_start = 2 * 19 * 4;
-    let core_start = sub_start + 17 * 4;
-    assert_eq!(
-        &compiled.machine_code()[core_start..core_start + generated.machine_code().len() - 9 * 4],
-        &generated.machine_code()[9 * 4..]
-    );
-    assert!(!compiled.assembly().contains("jal zero, 0"));
-    assert_eq!(
-        assemble(compiled.assembly(), Arch::Rv64).expect("reassemble generated assembly"),
-        compiled.machine_code()
-    );
 }
 
 #[test]

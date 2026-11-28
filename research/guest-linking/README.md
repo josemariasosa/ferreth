@@ -95,6 +95,13 @@ PUSH's JAL and compares its target with the overflow publisher PC.
 [Regression tests](../../crates/ferreth-compiler/tests/rv64_push1_program.rs) ·
 [Linking probe output](../../runs/phase-0/linking-probe.txt)
 
+The Phase 4C replay reproduced the four expected failures. With DTC
+available, its probe stdout omitted four warnings present in the
+archive. All other lines matched. The separate raw guest artifact replay
+uses `f36af1a` and its own lockfile.
+[Phase 4C replay observations](../ghost-of-ro/phase-4c.md#detached-replays) ·
+[Raw artifact replay recipe](../ghost-of-ro/phase-4b.md#raw-artifact-replay-at-f36af1a)
+
 The probe extracts the private encoders for independent characterization.
 For a requested displacement of −4, both emit `0x7fdff06f` (+1048572).
 Symbolic assembly emits `0xffdff06f` (−4). Source inspection found that
