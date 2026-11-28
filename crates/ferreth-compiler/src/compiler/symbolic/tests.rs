@@ -304,12 +304,7 @@ fn frontend_preserves_truncated_push_and_first_stop() {
         assert_layout(&candidate, 1, stop);
         words::assert_push_body(candidate.machine_code(), 32, value);
         let actual = observe(&candidate, &[], 1, None);
-        assert_result(
-            &actual,
-            &[U256::from(value)],
-            false,
-            17 + u64::from(stop),
-        );
+        assert_result(&actual, &[U256::from(value)], false, 17 + u64::from(stop));
     }
     assert_eq!(compile(&[0, 0xfe, 0x60]), compile(&[0]));
     assert_eq!(

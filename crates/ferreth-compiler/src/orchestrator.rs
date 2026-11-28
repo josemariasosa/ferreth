@@ -6,7 +6,6 @@
 
 use std::fmt;
 
-use alloy_primitives::U256;
 use crate::{
     compiler::{compile_evm_bytecode, CompileError, CompiledRv64Program},
     rv64::{
@@ -18,6 +17,7 @@ use crate::{
         memory::{LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC},
     },
 };
+use alloy_primitives::U256;
 
 /// rvemu version used to execute linked guest programs.
 pub const EXECUTOR_IDENTITY: &str = "rvemu 0.0.11";
