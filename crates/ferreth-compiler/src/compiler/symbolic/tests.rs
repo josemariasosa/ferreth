@@ -270,7 +270,16 @@ fn public_publisher_inventory_counts_resident_exceptional_bodies() {
 
 #[test]
 fn short_push_programs_preserve_layout_and_execution() {
-    for immediates in [&[][..], &[2], &[2, 3], &[5, 3], &[0, 127, 128, 255, 96]] {
+    for immediates in [
+        &[][..],
+        &[0],
+        &[2],
+        &[5],
+        &[255],
+        &[2, 3],
+        &[5, 3],
+        &[0, 127, 128, 255, 96],
+    ] {
         for stop in [false, true] {
             let input = bytecode(immediates, stop);
             let fragments = make_fragments(immediates, stop);

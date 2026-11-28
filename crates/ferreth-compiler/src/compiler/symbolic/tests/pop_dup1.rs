@@ -71,6 +71,10 @@ pub(super) fn observe_guest(
             .unwrap();
         assert_eq!(prefix.exit_pc, call);
         assert_eq!(executor.read_register(ra), expected_ra);
+        let next_free = base + depth as u64 * EVM_WORD_SIZE;
+        let top_slot = next_free - EVM_WORD_SIZE;
+        let mut before_top = [0; EVM_WORD_SIZE as usize];
+        executor.read_memory(top_slot, &mut before_top).unwrap();
         assert_eq!(
             executor
                 .execute(call, leaf, 1)
@@ -80,7 +84,6 @@ pub(super) fn observe_guest(
         );
         expected_ra = call + 4;
         assert_eq!(executor.read_register(ra), expected_ra);
-        let next_free = base + depth as u64 * EVM_WORD_SIZE;
         assert_eq!(executor.read_register(s1), next_free);
         for (index, slots_below) in [(10, 1), (11, 2), (12, 2)] {
             assert_eq!(
@@ -105,7 +108,13 @@ pub(super) fn observe_guest(
                 .executed_instructions,
             1
         );
-        assert_eq!(executor.read_register(s1), next_free - EVM_WORD_SIZE);
+        assert_eq!(executor.read_register(s1), top_slot);
+        let mut retired_top = [0; EVM_WORD_SIZE as usize];
+        executor.read_memory(top_slot, &mut retired_top).unwrap();
+        assert_eq!(
+            retired_top, before_top,
+            "retired arithmetic top slot at {top_slot:#x}, call at {call:#x}"
+        );
         call_prefix += prefix.executed_instructions + 36;
     }
     let mut body = if let Some((start_offset, path)) = fault {

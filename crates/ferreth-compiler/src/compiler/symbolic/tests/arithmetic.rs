@@ -279,12 +279,22 @@ fn replays_all_phase_one_mixed_specimens() {
 fn arithmetic_boundary_and_repeated_call_vectors() {
     let one = U256::from(1);
     let high = one << 192;
+    let two_limb_carry = one << 128;
+    let lower = U256::from_limbs([7, 11, 13, 17]);
+    let top = U256::from_limbs([19, 23, 29, 31]);
     let wide_a = U256::from_limbs([u64::MAX, 0xfe, 0xabcd, 0xffff_ffff_1234_5678]);
     let wide_b = U256::from_limbs([0xabc, u64::MAX, 0x9876, 0xabcd_0000_1234_5678]);
     for (opcode, a, b, expected) in [
         (ADD, U256::from(2), U256::from(3), U256::from(5)),
         (SUB, U256::from(2), U256::from(3), one),
         (SUB, U256::from(3), U256::from(2), U256::MAX),
+        (ADD, U256::from(5), U256::from(3), U256::from(8)),
+        (ADD, two_limb_carry - one, one, two_limb_carry),
+        (ADD, U256::MAX, one, U256::ZERO),
+        (SUB, one, two_limb_carry, two_limb_carry - one),
+        (SUB, one, U256::ZERO, U256::MAX),
+        (ADD, lower, top, U256::from_limbs([26, 34, 42, 48])),
+        (SUB, lower, top, U256::from_limbs([12, 12, 16, 14])),
         (ADD, high - one, one, high),
         (ADD, wide_a, wide_b, wide_b.wrapping_add(wide_a)),
         (SUB, wide_a, wide_b, wide_b.wrapping_sub(wide_a)),
@@ -293,7 +303,7 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
     }
     let full = full_stack();
     for opcode in [ADD, SUB] {
-        for initial in [&[][..], &[wide_a][..]] {
+        for initial in [&[][..], &[wide_a][..], &[U256::from(9)][..]] {
             assert_execution(
                 &[opcode],
                 initial,
@@ -312,6 +322,21 @@ fn arithmetic_boundary_and_repeated_call_vectors() {
             top.wrapping_sub(*next)
         };
         assert_execution(&[opcode], &full, &expected, 42, &[(0, 1024)], None);
+    }
+    let depth = full.len();
+    let mut original_full = vec![U256::ZERO; depth];
+    original_full[depth - 2..].copy_from_slice(&[5, 3].map(U256::from));
+    let mut expected = original_full[..depth - 1].to_vec();
+    for (opcode, result) in [(ADD, U256::from(8)), (SUB, U256::MAX - one)] {
+        expected[depth - 2] = result;
+        assert_execution(
+            &[opcode],
+            &original_full,
+            &expected,
+            42,
+            &[(0, depth)],
+            None,
+        );
     }
     for (input, expected) in [([ADD, ADD], 11), ([SUB, SUB], 1), ([ADD, SUB], 7)] {
         assert_execution(

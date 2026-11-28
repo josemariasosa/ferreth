@@ -117,8 +117,34 @@ standalone ADD/SUB translation and the canonical execution interfaces.
 
 Identity conclusions apply to the 63 immutable specimens. Reassembly
 checks consistency using the pinned assembler. PUSH32 success remains a
-release requirement for The Giant Word. Phase 4 remains pending separate
-maintainer authorization.
+release requirement for The Giant Word.
+
+## Phase 4A audit and Phase 4B preservation
+
+At `f36af1a`, the accepted audit counted five unlinked generators, two
+carriers, zero canonical production callers, 19 affected tests across
+seven integration targets and one PUSH1 translation branch. The live
+historical capacity probe has zero retirement-candidate dependencies.
+The exact baseline matches the accepted Phase 3C.4 inventory.
+[Audit and dispositions](../../research/ghost-of-ro/phase-4b.md#accepted-phase-4a-audit) ·
+[Exact baseline](../../research/ghost-of-ro/phase-4a-inventory.tsv)
+
+Phase 4B preserved the original PUSH1 and arithmetic vectors and made
+retired-slot preservation an explicit byte comparison. An isolated
+mutated observation failed at that assertion and passed after restoration.
+The in-place SUB port checks the three original seeds and frame gas in
+both Ferreth and direct Cancun REVM. The LF-026/LF-027 replay reproduced
+its historical failures at `2aa061c`. All affected raw targets and the
+original PUSH1 translation passed separately at `f36af1a`. The live
+historical capacity probe reproduced its boundaries.
+[Witness provenance and replay observations](../../research/ghost-of-ro/phase-4b.md)
+
+The 18 generator-dependent compiler tests, five generators, two
+carriers and CLI branch remain. The raw replay preserves implementation
+details such as self-jumps and relative link offsets. Phase 4B is
+ready for review, with artifact retirement and the full Phase 4
+acceptance gate pending a separately authorized removal candidate.
+[Retirement plan](../plans/ghost-of-ro.md#phase-4b--preserve-the-relics)
 
 ## Authorized PUSH32 RED inventory
 
