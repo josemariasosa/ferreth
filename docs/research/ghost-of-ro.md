@@ -12,7 +12,7 @@ ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and select
 | --- | --- | --- |
 | Historical host execution | One public `execution::ProgramRunner`, seven direct tests across four integration targets. Two conformance helper routes construct test bytecode or compare a runner result. No executable CLI caller. | Retired in Phase 2 after reviewing the migration matrix. |
 | Historical patch linkers | Four test-only entry functions in two groups. Whole-program oracles `compile_evm_bytecode_legacy` and `compile_push1_program_legacy` in `compiler.rs`, and singleton `link_guest_add` / `link_guest_sub` delegating to one `link_guest_arithmetic` implementation in `orchestrator.rs`. | Retired with their exclusive helpers and verifier variants. The maintainer accepted Phase 3. [Retirement inventory](#phase-3-retirement-disposition) |
-| Historical unlinked artifacts | Five public generators, `generate_guest_push1`, `generate_guest_pop`, `generate_guest_dup1`, `generate_guest_add`, `generate_guest_sub`. Two public carriers, `GeneratedRv64` and `GeneratedRv64LinkMetadata`. Consumers include both patch-linker groups, `translate --op PUSH1`, compiler raw-fragment and layout tests, conformance `rv64_guest_sub`, and the research Phase 0.4–0.5 probe. | Retired in the Phase 4C candidate. [Evidence](../../research/ghost-of-ro/phase-4c.md) |
+| Historical unlinked artifacts | Five public generators, `generate_guest_push1`, `generate_guest_pop`, `generate_guest_dup1`, `generate_guest_add`, `generate_guest_sub`. Two public carriers, `GeneratedRv64` and `GeneratedRv64LinkMetadata`. Consumers include both patch-linker groups, `translate --op PUSH1`, compiler raw-fragment and layout tests, conformance `rv64_guest_sub`, and the research Phase 0.4–0.5 probe. | Retired in the reviewed Phase 4C commit. [Evidence](../../research/ghost-of-ro/phase-4c.md) |
 | Canonical execution | `compile_evm_bytecode`, symbolic fragments and composer, declared-transfer verification and independent fixed-layout final-image verification, the canonical `CompiledRv64Program`, publisher/ABI logic, public empty and seeded bytecode execution, `OrchestratorResult`, and metered singleton adapters. | Preserve. |
 | Shared and independent | `Rv64Runner`, `Rv64Execution`, standalone ADD/SUB leaves, directed and seeded helpers, metrics and fingerprints, executor and sentinel/register contracts, decode and disassembly, benchmark APIs and research workspace. | Preserve. Decoder support for wide pushes remains independent of compiler admission. |
 
@@ -48,7 +48,7 @@ The seven direct tests were counted from workspace Rust references to `ProgramRu
 
 These are relative planning estimates, separate from measured source counts or implemented changes. Phase 2 is expected to be the smallest removal. Phase 3 requires careful fixture provenance and corruption controls. Phase 4 has a public CLI compatibility change and a research dependency to resolve. Phase 5 closes out the release evidence.
 
-Phase 2 removed the public `ProgramRunner` API. Phase 3 removed the historical patch linkers. The Phase 4C candidate removes the public unlinked generators and carriers and withdraws `translate --op PUSH1`. ADD/SUB translation, `execute --op`, `execute --bytecode`, and decoding/disassembly remain supported. The accepted ABI, result contracts, executor limits, manifests, versions and research workspace membership govern the intervention. The three canonical capacity probes and the historical linking capacity probe are mandatory at release. Research crates retain their current versions.
+Phase 2 removed the public `ProgramRunner` API. Phase 3 removed the historical patch linkers. Phase 4C removed the public unlinked generators and carriers and withdrew `translate --op PUSH1`. ADD/SUB translation, `execute --op`, `execute --bytecode`, and decoding/disassembly remain supported. The accepted ABI, result contracts, executor limits, manifests, versions and research workspace membership govern the intervention. The three canonical capacity probes and the historical linking capacity probe are mandatory at release. Research crates retain their current versions.
 
 ## Phase 2 migration matrix
 
@@ -107,12 +107,12 @@ field, and the guest report also matched byte for byte. All three canonical
 capacity probes and the historical linking probe passed.
 [Commands and results](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate)
 
-Phase 4 still depends on the five unlinked emitters and two public carriers,
-their raw fragment consumers, the Phase 0.4–0.5 replay and the translation
-interfaces. Before authorizing retirement, review independent replacements
-for the raw sentinel, layout and ABI contracts, the research replay, and
-the compatibility disposition for unlinked PUSH1 translation. Preserve
-standalone ADD/SUB translation and the canonical execution interfaces.
+At the Phase 3 checkpoint, the Phase 4 audit still had to account for the
+five unlinked emitters and two carriers, their raw fragment consumers, the
+Phase 0.4–0.5 replay and the translation interfaces. The review criteria
+covered independent raw sentinel, layout and ABI witnesses, research replay
+and the compatibility disposition for unlinked PUSH1 translation. The
+scope preserved standalone ADD/SUB translation and canonical execution.
 [Proposed Phase 4 human checkpoint](../plans/ghost-of-ro.md#proposed-phase-4-human-checkpoint)
 
 Identity conclusions apply to the 63 immutable specimens. Reassembly
@@ -142,8 +142,9 @@ historical capacity probe reproduced its boundaries.
 ## Phase 4C retirement disposition
 
 The maintainer accepted Phase 4B and authorized the public API and CLI
-withdrawal. The Phase 4C candidate removes the five unlinked generators,
-their two carriers and the PUSH1 translation arm. The raw replay
+withdrawal, then reviewed and committed Phase 4C at
+`e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. It removed the five unlinked
+generators, their two carriers and the PUSH1 translation arm. The raw replay
 preserves implementation details such as self-jumps and relative link
 offsets. The LF-026/LF-027 probe stays at its independent replay pin.
 
@@ -153,8 +154,11 @@ and the fixed layout independently of transfer declarations. The renamed
 DUP1 test keeps both singleton and bytecode stack and gas checks. The
 Phase 4B SUB conformance test keeps its name and all three original seeds.
 The new CLI test exercises usage for the retired invocation and exact
-ADD/SUB assembly output. Phase 4 acceptance still belongs to the maintainer.
+ADD/SUB assembly output. The Phase 4C gate was agent-executed on the
+unstaged candidate. Independent Phase 5 validation and maintainer
+acceptance of the retirement remain pending.
 [Retirement inventory and executed gates](../../research/ghost-of-ro/phase-4c.md)
+· [Closure obligations](../plans/ghost-of-ro.md#phase-5--close-the-tomb)
 
 ## Authorized PUSH32 RED inventory
 

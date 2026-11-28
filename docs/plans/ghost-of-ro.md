@@ -14,7 +14,9 @@ controls and validation gates. The three Phase 3C retirement increments
 were accepted individually. On November 27 the maintainer accepted
 Phase 3 after the agent's Phase 3C.4 validation handoff. The maintainer
 accepted the Phase 4A audit and Phase 4B preservation and authorized Phase 4C
-artifact retirement. The Phase 4C candidate awaits maintainer acceptance.
+artifact retirement. The maintainer completed the Phase 4C review and
+committed it at `e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. Phase 5
+awaits separate authorization.
 [Phase 2 acceptance and manual replay](../bitacora/2026-11-27.md#maintainer-acceptance-and-manual-replay)
 · [Phase 3B acceptance](../bitacora/2026-11-27.md#phase-3b-maintainer-acceptance)
 · [Final Phase 3 acceptance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
@@ -33,9 +35,9 @@ as evidence for their measured scope.
 | Phase 1 — Preserve the Evidence | Completed. Inventory ProgramRunner and add canonical sample, directed, seeded randomized and decoder/admission witnesses. | Original tests remain at this checkpoint. Reference inputs agree, the common gate passes and both verifiers are intact. |
 | Phase 2 — Kill the Ghost | Accepted. Historical programs migrated to canonical bytecode tests. ProgramRunner, host parity plumbing and obsolete host assertions retired. | All seven migration rows reviewed. The maintainer replayed the controlled RED, frozen identity and temporary GREEN gates. The criteria below record the accepted scope. |
 | Phase 3 — Bury the Old Linkers | Accepted by the maintainer at the validated revision `e1d6379`. [Phase 3C.4 evidence](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate) | Preserve LF-026 and LF-027 witnesses, leaf fingerprints, independent transfer and corruption checks, reassembly and split metrics. Run both test gates, research linking tests and all four capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
-| Phase 4 — Remove the Artifacts | 4A audit and 4B preservation accepted. 4C retires the approved generators, carriers and PUSH1 translation. [Candidate evidence](../../research/ghost-of-ro/phase-4c.md) | Preserve live canonical interfaces and independent consumers. Require both test gates, exact inventory accounting, both pinned replays, capacity, identity and benchmarks at Phase 4 acceptance. Review the scoped CLI and API compatibility change. |
+| Phase 4 — Remove the Artifacts | 4A audit and 4B preservation accepted. 4C reviewed and committed. [Agent-executed candidate evidence](../../research/ghost-of-ro/phase-4c.md) | Both test gates, exact inventory accounting, both pinned replays, capacity, identity and benchmarks met their recorded contracts. The scoped CLI and API changes are documented. |
 | Phase 5 — Close the Tomb | Phase 4 and review. Audit the removals and reconcile the migration matrix, active documentation, compatibility notes and validation evidence. Carry the mandatory historical capacity gate and current research crate versions into release validation. | One supported EVM execution architecture, zero frozen differences, unchanged benchmark metrics and corruption controls, canonical capacity passes and the same controlled PUSH32 RED inventory. Ghost of RO acceptance hands off to The Giant Word. |
-| The Giant Word — PUSH32 | Phase 5 and maintainer review. Research constant materialization and independent verifier design, obtain approval and implement canonical PUSH32 after its behavioral requirements are established. | All migrated specimens and new PUSH32 tests GREEN in the ordinary full workspace suite. Preserve the 63-specimen identity and pass the complete release gate. [Preliminary TDD plan](giant-word.md) |
+| The Giant Word — PUSH32 | Phase 5 and maintainer review. Research constant materialization and independent verifier design, obtain approval and implement canonical PUSH32 after its behavioral requirements are established. | All migrated specimens and new PUSH32 tests GREEN in the ordinary full workspace suite. Preserve the 63-specimen identity and pass the complete release gate. [TDD plan](giant-word.md) |
 
 ## Phase 2 acceptance criteria
 
@@ -152,15 +154,84 @@ passed with its existing boundary assertions.
 
 The maintainer accepted Phase 4B at `02c9722` and authorized removal of
 the five public unlinked generators, two artifact carriers and PUSH1
-translation. The candidate retires 17 tests, migrates the remaining raw
+translation. The reviewed commit retires 17 tests, migrates the remaining raw
 DUP1 consumer to canonical-only assertions, retains the Phase 4B SUB
 conformance port and adds a CLI compatibility test. Both replay pins
 remain available with their own locks.
 [Exact inventory and validation](../../research/ghost-of-ro/phase-4c.md)
 
-Phase 4 acceptance belongs to the maintainer. Phase 5 still owns the
-independent retirement audit and reconciliation of active documentation,
-the migration matrix, compatibility notes and release gates.
+The maintainer reviewed and committed Phase 4C. The linked results are
+from the agent's candidate run. See the dated entry for evidence
+provenance and measured Git deltas.
+[November 27 stopping point](../bitacora/2026-11-27.md#end-of-session-state)
+
+## Phase 5 — Close the Tomb
+
+Proposed human-led sequence. Obtain maintainer authorization before
+starting. The review is limited to retirement closure.
+
+1. Check `git status --short --branch`, `git rev-parse HEAD main origin/main`,
+   `git diff --cached --name-status` and `git ls-files -u`. Establish a clean
+   baseline at the committed Phase 4C revision or record and obtain review
+   for a different baseline. Account for the unstaged handoff separately.
+2. Audit production sources, tests, workspace research, exports and callers
+   for `ProgramRunner`, the whole-program and singleton patch linkers,
+   legacy verifier layouts, five raw generators, two carriers and PUSH1
+   translation. Trace bytecode and singleton entry points to one verified
+   runtime route. Confirm that standalone ADD/SUB leaves and `Rv64Runner`
+   serve the retained arithmetic interface.
+3. Classify residual references as live or historical. Reconcile RF-032's
+   migration matrix with current exact test names, canonical assertions,
+   deleted fixtures and detached replay pins. Confirm that the historical
+   probe uses its pinned checkout and that the retained linking research
+   workspace target and all four capacity probes are runnable.
+4. Check the root and compiler READMEs, CLI, decode and benchmark runbooks,
+   public Rustdoc, ADR-002 implementation status and research index against
+   the seven admitted opcodes, canonical API, exceptions, gas, limits and
+   known compatibility breaks. The root README's older no-gas statement
+   is one concrete reconciliation item. Keep historical checkpoints.
+5. Follow the normal compiler call chain through declaration consistency
+   and independent final-image verification. Review both fault controls,
+   including the metered DUP1 publisher swap with matching declarations
+   and the GAS charge/publisher corruptions.
+6. Run the approved [GREEN](#green-regression-gate), [controlled RED](#controlled-red-gate)
+   and [capacity and benchmark](#capacity-benchmarks-and-release) gates at
+   the closure candidate. Require exact inventory accounting, all 63
+   frozen matches, full benchmark comparisons, all three canonical and
+   the live historical capacity probes, focused verifier and corruption
+   controls, ordinary linking tests, Rustdoc, and CLI compatibility smoke.
+   Use the full [Phase 4C command record](../../research/ghost-of-ro/phase-4c.md#agent-executed-acceptance-gates)
+   for focused commands, CLI arguments and expected contracts. Inspect the
+   worktree, index and retirement-range whitespace checks. During closure
+   the three exact PUSH32 exclusions and separate offset-2 test still apply.
+7. Record the checked revision, exact inventory and disposition, actual
+   results, remaining compatibility notes, DTC difference and any
+   evidence reuse. Carry the research crate versions and mandatory
+   historical capacity gate into release validation. If a source change
+   is needed, identify its concrete blocker and return it for maintainer
+   review before changing source or accepting closure.
+8. Request explicit maintainer acceptance of the audit and gate results.
+9. Prepare the reviewed closure commit, proposed as
+   `docs: record legacy execution retirement and supported interfaces`.
+   Staging and committing require authorization.
+10. Propose a fast-forward from updated `main` after checking
+    `git merge-base --is-ancestor main refactor/ghost-of-ro`. If ancestry
+    permits and the maintainer authorizes integration, run
+    `git merge --ff-only refactor/ghost-of-ro` from `main`, verify its
+    resulting revision and status, and record the handoff to The Giant
+    Word. If main has diverged, review an integration candidate and
+    validate its exact revision before a maintainer-approved merge.
+
+The closure audit and approved gates require fresh evidence. The Phase 4C
+candidate captures are a comparison record and cannot stand in for a gate
+on the committed closure revision. A maintainer-approved reuse policy may
+carry forward the two detached historical replay results and preserved
+fault-injection history if their exact Git pins, tree and locks, scripts,
+expected captures and relevant toolchain assumptions are unchanged and
+the reused evidence remains available. Record those checks and the
+decision. If equivalence is uncertain or a required replay remains in the
+approved final gate, rerun it. Keep the live historical capacity probe in
+the gate regardless of detached replay reuse.
 
 ## Validation after the Phase 2 tests land
 

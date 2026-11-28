@@ -5,8 +5,10 @@ retirement. The agent executed the checks below on the unstaged Phase 4C
 candidate based on `02c9722fa6f69f1aef04a972648eca8e4e3cda94`. The branch was
 `refactor/ghost-of-ro`. Its worktree and index were clean at entry, and HEAD's
 parent was the approved Phase 4A and raw replay pin
-`f36af1a6633fef900dba007f789feb6eccb1d935`. Phase 4 acceptance remains with
-the maintainer.
+`f36af1a6633fef900dba007f789feb6eccb1d935`. After this candidate run the
+maintainer completed review and committed Phase 4C at
+`e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. The commands below record the
+candidate run.
 [Phase 4B evidence](phase-4b.md) · [RF-032](../../docs/research/ghost-of-ro.md#phase-4c-retirement-disposition)
 
 ## Source and compatibility disposition
@@ -264,5 +266,5 @@ Phase 5 still needs independent maintainer-authorized closure. Its scope
 includes auditing the one canonical route and retirement inventory,
 reconciling active docs and the migration matrix, and carrying forward
 the canonical and historical gates, compatibility notes and research
-versions for release validation. The Phase 4C candidate is unstaged
-and awaits the maintainer's acceptance.
+versions for release validation.
+[Closure sequence](../../docs/plans/ghost-of-ro.md#phase-5--close-the-tomb)
