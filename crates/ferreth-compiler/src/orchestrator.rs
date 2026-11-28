@@ -7,15 +7,6 @@
 use std::fmt;
 
 use alloy_primitives::U256;
-#[cfg(test)]
-use asm_rs::{assemble, Arch};
-
-#[cfg(test)]
-use crate::rv64::{
-    codegen::GeneratedRv64,
-    opcodes::{add::generate_guest_add, sub::generate_guest_sub},
-    verify::{verify_final_image, Fragment, PublisherLayout},
-};
 use crate::{
     compiler::{compile_evm_bytecode, CompileError, CompiledRv64Program},
     rv64::{
@@ -360,204 +351,6 @@ fn execute_raw_program(
 }
 
 #[cfg(test)]
-struct LinkedGuestArithmetic {
-    assembly: String,
-    machine_code: Vec<u8>,
-    termination_entry_pcs: Vec<u64>,
-}
-
-/// Links the reusable ADD wrapper to its two isolated execution exits.
-#[cfg(test)]
-fn link_guest_add() -> Result<LinkedGuestArithmetic, OrchestratorError> {
-    link_guest_arithmetic(
-        generate_guest_add(),
-        "ADD",
-        "guest_add_underflow",
-        "guest_add_normal_exit",
-        "guest_add_stack_underflow_exit",
-    )
-}
-
-/// Links the reusable SUB wrapper to the same isolated execution exits as ADD.
-#[cfg(test)]
-fn link_guest_sub() -> Result<LinkedGuestArithmetic, OrchestratorError> {
-    link_guest_arithmetic(
-        generate_guest_sub(),
-        "SUB",
-        "guest_sub_underflow",
-        "guest_sub_normal_exit",
-        "guest_sub_stack_underflow_exit",
-    )
-}
-
-/// Links a binary arithmetic wrapper to normal and stack-underflow publishers.
-#[cfg(test)]
-fn link_guest_arithmetic(
-    generated: GeneratedRv64,
-    operation: &str,
-    underflow_label: &str,
-    normal_exit_label: &str,
-    underflow_exit_label: &str,
-) -> Result<LinkedGuestArithmetic, OrchestratorError> {
-    let links = generated
-        .link_metadata()
-        .ok_or_else(|| OrchestratorError::Link {
-            description: format!("{operation} generator did not provide link metadata"),
-        })?;
-    if links.normal_continuation_offset() != generated.machine_code().len() {
-        return Err(OrchestratorError::Link {
-            description: format!(
-                "{operation} normal continuation does not follow its embedded core"
-            ),
-        });
-    }
-    let core_call = instruction_at(generated.machine_code(), links.core_call_offset())?;
-    if core_call & 0x0000_0fff != 0x0000_00ef {
-        return Err(OrchestratorError::Link {
-            description: format!("{operation} core-call link point is not jal ra"),
-        });
-    }
-    if instruction_at(
-        generated.machine_code(),
-        links.exceptional_trampoline_offset(),
-    )? != 0x0000_006f
-    {
-        return Err(OrchestratorError::Link {
-            description: format!(
-                "{operation} exceptional link point is not an unpatched jal zero, 0"
-            ),
-        });
-    }
-
-    let normal_assembly = arithmetic_normal_exit_assembly(normal_exit_label);
-    let underflow_assembly = arithmetic_underflow_exit_assembly(underflow_exit_label);
-    let normal_code = assemble(&normal_assembly, Arch::Rv64).map_err(assembly_error)?;
-    let underflow_code = assemble(&underflow_assembly, Arch::Rv64).map_err(assembly_error)?;
-    let normal_start =
-        ENTRY_PC + u64::try_from(links.normal_continuation_offset()).expect("code length fits u64");
-    let underflow_start =
-        normal_start + u64::try_from(normal_code.len()).expect("normal exit length fits u64");
-    let trampoline_pc = ENTRY_PC
-        + u64::try_from(links.exceptional_trampoline_offset()).expect("link offset fits u64");
-    let underflow_offset = relative_jal_offset(trampoline_pc, underflow_start)?;
-
-    let trampoline_source = format!("{underflow_label}:\n    jal zero, 0\n");
-    let patched_trampoline = format!("{underflow_label}:\n    jal zero, {underflow_offset}\n");
-    let wrapper_assembly = generated
-        .assembly()
-        .replace(&trampoline_source, &patched_trampoline);
-    if wrapper_assembly == generated.assembly() {
-        return Err(OrchestratorError::Link {
-            description: format!("{operation} assembly no longer exposes its underflow trampoline"),
-        });
-    }
-
-    let mut machine_code = generated.machine_code().to_vec();
-    let trampoline = encode_jal_zero(underflow_offset)?;
-    let trampoline_offset = links.exceptional_trampoline_offset();
-    machine_code[trampoline_offset..trampoline_offset + 4]
-        .copy_from_slice(&trampoline.to_le_bytes());
-    machine_code.extend_from_slice(&normal_code);
-    machine_code.extend_from_slice(&underflow_code);
-    let assembly = format!("{wrapper_assembly}{normal_assembly}{underflow_assembly}");
-    if assemble(&assembly, Arch::Rv64).map_err(assembly_error)? != machine_code {
-        return Err(OrchestratorError::Link {
-            description: format!(
-                "linked {operation} display assembly does not reproduce loaded machine code"
-            ),
-        });
-    }
-    crate::rv64::memory::validate_generated_code(ENTRY_PC, machine_code.len())?;
-    let termination_entry_pcs = vec![normal_start, underflow_start];
-    verify_final_image(
-        &machine_code,
-        [Fragment::Arithmetic],
-        PublisherLayout::IsolatedArithmetic,
-        &termination_entry_pcs,
-    )
-    .map_err(|error| OrchestratorError::Link {
-        description: format!("RV64 final-image verification failed: {error}"),
-    })?;
-
-    Ok(LinkedGuestArithmetic {
-        assembly,
-        machine_code,
-        termination_entry_pcs,
-    })
-}
-
-#[cfg(test)]
-fn arithmetic_normal_exit_assembly(label: &str) -> String {
-    format!(
-        "{label}:\n\
-        \x20   addi t1, s0, -2048\n\
-        \x20   addi t1, t1, -2048\n\
-        \x20   sd s1, 16(t1)\n\
-        \x20   sd zero, 8(t1)\n    ld t0, 32(t1)\n    sd t0, 40(t1)\n\
-        \x20   addi t0, zero, 1\n\
-        \x20   sd t0, 0(t1)\n\
-        \x20   jalr zero, -4(t1)\n"
-    )
-}
-
-#[cfg(test)]
-fn arithmetic_underflow_exit_assembly(label: &str) -> String {
-    format!(
-        "{label}:\n\
-         \x20   addi t1, s0, -2048\n\
-         \x20   addi t1, t1, -2048\n\
-         \x20   sd s1, 16(t1)\n\
-         \x20   addi t0, zero, {PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE}\n\
-         \x20   sd t0, 8(t1)\n    sd zero, 32(t1)\n    sd zero, 40(t1)\n\
-         \x20   addi t0, zero, 2\n\
-         \x20   sd t0, 0(t1)\n\
-        \x20   jalr zero, -4(t1)\n"
-    )
-}
-
-#[cfg(test)]
-fn instruction_at(machine_code: &[u8], offset: usize) -> Result<u32, OrchestratorError> {
-    machine_code
-        .get(offset..offset + 4)
-        .and_then(|bytes| bytes.try_into().ok())
-        .map(u32::from_le_bytes)
-        .ok_or_else(|| OrchestratorError::Link {
-            description: format!("link offset {offset} is outside generated code"),
-        })
-}
-
-#[cfg(test)]
-fn assembly_error(error: impl fmt::Debug) -> OrchestratorError {
-    OrchestratorError::Link {
-        description: format!("RV64 assembly failed: {error:?}"),
-    }
-}
-
-#[cfg(test)]
-fn relative_jal_offset(from_pc: u64, target_pc: u64) -> Result<i64, OrchestratorError> {
-    let offset = i64::try_from(i128::from(target_pc) - i128::from(from_pc)).map_err(|_| {
-        OrchestratorError::Link {
-            description: "JAL offset does not fit an i64".to_owned(),
-        }
-    })?;
-    encode_jal_zero(offset)?;
-    Ok(offset)
-}
-
-#[cfg(test)]
-fn encode_jal_zero(offset: i64) -> Result<u32, OrchestratorError> {
-    const MIN_JAL_OFFSET: i64 = -(1 << 20);
-    const MAX_JAL_OFFSET: i64 = (1 << 20) - 2;
-    if offset & 1 != 0 || !(MIN_JAL_OFFSET..=MAX_JAL_OFFSET).contains(&offset) {
-        return Err(OrchestratorError::Link {
-            description: format!("JAL offset {offset} is not representable"),
-        });
-    }
-    let immediate = offset as i32 as u32;
-    Ok(((immediate & 0x7fe) << 20) | ((immediate & 0x800) << 9) | (immediate & 0xff000) | 0x6f)
-}
-
-#[cfg(test)]
 mod tests {
     use super::*;
     use crate::rv64::guest::GuestExecutionStatus;
@@ -608,34 +401,19 @@ mod tests {
     }
 
     #[test]
-    fn isolated_arithmetic_preserves_legacy_body_and_uses_the_metered_image() {
-        for (opcode, execute, link_legacy) in [
-            (
-                0x01,
-                execute_guest_add as fn(U256, U256) -> _,
-                link_guest_add as fn() -> _,
-            ),
-            (0x03, execute_guest_sub, link_guest_sub),
+    fn isolated_arithmetic_uses_the_canonical_metered_image() {
+        for (opcode, execute) in [
+            (0x01, execute_guest_add as fn(U256, U256) -> _),
+            (0x03, execute_guest_sub),
         ] {
-            let legacy = link_legacy().unwrap();
             let compiled = compile_evm_bytecode(&[opcode]).unwrap();
             let isolated = execute(U256::from(2), U256::from(3)).unwrap();
 
-            assert_eq!(
-                &compiled.machine_code()[32..280],
-                legacy.machine_code,
-                "opcode {opcode:#04x}"
-            );
-            assert_eq!(
-                legacy.termination_entry_pcs,
-                [ENTRY_PC + 172, ENTRY_PC + 208]
-            );
             assert_eq!(
                 compiled.termination_entry_pcs(),
                 [ENTRY_PC + 204, ENTRY_PC + 240, ENTRY_PC + 280]
             );
             assert_eq!(compiled.machine_code().len(), 320);
-            assert_ne!(compiled.assembly(), legacy.assembly);
             assert_eq!(isolated.machine_code(), compiled.machine_code());
             assert_eq!(isolated.assembly(), compiled.assembly());
         }
