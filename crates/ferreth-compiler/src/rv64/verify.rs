@@ -1,5 +1,4 @@
 //! Final-image control-transfer and layout checks for the symbolic guest composer.
-//! The retained legacy linker oracles also use the fixed-layout checks in tests.
 
 use super::memory::{ENTRY_PC, RV64_INSTRUCTION_SIZE};
 
@@ -22,21 +21,10 @@ const LEAF_RETURN: u32 = 0x0000_8067; // jalr zero, 0(ra)
 
 #[derive(Clone, Copy)]
 pub(crate) enum Fragment {
-    #[cfg(test)]
-    Push1,
     MeteredPush1,
     Gas,
-    #[cfg(test)]
-    Pop,
     MeteredPop,
-    #[cfg(test)]
-    Dup1,
     MeteredDup1,
-    #[allow(
-        dead_code,
-        reason = "constructed only by the test-only legacy linker oracles"
-    )]
-    Arithmetic,
     MeteredArithmetic(ArithmeticCore),
     Stop,
 }
@@ -130,25 +118,10 @@ impl ArithmeticCore {
 
 #[derive(Clone, Copy)]
 pub(crate) enum PublisherLayout {
-    #[allow(
-        dead_code,
-        reason = "constructed only by the test-only legacy linker oracles"
-    )]
-    PushOnly,
     Symbolic,
     SymbolicNormalUnderflowOutOfGas,
     SymbolicNormalOverflowOutOfGas,
     SymbolicNormalUnderflowOverflowOutOfGas,
-    #[allow(
-        dead_code,
-        reason = "constructed only by the test-only legacy linker oracles"
-    )]
-    Mixed,
-    #[allow(
-        dead_code,
-        reason = "constructed only by the test-only legacy linker oracles"
-    )]
-    IsolatedArithmetic,
 }
 
 /// Call after the ABI code-region check. Fragment kinds come from the requested
@@ -160,14 +133,7 @@ pub(crate) fn verify_final_image(
     publisher_pcs: &[u64],
 ) -> Result<(), String> {
     let (normal, overflow, underflow, oog) = match (layout, publisher_pcs) {
-        (PublisherLayout::PushOnly, &[normal, overflow]) => (normal, Some(overflow), None, None),
         (PublisherLayout::Symbolic, &[normal]) => (normal, None, None, None),
-        (PublisherLayout::IsolatedArithmetic, &[normal, underflow]) => {
-            (normal, None, Some(underflow), None)
-        }
-        (PublisherLayout::Mixed, &[normal, overflow, underflow]) => {
-            (normal, Some(overflow), Some(underflow), None)
-        }
         (PublisherLayout::SymbolicNormalUnderflowOutOfGas, &[normal, underflow, oog]) => {
             (normal, None, Some(underflow), Some(oog))
         }
@@ -190,14 +156,9 @@ pub(crate) fn verify_final_image(
     }
     let underflow = underflow.map(|entry| (entry, Publisher::Underflow));
     let overflow = overflow.map(|entry| (entry, Publisher::Overflow));
-    let exceptional = if matches!(layout, PublisherLayout::Mixed) {
-        [overflow, underflow]
-    } else {
-        [underflow, overflow]
-    };
     let oog = oog.map(|entry| (entry, Publisher::OutOfGas));
     for (entry, publisher) in std::iter::once((normal, Publisher::Normal))
-        .chain(exceptional.into_iter().flatten())
+        .chain([underflow, overflow].into_iter().flatten())
         .chain(oog)
     {
         if entry != pc {
@@ -324,14 +285,7 @@ impl Fragment {
             Self::Gas => (BodyLayout::Gas, Some(2)),
             Self::MeteredPop => (BodyLayout::Pop, Some(2)),
             Self::MeteredDup1 => (BodyLayout::Dup1, Some(3)),
-            #[cfg(test)]
-            Self::Push1 => (BodyLayout::Push1, None),
-            #[cfg(test)]
-            Self::Pop => (BodyLayout::Pop, None),
-            #[cfg(test)]
-            Self::Dup1 => (BodyLayout::Dup1, None),
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
-            Self::Arithmetic => (BodyLayout::Arithmetic, None),
             Self::Stop => (BodyLayout::Stop, None),
         };
         let start = match cost {
