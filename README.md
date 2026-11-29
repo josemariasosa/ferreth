@@ -32,11 +32,49 @@ current development tree supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`,
 
 ## How It Works
 
+Ferreth currently follows a single canonical pipeline:
+
 ```text
-EVM bytecode → decoding and lowering → symbolic RV64 fragments
-→ composition and assembly → declared-transfer verification
-→ independent final-image verification → rvemu execution
-→ guest result validation
+┌──────────────────────┐
+│  EVM bytecode input  │
+└──────────┬───────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Decode and admit supported instructions  │
+│ STOP, PUSH1, POP, DUP1, ADD, SUB, GAS   │
+└──────────┬───────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Lower to symbolic RV64 opcode fragments  │
+│ with guest-owned fixed-cost gas checks   │
+└──────────┬───────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Compose a complete RV64 image and        │
+│ assemble it with pinned tooling          │
+└──────────┬───────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Verify encoded control transfers         │
+│ against declared fragment links          │
+└──────────┬───────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Independently verify final image layout, │
+│ publishers, charges, and structural      │
+│ invariants                               │
+└──────────┬───────────────────────────────┘
+           │
+           ▼
+┌──────────────────────────────────────────┐
+│ Execute on rvemu, then validate the      │
+│ published guest result frame             │
+└──────────────────────────────────────────┘
 ```
 
 Use `compiler::compile_evm_bytecode` to obtain the verified image and
