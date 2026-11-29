@@ -323,7 +323,13 @@ the [complete release gate](ghost-of-ro.md#capacity-benchmarks-and-release).
 
 ## v0.2.0 release candidate
 
-Proposed human-reviewed checklist for **The Metered Machine**.
+Human-reviewed checklist for **The Metered Machine**.
+
+Ghost of RO is integrated in the Giant Word base. The maintainer accepted
+the PUSH32 implementation and authorized release preparation. The release
+record tracks the canonical capacity regression, validation and remaining
+review steps. The production-path opt-in confirmed the RF-035 predictions
+at EOF and STOP. [Release acceptance record](../releases/v0.2.0-acceptance.md)
 
 - Confirm explicit Ghost of RO closure acceptance and integration into
   `main`. Base The Giant Word on the integrated revision. Obtain

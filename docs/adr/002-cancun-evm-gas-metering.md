@@ -1,6 +1,6 @@
 # ADR-002: Cancun EVM Gas Metering
 
-- **Status** — Accepted and implemented for the seven-opcode Cancun subset.
+- **Status** — Accepted and implemented for the original seven-opcode Cancun subset. The v0.2.0 candidate applies the same contract to PUSH32. [Giant Word implementation](../plans/giant-word.md#implementation-checkpoint)
 - **Maintainer approval date** — 2026-11-23.
 - **Originally proposed** — 2026-11-17. Reconciled against v0.1.0 and the subsequent reference experiment.
 - **Decision** — Adopt guest-authoritative, fixed-cost Cancun frame metering for the existing six opcodes and GAS.

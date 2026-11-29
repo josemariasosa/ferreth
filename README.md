@@ -27,7 +27,7 @@ Our long-term ambition is to investigate a universal EVM-to-RISC-V compilation a
 By combining the EVM's execution model with RISC-V's open instruction set architecture, we hope to make Ethereum-oriented execution more accessible to researchers, compiler engineers, and hardware enthusiasts.
 
 Ferreth compiles bounded, straight-line Cancun EVM bytecode to RV64. The
-current development tree supports `STOP`, `PUSH1`, `PUSH32`, `POP`,
+v0.2.0 release candidate, **The Metered Machine**, supports `STOP`, `PUSH1`, `PUSH32`, `POP`,
 `DUP1`, `ADD`, `SUB`, and `GAS`.
 
 ## How It Works
@@ -67,8 +67,8 @@ Ferreth currently follows a single canonical pipeline:
            ▼
 ┌──────────────────────────────────────────┐
 │ Independently verify final image layout, │
-│ publishers, charges, and structural      │
-│ invariants                               │
+│ publishers, charges, PUSH32 values and   │
+│ structural invariants                    │
 └──────────┬───────────────────────────────┘
            │
            ▼
@@ -107,12 +107,15 @@ Ferreth is in early development.
 Frames complete normally at the first `STOP` or EOF. Positive-cost opcodes
 check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
-Transaction intrinsic gas, dynamic gas pricing, EVM control flow, memory and
-storage are outside this experimental subset.
+PUSH32 uses big-endian immediates padded on the right at EOF. The decoder
+rejects PUSH0 and the compiler rejects PUSH2–PUSH31. The experimental scope
+excludes transaction intrinsic gas, refunds, dynamic gas pricing, EVM control
+flow, memory, storage and calls. Current execution evidence uses rvemu.
 
 The guest stack holds up to 1,024 words, and the executable image is capped at
 1,048,572 bytes. Assembler resource limits can reject a program even when its
-image would fit. [Metered capacity evidence](research/ghost-of-ro/README.md#capacity-evidence)
+image would fit. Execution has a shared body and publisher step bound of one
+step per encoded RV64 word. [Capacity and release evidence](docs/releases/v0.2.0-acceptance.md#push32-capacity)
 
 `execute --op` retains the metered singleton interface. `Opcode::assembly`,
 `execution::Rv64Runner` and `translate --op ADD|SUB` retain standalone
@@ -169,11 +172,11 @@ For more commands and examples:
 
 ## Research Directions
 
-The proposed v0.2.0 milestone requires maintainer-approved retirement
-integration, canonical PUSH32 support, an unfiltered workspace gate and
-validation of the exact release candidate.
-[Ghost of RO evidence](docs/research/ghost-of-ro.md) ·
-[PUSH32 and release plan](docs/plans/giant-word.md#v020-release-candidate)
+The Metered Machine release candidate awaits maintainer acceptance. ADR-003
+(The Dragon) follows v0.2.0. Broader opcode support, dynamic execution, zkVM
+integration and formal verification remain research directions.
+[Release notes](docs/releases/v0.2.0.md) ·
+[Release checklist](docs/plans/giant-word.md#v020-release-candidate)
 
 **EVM-to-RISC-V Compilation**
 

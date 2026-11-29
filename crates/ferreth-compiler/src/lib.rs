@@ -1,3 +1,15 @@
+//! Experimental compiler for bounded, straight-line Cancun EVM frames.
+//!
+//! The canonical compiler admits STOP, PUSH1, PUSH32, POP, DUP1, ADD, SUB
+//! and GAS. The execution decoder accepts PUSH2 through PUSH31 for typed
+//! compiler diagnostics and rejects PUSH0. Truncated PUSH immediates are
+//! right-padded with zeros at EOF.
+//!
+//! Use [`compiler::compile_evm_bytecode`] for a verified RV64 image and
+//! [`orchestrator::execute_guest_evm_bytecode`] for fixed-cost frame
+//! execution in rvemu. Dynamic control flow, EVM memory and storage,
+//! calls, and transaction accounting are outside the supported subset.
+
 use std::fmt::Write;
 
 use alloy_primitives::U256;

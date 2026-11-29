@@ -29,7 +29,7 @@ after installing `dtc`. Without `dtc`, ROM initialization in `rvemu` 0.0.11
 can print device-tree warnings to stdout before the JSON report. The command
 can still exit successfully. Other device-tree file or launch errors can
 reach the same warning path. Validate the entire captured stdout as shown
-below. This is a known v0.1.0 limitation.
+below. This is a known limitation in v0.2.0.
 [LF-031 reproduction and raw-stream evidence](../../research/lf-031/README.md)
 
 ## Historical arithmetic benchmarks
@@ -114,7 +114,10 @@ top-level `schema_version`, `experiment`, `executor`, `measurement`,
 `guest_termination`, and `total`.
 
 The current output identifies `rvemu 0.0.11`, and all following statuses are
-`normal`. Current measurements include guest charging and gas publication.
+`normal`. Current measurements include guest charging and gas publication. The frozen
+guest report retains its original five singleton and ten frame workloads.
+GAS and PUSH32 capacity measurements have separate release evidence.
+[Release measurements](../releases/v0.2.0-acceptance.md#push32-capacity)
 [Frozen metered report](../../research/ghost-of-ro/guest-benchmarks.json) ·
 [Historical unmetered report](../../runs/phase-0/guest-benchmarks.json)
 
@@ -210,5 +213,5 @@ candidate as an approved baseline without explicit authorization.
       program totals are 36, 47, 96, 53, and 57 in listed order.
 - [ ] Write reports to a temporary file; do not create or overwrite
       `runs/rv64-arithmetic.json` without approval.
-- [ ] Run the workspace regression selection and controlled PUSH32 RED gate.
-      [Workspace validation](../plans/ghost-of-ro.md#validation-after-the-phase-2-tests-land)
+- [ ] Run the unfiltered workspace and opt-in capacity probes separately.
+      [Release checklist](../plans/giant-word.md#v020-release-candidate)

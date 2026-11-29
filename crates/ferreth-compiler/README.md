@@ -1,20 +1,26 @@
-# Ferreth compiler
+# Ferreth compiler v0.2.0
 
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
 The compiler supports Cancun `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`,
 `ADD`, `SUB`, and `GAS`.
 The decoder reads through the first `STOP` or EOF and right-pads truncated
-push immediates with zeros. The compiler rejects `PUSH2`–`PUSH31`.
+push immediates with zeros. The execution decoder rejects `PUSH0` and the
+compiler rejects `PUSH2`–`PUSH31` with the opcode and byte offset.
 The guest has finite stack and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
-Dynamic EVM control flow and dynamic gas pricing are outside this subset.
+The rvemu runner shares a step bound of one step per encoded RV64 word
+between the body and publisher. This experimental frame subset excludes
+dynamic control flow, memory, storage, calls, refunds, transaction intrinsic
+gas and dynamic gas pricing.
 
 Use `compiler::compile_evm_bytecode` to obtain assembly and machine code, or
 `orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to compile and
 run from an empty stack. The `execute_guest_evm_bytecode_with_initial_stack`
 variant also accepts caller-provided stack words in bottom-to-top order.
 Declaration checks and independent fixed-layout verification are both required
-before compilation returns an executable image. Generated RV64 code owns the
+before compilation returns an executable image. The independent verifier
+reconstructs PUSH32 values from the encoded words and checks them against
+the right-padded bytecode. Generated RV64 code owns the
 stack, arithmetic, metering and terminal publication. The host initializes the
 guest, runs it in `rvemu`, and validates its published result.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
@@ -35,6 +41,13 @@ The guest debits 3 for PUSH1, PUSH32, ADD, SUB and DUP1, and 2 for POP and GAS.
 over a stack fault, and guest exceptions settle remaining gas to zero.
 The metered singleton adapters use the same compiler and runtime with
 `u64::MAX`. [CLI and compatibility](../../docs/runbooks/cli.md)
+
+## Upgrading from v0.1.0
+
+Replace `ProgramRunner` with the metered bytecode runner and migrate raw
+artifact callers to `compiler::compile_evm_bytecode`. The migration guide
+covers seeded execution, verified machine images and the retired PUSH1
+translation. [Migration guide](../../docs/runbooks/cli.md#migrating-from-v010)
 
 ## Isolated ADD and SUB routines
 

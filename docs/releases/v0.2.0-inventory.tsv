@@ -1,0 +1,308 @@
+cargo_target	test_name	workspace_outcome	separate_outcome
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::arithmetic_boundary_and_repeated_call_vectors	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::arithmetic_verifier_rejects_incorrect_or_incomplete_declarations	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::arithmetic_verifier_rejects_wrong_machine_words_and_destinations	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::failing_arithmetic_preserves_operands_and_settles_residual_live_gas	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::repeated_arithmetic_rejects_colliding_entry_and_leaf_names	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::replays_all_phase_one_mixed_specimens	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::replays_cancun_multilimb_dup_and_stopped_sub_vectors	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::arithmetic::standalone_arithmetic_core_words_and_fingerprints_match	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::declaration_site_must_belong_to_its_fragment	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::declaration_verifier_rejects_misalignment_and_executable_bounds	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::declarations_and_namespaces_reject_incomplete_or_corrupted_images	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::final_image_rejects_corrupted_charge_and_oog_publication	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::final_image_rejects_diverted_oog_even_when_declaration_agrees	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::final_image_rejects_missing_misdirected_and_expanded_transfers	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::first_push_reaches_oog_beyond_conditional_branch_range	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::frontend_preserves_truncated_push_and_first_stop	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_capacity_boundary	ignored	passed
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_failures_are_atomic_and_settle_residual_live_gas	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_layout_and_success_instruction_counts	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_reaches_both_publishers_beyond_conditional_branch_range	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_verifier_rejects_corruption_even_when_declarations_agree	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::gas::gas_writes_each_limb_before_advancing_the_stack_pointer	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::long_push_programs_take_distant_overflow	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::matching_pop_continuation_cannot_skip_the_next_fragment	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::matching_push1_continuation_cannot_skip_the_next_fragment	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::metered_push_failure_preserves_allocation_and_settles_residual_gas	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::normal_publisher_writes_remaining_before_status	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::dup1_runtime_boundaries	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::fixed_layout_rejects_swapped_dup1_publishers_even_with_matching_declarations	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::full_stack_dup1_preserves_v36_allocation_and_settles_live_gas	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::mixed_stack_operations_preserve_stack_and_metrics	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::pop_dup1_capacity_probe	ignored	passed
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::pop_runtime_boundaries	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1::unfunded_pop_and_dup1_preserve_stack_allocation	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::pop_dup1_inventory_and_mixed_runtime	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::public_publisher_inventory_counts_resident_exceptional_bodies	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push1_capacity_boundary	ignored	passed
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push32::push32_capacity_boundary	ignored	passed
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push32::push32_preserves_unsupported_width_diagnostics	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push32::push32_rejects_wrong_transfers_with_stale_and_matching_declarations	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push32::push32_steps_preserve_the_allocation_except_for_the_four_successful_stores	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push32::push32_verifies_literal_words_and_rejects_non_transfer_corruption	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::push_from_one_below_capacity_before_next_push_fails	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::short_push_programs_preserve_layout_and_execution	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::unsupported_push_diagnostics_follow_decoded_order	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	compiler::symbolic::tests::words::pinned_push_body_rejects_wrong_stack_store	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::distinguishes_known_uncompiled_invalid_and_undefined	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::empty_bytecode_has_header_only	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::formats_multiple_instructions_with_byte_offsets	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::opcode_like_immediates_are_not_instructions	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::parses_hex_case_insensitively_and_rejects_malformed_input	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::push2_and_push32_consume_their_immediates	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::shows_instructions_after_stop	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::simple_opcodes	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	disassembler::tests::truncated_push_reports_available_and_missing_bytes	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	orchestrator::tests::full_stack_overflow_publishes_an_exception_without_mutating_the_stack	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	orchestrator::tests::isolated_arithmetic_uses_the_canonical_metered_image	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	orchestrator::tests::linked_assembly_reassembles_to_the_loaded_machine_code	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	orchestrator::tests::push1_normal_execution_publishes_rv64_stack_results	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::decoding_rejects_unknown_status_and_wrong_record_size	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::empty_and_full_stack_terminal_records_are_valid	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::encoding_and_decoding_round_trip	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::execution_status_values_match_the_abi	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::normal_terminal_validation_requires_zero_exception_code	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::record_has_exact_abi_length_and_little_endian_offsets	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::running_metadata_is_not_a_published_terminal_result	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::stack_preconditions_enforce_boundaries_without_mutating_state	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::terminal_validation_rejects_invalid_stack_pointer	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::guest::tests::terminal_validation_requires_an_executor_verified_exit_boundary	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::code_can_end_immediately_before_the_exit_slot	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::code_validation_rejects_the_exit_slot_oversize_empty_and_bad_alignment	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::logical_access_rejects_address_overflow	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::logical_accesses_require_the_entire_range_and_required_alignment	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::region_sizes_and_boundaries_match_the_initial_layout	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::stack_depth_accepts_empty_and_full_stack	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::stack_depth_rejects_misaligned_and_out_of_range_pointers	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::memory::tests::zero_length_accesses_are_limited_to_the_closed_region_boundary	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::assembler_replays_historical_numeric_jal_ceiling_and_signed_transfer	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::checks_full_word_site_and_target_bounds	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::declaration_scan_and_fixed_layout_reject_different_dup1_faults	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::declared_publisher_at_zero_cannot_hide_a_missing_body	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::decodes_signed_branch_literals	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::decodes_signed_jal_literals	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::gas_rejects_malformed_charge_stack_and_publisher_words	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::metered_stack_and_arithmetic_reject_corrupted_charge_words_and_targets	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_assembler_accepted_halfword_target	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_lf027_missing_jal_sign_bit	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_missing_duplicate_and_inconsistent_site_declarations	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_missing_gas_stores_and_premature_status	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_pc_arithmetic_wraparound	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_undeclared_indirect_transfers_and_non_base_widths	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_unexpected_assembler_branch_expansion	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_wrong_branch_condition_operands_and_target	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_wrong_jal_target_register_and_opcode	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	rv64::verify::tests::verifies_fragment_and_publisher_inventory_and_publication_roles	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::carry_across_limb_boundary	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::carry_propagates_through_all_limbs	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::decodes_dup1_and_ignores_it_after_stop	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::decodes_push_widths_and_opcode_like_immediates	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::decodes_stop_and_ignores_unreachable_trailing_bytes	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::decodes_truncated_push_immediates_with_trailing_zeros	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::identifies_add_opcode	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::overflow_wraps_to_zero	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::randomized_against_u128_limb_arithmetic	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::randomized_subtraction_against_u128_limb_arithmetic	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::rejects_unsupported_opcodes_at_byte_offsets	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::simple_addition	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::subtraction_borrows_across_limb_boundary	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::subtraction_borrows_through_all_limbs	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::subtraction_wraps_modulo_u256	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler-398311800322615b)	tests::zero_operands	passed	-
+Running unittests src/main.rs (target/debug/deps/ferreth_compiler-31e926b865dfbd36)	-	empty	-
+Running tests/cli_translate.rs (target/debug/deps/cli_translate-35abfed3e50afadc)	cli_translate_rejects_push1_and_preserves_standalone_arithmetic	passed	-
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1-efcbd7ded5521ba8)	dup1_copies_all_four_limbs_and_preserves_the_original	passed	-
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1-efcbd7ded5521ba8)	dup1_executes_in_supported_bytecode_sequences	passed	-
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1-efcbd7ded5521ba8)	dup1_overflow_does_not_write_the_next_slot_or_advance_s1	passed	-
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1-efcbd7ded5521ba8)	dup1_underflow_publishes_exception_without_mutating_the_stack	passed	-
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1-efcbd7ded5521ba8)	singleton_and_bytecode_dup1_preserve_stack_and_metering	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-cc56ca13d43eed32)	arithmetic_runners_preserve_historical_instruction_metrics	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-cc56ca13d43eed32)	canonical_frames_publish_underflow_and_empty_completion	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-cc56ca13d43eed32)	decoder_preserves_wide_immediates_through_canonical_execution	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	arithmetic_runner_retains_its_ebreak_return_sentinel_behavior	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	execute_until_stops_at_a_measured_publisher_boundary_before_fetching_it	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	executes_loaded_program_and_stops_before_exit_sentinel	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	execution_fault_is_not_normal_completion	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	generated_code_cannot_overlap_the_reserved_exit_slot	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	guest_jumps_to_the_reserved_exit_pc_before_it_is_fetched	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	instruction_limit_is_distinct_from_normal_completion	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	registers_and_guest_memory_round_trip	passed	-
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor-74c45f336a6005ce)	rejects_out_of_range_host_memory_accesses_including_crossing_width	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_an_incorrect_terminal_jalr	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_duplicate_metadata	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_omitted_gas_store	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_reordered_metadata	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_status_before_gas	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	publisher_check_rejects_swapped_exception_bodies_with_unchanged_pcs	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	verified_images_without_exception_publishers_end_after_normal	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	verified_isolated_arithmetic_keeps_three_publishers_for_both_paths	passed	-
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image-0efb565324a2c6dd)	verified_push_only_and_mixed_images_keep_public_artifacts_and_execution	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	arithmetic_charges_before_depth_validation	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	arithmetic_charges_before_effects	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	canonical_admission_distinguishes_immediates_and_first_stop	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_decode_and_execute_reject_malformed_hex	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_distinguishes_valid_hex_with_decode_and_compilation_failures	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_execute_rejects_signed_hex	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_execute_rejects_utf8_hex_without_panicking	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_passes_resolved_budget_to_guest	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_reports_normal_and_exceptional_frame_results	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	cli_reports_overflow_and_preserves_the_full_stack	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	dup1_charges_before_depth_and_capacity_validation	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	dup1_charges_before_effects	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	every_new_charge_compares_unsigned_at_full_width	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	gas_decodes_with_offsets_and_first_stop	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	gas_image_and_cli_default_are_budget_independent	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	gas_preserves_successful_prefix_when_next_gas_is_unfunded	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	gas_pushes_post_charge_u64_as_u256	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	mixed_program_charges_all_six_opcodes_in_one_budget_independent_image	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	pop_charges_before_depth_validation	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	pop_charges_before_effects	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	push1_boundaries_share_the_same_compiled_image	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	push1_charges_before_capacity_check	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	repeated_push1_preserves_successful_effects_on_later_oog	passed	-
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas-751930dfcf064453)	stop_and_eof_publish_the_entire_budget	passed	-
+Running tests/rv64_guest_add_orchestrator.rs (target/debug/deps/rv64_guest_add_orchestrator-17b74f6ff6fd833e)	guest_add_links_both_exit_paths_and_has_deterministic_instruction_counts	passed	-
+Running tests/rv64_guest_add_orchestrator.rs (target/debug/deps/rv64_guest_add_orchestrator-17b74f6ff6fd833e)	guest_add_publishes_the_rv64_computed_result	passed	-
+Running tests/rv64_guest_add_orchestrator.rs (target/debug/deps/rv64_guest_add_orchestrator-17b74f6ff6fd833e)	guest_add_underflow_publishes_an_unchanged_stack_and_s1	passed	-
+Running tests/rv64_guest_initialization.rs (target/debug/deps/rv64_guest_initialization-5664c5595d4cff46)	initialization_preserves_unrelated_native_sp	passed	-
+Running tests/rv64_guest_initialization.rs (target/debug/deps/rv64_guest_initialization-5664c5595d4cff46)	initialization_sets_empty_stack_registers_and_exact_running_metadata	passed	-
+Running tests/rv64_guest_initialization.rs (target/debug/deps/rv64_guest_initialization-5664c5595d4cff46)	initializes_frame_budget_before_execution	passed	-
+Running tests/rv64_guest_initialization.rs (target/debug/deps/rv64_guest_initialization-5664c5595d4cff46)	reinitialization_discards_logical_stack_liveness_and_restores_abi_state	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	first_slot_has_exact_little_endian_limb_encoding	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	invalid_stack_slots_are_rejected	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	last_stack_slot_is_valid	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	repeated_word_reads_and_writes_are_deterministic	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	word_io_preserves_stack_registers_and_metadata	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	words_round_trip_across_all_four_limbs	passed	-
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory-622e7766a31fd739)	writing_a_slot_overwrites_its_prior_word	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	failed_execution_cannot_produce_a_guest_result	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	intermediate_boundary_cannot_authorize_terminal_metadata	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	rejects_inconsistent_frame_gas	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	retrieval_rejects_a_changed_live_stack_base	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	retrieval_rejects_invalid_metadata_and_live_s1_mismatch	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	rv64_can_publish_a_normal_empty_stack_result	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	rv64_published_guest_exception_is_not_an_emulator_failure	passed	-
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result-19782f96c1fd847e)	rv64_publishes_and_host_retrieves_a_normal_one_word_result	passed	-
+Running tests/rv64_guest_sub_orchestrator.rs (target/debug/deps/rv64_guest_sub_orchestrator-072d6040b15e0863)	guest_sub_links_both_exit_paths_and_has_deterministic_instruction_counts	passed	-
+Running tests/rv64_guest_sub_orchestrator.rs (target/debug/deps/rv64_guest_sub_orchestrator-072d6040b15e0863)	guest_sub_publishes_the_rv64_computed_result	passed	-
+Running tests/rv64_guest_sub_orchestrator.rs (target/debug/deps/rv64_guest_sub_orchestrator-072d6040b15e0863)	guest_sub_underflow_publishes_an_unchanged_stack_and_s1	passed	-
+Running tests/rv64_pop.rs (target/debug/deps/rv64_pop-3ce1083f9865788c)	empty_pop_publishes_underflow_without_changing_s1_or_live_words	passed	-
+Running tests/rv64_pop.rs (target/debug/deps/rv64_pop-3ce1083f9865788c)	pop_after_stop_is_unreachable	passed	-
+Running tests/rv64_pop.rs (target/debug/deps/rv64_pop-3ce1083f9865788c)	pop_programs_update_only_the_live_stack_extent	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	bytecode_compilation_rejects_complete_and_truncated_push2	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	bytecode_push1_and_add_programs_execute_as_one_linked_rv64_program	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	bytecode_push1_and_sub_programs_execute_as_one_linked_rv64_program	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	bytecode_push1_programs_execute_in_one_rv64_run	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	compiled_add_underflow_publishes_terminal_metadata_without_mutating_stack	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	compiled_sub_underflow_publishes_terminal_metadata_without_mutating_stack	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	explicit_stop_does_not_execute_trailing_bytecode	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	explicit_stop_preserves_guest_state_and_uses_the_shared_normal_publisher	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	linked_program_has_no_fallthrough_to_handlers_or_unpatched_trampoline	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	one_push1_produces_one_stack_word_and_publishes_s1	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	overflow_in_first_or_later_push1_is_exceptional_without_overflowing_write	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	push1_execution_uses_the_compiled_bytecode_image	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_46_eof_completes_normally	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_46_stop_completes_normally	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_47_eof_completes_normally	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_47_eof_full_stack_publishes_overflow	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_47_stop_completes_normally	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	repeated_push1_47_stop_full_stack_publishes_overflow	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	truncated_push1_zero_pads_missing_immediate	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	two_and_three_push1_operations_preserve_insertion_order_in_one_run	passed	-
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program-01c79a78ddff0a96)	zero_and_maximum_push1_immediates_are_guest_stack_words	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_conformance-cad0ceb813f367ab)	benchmark::tests::guest_benchmark_reports_observed_components_and_is_deterministic	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_conformance-cad0ceb813f367ab)	benchmark::tests::json_evidence_is_deterministic_and_metrics_are_complete	passed	-
+Running unittests src/main.rs (target/debug/deps/ferreth_conformance-ace43f80a9baf6ea)	-	empty	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	every_corpus_id_runs_once	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v01_stop	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v02_stop_before_gas	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v03_empty	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v04_push_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v05_push_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v06_push_excess_at_eof	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v07_truncated_push	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v08_pop_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v09_pop_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v10_pop_excess	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v11_pop_empty_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v12_dup1_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v13_dup1_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v14_dup1_excess	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v15_dup1_empty_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v16_add_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v17_add_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v18_add_excess	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v19_add_empty_zero_gas	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v20_add_empty_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v21_add_empty_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v22_add_one_operand	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v23_sub_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v24_sub_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v25_sub_excess	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v26_gas_zero_budget	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v27_gas_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v28_gas_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v29_repeated_gas	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v30_gas_max_budget	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v31_gas_unsigned_boundary	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v32_full_stack_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v33_full_stack_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v34_full_stack_gas_below_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v35_full_stack_gas_at_cost	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v36_full_stack_dup1	passed	-
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas-1e70ca642fcad720)	v37_mixed_gas_at_eof	passed	-
+Running tests/ghost_of_ro_baseline.rs (target/debug/deps/ghost_of_ro_baseline-e0055404099d694b)	capture_canonical_observations	ignored	passed
+Running tests/push32_boundaries.rs (target/debug/deps/push32_boundaries-250e63255d364b3e)	all_push32_truncations_right_pad_at_eof	passed	-
+Running tests/push32_boundaries.rs (target/debug/deps/push32_boundaries-250e63255d364b3e)	push32_composes_with_stop_eof_and_mixed_successors	passed	-
+Running tests/push32_boundaries.rs (target/debug/deps/push32_boundaries-250e63255d364b3e)	push32_frames_cover_gas_and_capacity_boundaries	passed	-
+Running tests/push32_boundaries.rs (target/debug/deps/push32_boundaries-250e63255d364b3e)	push32_materializes_rf033_constants_in_every_limb	passed	-
+Running tests/push32_conformance.rs (target/debug/deps/push32_conformance-4f97847cbc17fab3)	push32_migrated_directed	passed	-
+Running tests/push32_conformance.rs (target/debug/deps/push32_conformance-4f97847cbc17fab3)	push32_migrated_full_width	passed	-
+Running tests/push32_conformance.rs (target/debug/deps/push32_conformance-4f97847cbc17fab3)	push32_migrated_random	passed	-
+Running tests/rc_revm_conformance.rs (target/debug/deps/rc_revm_conformance-08868470b1db0338)	directed_rc_programs_match_revm_cancun	passed	-
+Running tests/rc_revm_conformance.rs (target/debug/deps/rc_revm_conformance-08868470b1db0338)	revm_43_dup1_empty_stack_reports_stack_overflow_not_underflow	passed	-
+Running tests/rc_revm_conformance.rs (target/debug/deps/rc_revm_conformance-08868470b1db0338)	seeded_generator_is_deterministic_and_stack_aware	passed	-
+Running tests/rc_revm_conformance.rs (target/debug/deps/rc_revm_conformance-08868470b1db0338)	seeded_random_rc_programs_match_revm_cancun	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	canonical_directed_arithmetic_matches_complete_revm_frames	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	canonical_sample_matches_complete_revm_frame	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	canonical_seeded_random_arithmetic_matches_complete_revm_frames	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	evm_add_matches_rv64	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	evm_sub_matches_rv64	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	evm_sub_pushes_b_before_a	passed	-
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution-d8ca1e9fd914bec7)	revm_reference_uses_cancun_and_reports_execution_errors	passed	-
+Running tests/rv64_guest_sub.rs (target/debug/deps/rv64_guest_sub-6977596fd15ce0fc)	sub_uses_evm_top_first_order_confirmed_by_revm	passed	-
+Running unittests src/lib.rs (target/debug/deps/ferreth_linking_spike-fdfb8b7cca989a95)	-	empty	-
+Running tests/assembler_api.rs (target/debug/deps/assembler_api-f7e859c44e69895e)	rv64_assembler_result	passed	-
+Running tests/capacity_probe.rs (target/debug/deps/capacity_probe-b6dd697b8284db86)	measure_symbolic_guest_capacity	ignored	passed
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	assembled_jal_destinations	passed	-
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	assembled_nearby_and_relaxed_branches	passed	-
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	branch_machine_words	passed	-
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	jal_machine_words	passed	-
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	rejects_invalid_control_transfers	passed	-
+Running tests/independent_verification.rs (target/debug/deps/independent_verification-e5f1491cc07d5641)	rejects_missing_jal_sign_bit_and_address_wraparound	passed	-
+Running tests/long_range_guest.rs (target/debug/deps/long_range_guest-cb7b0e190a532c5e)	first_push_takes_the_distant_overflow_jump	passed	-
+Running tests/long_range_guest.rs (target/debug/deps/long_range_guest-cb7b0e190a532c5e)	long_range_layouts_execute_normally	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	arithmetic_across_limbs_and_standalone_core_hashes	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	elementary_mixed_programs	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	experimental_layout_rejects_a_wrong_unreachable_publisher_body	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	label_inventory_rejects_duplicate_names	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	normal_only_and_push_production_inventories	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	production_layout_rejects_an_unexpected_label_alias	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	repeated_fragments_at_eof_and_stop	passed	-
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest-dab4aabd237a2d09)	underflow_and_overflow_publishers	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	named_symbol_errors	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	symbolic_conditional_branch_relaxation	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	symbolic_jal_alignment	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	symbolic_jal_backward	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	symbolic_jal_forward	passed	-
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow-03916499c07ce3ee)	symbolic_jal_signed_boundaries	passed	-
+Running tests/symbolic_push1.rs (target/debug/deps/symbolic_push1-e99e5b0dc932c38d)	one_push1	passed	-
+Running tests/symbolic_push1.rs (target/debug/deps/symbolic_push1-e99e5b0dc932c38d)	repeated_push1_with_distinct_immediates	passed	-
+Running tests/symbolic_push1.rs (target/debug/deps/symbolic_push1-e99e5b0dc932c38d)	two_push1_specimen	passed	-
+Running unittests src/main.rs (target/debug/deps/revm_frame-7ae2ff8a5c0bcde4)	-	empty	-
+Doc-tests ferreth_compiler	-	empty	-
+Doc-tests ferreth_conformance	-	empty	-
+Doc-tests ferreth_linking_spike	-	empty	-

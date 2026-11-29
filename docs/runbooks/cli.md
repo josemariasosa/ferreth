@@ -11,15 +11,29 @@ The `ferreth-compiler` CLI provides three entry points.
   instruction count. `execute --op` offers isolated guest adapters that use
   the same metered compiler and runner with an implicit `u64::MAX` budget.
 
-The Rust Compiler (RC) path owns whole-program compilation. Phase 2 retired
-the host-stack `ProgramRunner` and moved its historical arithmetic programs
-to canonical bytecode conformance tests. Former Rust callers can pass
-bytecode and an explicit frame budget to `execute_guest_evm_bytecode` or
-provide bottom-to-top input words to its seeded variant. The result exposes
-the complete live stack, published status and settled gas through
-`guest_result()`. For assembly and machine bytes, use
-`compiler::compile_evm_bytecode`.
+## Migrating from v0.1.0
+
+Use `orchestrator::execute_guest_evm_bytecode(&bytecode, gas_limit)` in
+place of `ProgramRunner`. To start from existing stack words, call
+`execute_guest_evm_bytecode_with_initial_stack(&bytecode, &stack, gas_limit)`
+with the stack in bottom-to-top order. Read status, exception code,
+stack and settled gas from `run.guest_result()`.
 [Frame APIs](../../crates/ferreth-compiler/src/orchestrator.rs)
+
+Replace the retired `rv64::codegen::generate_guest_*` generators and
+`GeneratedRv64` / `GeneratedRv64LinkMetadata` carriers with
+`compiler::compile_evm_bytecode(&bytecode)`. Read `assembly()` and
+`machine_code()` from the verified, linked result. A former PUSH1
+translation can migrate to either of these CLI commands.
+
+```sh
+cargo run --locked -p ferreth-compiler -- execute --op PUSH1 --value 5
+cargo run --locked -p ferreth-compiler -- execute --bytecode 600500 --gas 3
+```
+
+The standalone ADD/SUB APIs `Opcode::assembly` and `execution::Rv64Runner`
+continue to serve the arithmetic routines.
+[Historical replay](../../research/ghost-of-ro/phase-4b.md#raw-artifact-replay-at-f36af1a)
 
 ## Prerequisites
 
@@ -159,10 +173,10 @@ details.
 
 Invalid flags and numeric values print usage to stderr. Malformed bytecode
 text prints `invalid bytecode hex` with an explanation. `execute` also prints
-usage. Valid hex `02` fails execution decoding with the offending byte and
-offset. Valid hex `610001` decodes as PUSH2 and fails at compilation. Likewise,
-`7f01` disassembles as truncated PUSH32 while canonical execution rejects
-opcode `0x7f` at byte offset 0.
+usage. Valid hex `02` and `5f` fail execution decoding with the offending byte
+and offset. Valid hex `610001` decodes as PUSH2 and fails at compilation.
+`7f01` disassembles as truncated PUSH32. Executing it with `--gas 3`
+completes at EOF with stack `[2^248]` and zero gas remaining.
 Executor faults and RV64 instruction-limit failures report an error on
 stderr. The RV64 limit is internal to the CLI.
 
@@ -170,8 +184,8 @@ stderr. The RV64 limit is internal to the CLI.
 
 | Component | Supported opcodes |
 | --- | --- |
-| Canonical Cancun frame execution | `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
-| Decoder used by canonical execution | Canonical set plus `PUSH2`–`PUSH32` |
+| Canonical Cancun frame execution | `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
+| Decoder used by canonical execution | Canonical set plus `PUSH2`–`PUSH31` |
 | Isolated guest execution | `PUSH1`, `ADD`, `SUB`, `POP`, `DUP1` |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 

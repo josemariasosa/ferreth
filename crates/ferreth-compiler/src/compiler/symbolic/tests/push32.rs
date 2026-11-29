@@ -477,3 +477,152 @@ fn push32_rejects_wrong_transfers_with_stale_and_matching_declarations() {
         assert_corruption(&fragments, source, None, "expected");
     }
 }
+
+#[test]
+#[ignore = "assembles multi-megabyte PUSH32 sources at the ABI image boundary"]
+fn push32_capacity_boundary() {
+    use std::collections::HashMap;
+
+    use crate::{orchestrator::execute_guest_evm_bytecode, rv64::memory::EXIT_PC};
+    use asm_rs::RelocKind;
+
+    // Use the dense RF-035 input and the same mixed cycle:
+    // PUSH32, DUP1, PUSH1 1, ADD, SUB, GAS, POP, POP.
+    let value = U256::from_limbs([
+        0x0123_4567_89ab_cdef,
+        0xaaaa_aaaa_aaaa_aaaa,
+        0x5555_5555_5555_5555,
+        u64::MAX,
+    ]);
+    let repeated: Vec<_> = [0x7f]
+        .into_iter()
+        .chain(value.to_be_bytes::<32>())
+        .collect();
+    let mixed = [
+        repeated.as_slice(),
+        &[0x80, 0x60, 1, 0x01, 0x03, 0x5a, 0x50, 0x50],
+    ]
+    .concat();
+    for (name, cycle, prediction) in [("repeated", repeated, 4_227), ("mixed", mixed, 1_048)] {
+        for stop in [false, true] {
+            let input = |count| {
+                let mut bytes = cycle.repeat(count);
+                bytes.extend(stop.then_some(0));
+                bytes
+            };
+            let capacity_error = |error: &CompileError| {
+                matches!(
+                    error,
+                    CompileError::Layout(LayoutError::CodeOverlapsExitSlot { .. })
+                ) || matches!(
+                    error,
+                    CompileError::Link { description }
+                        if description.starts_with("RV64 assembly failed: BranchOutOfRange")
+                            && description.contains("out_of_gas_exit")
+                )
+            };
+            // Start at the fixture prediction and locate the actual adjacent
+            // pair. Treat unrelated compiler errors as failures.
+            let mut accepted = prediction;
+            let mut program = loop {
+                match compile_evm_bytecode(&input(accepted)) {
+                    Ok(program) => break program,
+                    Err(error) => {
+                        assert!(capacity_error(&error), "{error}");
+                        accepted -= 1;
+                    }
+                }
+            };
+            let rejection = loop {
+                match compile_evm_bytecode(&input(accepted + 1)) {
+                    Ok(next) => {
+                        accepted += 1;
+                        program = next;
+                    }
+                    Err(error) => {
+                        assert!(capacity_error(&error), "{error}");
+                        break error;
+                    }
+                }
+            };
+
+            let image = assemble_image(program.assembly()).unwrap();
+            assert_eq!(image.bytes(), program.machine_code());
+            assert!(image.len() as u64 <= EXIT_PC - ENTRY_PC);
+            let labels = image.labels().len();
+            let step_bound = (image.len() / 4) as u64;
+            let first_oog_delta = program.termination_entry_pcs().last().unwrap() - (ENTRY_PC + 20);
+            let addresses: HashMap<_, _> = image
+                .labels()
+                .iter()
+                .map(|(label, pc)| (label.as_str(), *pc))
+                .collect();
+            let mut branch = (i64::MAX, i64::MIN);
+            let mut jal = (i64::MAX, i64::MIN);
+            for relocation in image.relocations() {
+                let range = match relocation.kind {
+                    RelocKind::RvBranch12 => &mut branch,
+                    RelocKind::RvJal20 => &mut jal,
+                    other => panic!("unexpected relocation: {other:?}"),
+                };
+                let site = ENTRY_PC + relocation.offset as u64;
+                let target = addresses[relocation.label.as_str()];
+                let delta = target as i64 - site as i64 + relocation.addend;
+                range.0 = range.0.min(delta);
+                range.1 = range.1.max(delta);
+            }
+            assert!((1..=4_092).contains(&branch.0) && (branch.0..=4_092).contains(&branch.1));
+            assert!((1..=1_048_572).contains(&jal.0) && (jal.0..=1_048_572).contains(&jal.1));
+            println!(
+                "PUSH32 {name} stop={stop} predicted={prediction} accepted={accepted} \
+                 image_bytes={} labels={labels} first_oog_delta={first_oog_delta} \
+                 branch={branch:?} jal={jal:?} step_bound={step_bound}",
+                image.len()
+            );
+            println!(
+                "PUSH32 {name} stop={stop} rejected={}: {rejection}",
+                accepted + 1
+            );
+
+            let full = vec![value; EVM_STACK_CAPACITY as usize];
+            let (funded_budget, funded_code, funded_stack) = if name == "repeated" {
+                (3 * (EVM_STACK_CAPACITY + 1) + 4, 1, full.as_slice())
+            } else {
+                (21 * accepted as u64, 0, &[][..])
+            };
+            let bytecode = input(accepted);
+            for (budget, code, stack) in
+                [(0, 3, &[][..]), (funded_budget, funded_code, funded_stack)]
+            {
+                let run = execute_guest_evm_bytecode(&bytecode, budget).unwrap();
+                assert_eq!(run.machine_code(), program.machine_code());
+                let guest = run.guest_result();
+                let status = if code == 0 {
+                    GuestExecutionStatus::Normal
+                } else {
+                    GuestExecutionStatus::GuestException
+                };
+                assert_eq!(guest.status(), status);
+                assert_eq!(guest.exception_code(), code);
+                assert_eq!(guest.stack(), stack);
+                assert_eq!(
+                    guest.final_s1(),
+                    EVM_STACK_REGION.start() + stack.len() as u64 * EVM_WORD_SIZE
+                );
+                assert_eq!(guest.remaining_gas(), 0);
+                assert_eq!(guest.gas_used(), budget);
+                let metrics = run.instruction_metrics();
+                let body = metrics.opcode_body();
+                let publisher = metrics.guest_termination();
+                let total = metrics.total();
+                assert_eq!(total, body + publisher);
+                assert!(total <= step_bound);
+                println!(
+                    "PUSH32 {name} stop={stop} budget={budget} status={status:?} code={code} \
+                     depth={} remaining=0 RV64={body}+{publisher}={total}",
+                    stack.len()
+                );
+            }
+        }
+    }
+}
