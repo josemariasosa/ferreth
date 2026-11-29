@@ -27,8 +27,8 @@ Our long-term ambition is to investigate a universal EVM-to-RISC-V compilation a
 By combining the EVM's execution model with RISC-V's open instruction set architecture, we hope to make Ethereum-oriented execution more accessible to researchers, compiler engineers, and hardware enthusiasts.
 
 Ferreth compiles bounded, straight-line Cancun EVM bytecode to RV64. The
-current development tree supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`,
-`SUB`, and `GAS`.
+current development tree supports `STOP`, `PUSH1`, `PUSH32`, `POP`,
+`DUP1`, `ADD`, `SUB`, and `GAS`.
 
 ## How It Works
 
@@ -42,7 +42,8 @@ Ferreth currently follows a single canonical pipeline:
            ▼
 ┌──────────────────────────────────────────┐
 │ Decode and admit supported instructions  │
-│ STOP, PUSH1, POP, DUP1, ADD, SUB, GAS   │
+│ STOP, PUSH1, PUSH32, POP, DUP1,          │
+│ ADD, SUB, GAS                           │
 └──────────┬───────────────────────────────┘
            │
            ▼
@@ -95,7 +96,7 @@ Ferreth is in early development.
 |---|---|
 | EVM bytecode decoding | Partial |
 | RV64 code generation | Experimental |
-| STOP, PUSH1, POP, DUP1, ADD, SUB, GAS | Implemented |
+| STOP, PUSH1, PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
 | Guest stack and runtime ABI | Implemented |
 | Whole-program RV64 execution | Implemented for supported opcodes |
 | Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
@@ -128,20 +129,15 @@ The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0, and `rvemu`
 with `revm-interpreter` 43.0.2 resolved in the lockfile.
 [Lockfile](Cargo.lock) · [Cutover evidence](research/guest-linking/phase-2.4-public-cutover.md)
 
-From the repository root, run the current workspace regression selection.
+From the repository root, run the full workspace regression suite.
 
 ```bash
-cargo test --locked --workspace --no-fail-fast -- --exact \
-  --skip push32_migrated_full_width \
-  --skip push32_migrated_directed \
-  --skip push32_migrated_random
+cargo test --locked --workspace --no-fail-fast
 ```
 
-The default `cargo test --locked` runs compiler tests. The three excluded
-conformance tests run separately as controlled RED. They cover 508 migrated
-programs that pass their direct Cancun REVM checks and receive typed PUSH32
-admission rejections in Ferreth.
-[Controlled RED recipe](docs/plans/ghost-of-ro.md#controlled-red-gate)
+The default `cargo test --locked` runs compiler tests. The workspace suite
+also runs all 508 migrated PUSH32 programs against direct Cancun REVM.
+[PUSH32 implementation checkpoint](docs/plans/giant-word.md#implementation-checkpoint)
 
 Execute a simple EVM program:
 

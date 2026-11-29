@@ -8,7 +8,7 @@ scope and expectations. PUSH0, PUSH2–PUSH31, dynamic control flow and ZisK
 remain out of scope. ADR-003 / The Dragon follows v0.2.0.
 [Retirement and release gates](ghost-of-ro.md#capacity-benchmarks-and-release)
 
-## Compiler starting point
+## Compiler starting point before PUSH32
 
 - `lib.rs::decode_detailed` already decodes every width from PUSH1 to
   PUSH32 and retains `U256`, the original opcode and byte offset. Missing
@@ -52,7 +52,7 @@ remain out of scope. ADR-003 / The Dragon follows v0.2.0.
   [Both verifier layers](../../crates/ferreth-compiler/src/rv64/verify.rs) ·
   [Literal witnesses](../../crates/ferreth-compiler/src/compiler/symbolic/tests/words.rs)
 
-## Cancun contract and open evidence
+## Cancun contract
 
 Pinned EELS at `d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3` defines
 PUSH32 as `0x7f` and specializes `push_n` to 32 bytes. The implementation
@@ -92,13 +92,14 @@ The research checkpoint reproduced the baseline, ran the reference and
 materialization probes, and measured adjacent repeated and mixed fixture
 bounds. It proposes the fixed 11-word per limb sequence, a 62-word
 fragment and independent reconstruction from final words against the
-right-padded bytecode. These choices await maintainer review. Canonical
-PUSH32 capacity, verifier controls and conformance remain implementation
-gates.
+right-padded bytecode. The maintainer approved this design with a focused
+implementation gate. Canonical capacity remains a milestone acceptance gate.
+[Implementation checkpoint](#implementation-checkpoint) ·
 [Research checkpoint](../research/giant-word.md) ·
 [Reproduction and captures](../../research/giant-word/README.md)
 
-The following research requirements govern the checkpoint and its replay.
+The following research requirements governed the completed checkpoint
+and document what its replay covers.
 
 - Confirm the exact Cancun PUSH32 behavior using the locked direct REVM
   frame helper (`revm` 43.0.3, `revm-interpreter` 43.0.2) and targeted checks
@@ -166,8 +167,8 @@ REVM parity. Capture the source, words and register value and check
 recursive expansion boundaries too. If the candidate fails, compare a
 reviewed explicit sequence that avoids the 32-bit rounding issue.
 Assembler changes, dependence on a new version, and changes to the
-guest image or verifier layout require maintainer review. The proposed
-fixed-width candidate avoids the pseudo-op and awaits that review.
+guest image or verifier layout require maintainer review. The approved
+fixed-width lowering avoids the pseudo-op.
 [RF-033 reproduction and recursive witness](../research/giant-word.md#rf-033--pinned-rv64-li-sign-extension-edge-reproduced)
 [Pinned compiler dependency](../../crates/ferreth-compiler/Cargo.toml) ·
 [RV64I behavior](https://docs.riscv.org/reference/isa/v20260120/unpriv/rv64.html)
@@ -198,7 +199,7 @@ reproduce the expectations after approval.
 [Memory layout](../../crates/ferreth-compiler/src/rv64/memory.rs) ·
 [Execution bound](../../crates/ferreth-compiler/src/orchestrator.rs)
 
-## Preliminary TDD sequence
+## Original TDD and milestone validation matrix
 
 | Increment | Behaviors to specify and verify |
 | --- | --- |
@@ -209,20 +210,70 @@ reproduce the expectations after approval.
 | Frame and limit validation | Compare equivalent direct Cancun REVM frames for successful and exceptional cases. Check the complete successful stack, termination and settled gas. Assert Ferreth exception codes and failure invariants. Exercise repeated PUSH32 and mixed PUSH1/POP/DUP1/ADD/SUB/GAS frames with STOP and EOF. Measure bytes, body/publisher/total dynamic instructions, accepted capacity and adjacent rejection reasons. Document relocation and step limits. |
 | Complete GREEN | Bring the original full-width interleaving, seven directed and 500 randomized programs from controlled RED to GREEN without changing the specimens or assertions. Require 508 executed, 508 successful REVM checks, 508 successful canonical executions with full frame parity, zero admission rejections and zero unexpected failures. Run the unfiltered workspace suite, 63-specimen comparator, original portable corpus, independent verifier and corruption controls, canonical and historical capacity probes and benchmark comparisons. Add PUSH32 observations without replacing frozen expectations. |
 
-Use three review checkpoints. First, reproduce current RED and capture
-the reference-only boundary vectors and materialization experiment.
-Ask the maintainer to approve the chosen exact lowering, width and
-layout rule, verifier independence and corruption controls, and any
-decision that changes the ABI or executor. Second, land the smallest
-coherent canonical increment after approval. Couple admission and
-continuation dispatch with materialization, metering, stores and both
-verifiers so the opcode cannot reach execution with verification
-missing. Run focused tests before and after the change, then show full
-parity on the 508 existing cases. Third, add and run boundary and mixed
-capacity evidence, retire the temporary GREEN selection, and obtain
-implementation acceptance before preparing a release candidate.
+The research and maintainer design review are complete. The implementation
+checkpoint covers the coherent canonical increment, focused directed tests,
+both verification layers, the 508 original specimens, the unfiltered
+workspace, and frozen observations. Capacity, benchmark comparisons and
+historical replay belong to milestone acceptance.
 
-### Existing RED corpus and additional directed cases
+### Implementation checkpoint
+
+The maintainer approved admission, the fixed 62-word lowering and both
+verifier layers as one increment under
+[ADR-001](../adr/001-evm-guest-state-abi.md) and
+[ADR-002](../adr/002-cancun-evm-gas-metering.md). The 508 migrated frames
+and 63 frozen rows retain their original inputs and assertions.
+Comprehensive capacity, benchmark comparison and historical replay
+belong to subsequent milestone acceptance.
+
+The focused RED run on `ad7cbad` used only test changes and preceded
+production edits.
+
+```sh
+cargo test --frozen -p ferreth-compiler -p ferreth-conformance --lib \
+  --test rv64_execution --test push32_boundaries --no-fail-fast -- --test-threads=1
+```
+
+Exit 101. The stepped compiler test and four directed frame tests hit
+`UnsupportedInstruction { opcode: 127, offset: 0 }` on their first
+PUSH32 attempt. The converted frontend witness passed its decoder
+assertions and hit the same error at offset 2. The other 115 tests
+passed and three were ignored. The raw log is at
+`target/giant-word/implementation-red.log`.
+
+The implemented fragment follows the approved 62-word layout and ADR-002
+gas ordering. The emitter receives the decoded value. The compiler builds
+the verifier descriptor separately from the admitted byte offset and
+right-padded input. The declaration scan checks transfers, and the
+independent layer checks exact charge, guard, shift, add, store, pointer
+and transfer words and compares each reconstructed limb with its expected
+bytes. The existing composer, executor and publishers serve all opcodes.
+The production delta is 159 added lines across three files, including
+formatting. The implementation follows the approved technical design.
+The original PUSH1 assembly and machine image hashes matched in the
+frozen-observation gate.
+
+#### GREEN on the unstaged implementation
+
+| Command | Observed result |
+| --- | --- |
+| `cargo test --frozen -p ferreth-compiler --lib push32 -- --test-threads=1` | 5 passed. Stepped guest checks, admission checks, the raw-word witness and both verifier layers passed. Wrong transfers failed with stale declarations and again at the independent layer with matching declarations. |
+| `cargo test --frozen -p ferreth-conformance --test push32_boundaries -- --test-threads=1` | 4 passed. Covers 32 truncation lengths, the six RF-033 constants in each limb, gas and depth, mixed execution and successful prefixes before exceptions. |
+| `cargo test --frozen -p ferreth-conformance --test push32_conformance -- --nocapture --test-threads=1` | All 508 unique IDs matched complete direct Cancun REVM frames. Zero admission rejections and zero unexpected outcomes. The original test source and assertions are unchanged. |
+| `cargo test --frozen --workspace --no-fail-fast` | 294 passed, zero failed, five existing opt-in tests ignored and zero filtered. The three migrated PUSH32 tests ran. |
+| `python3 research/ghost-of-ro/compare.py` | 63 expected, 63 actual, zero differences. Runs the workspace's opt-in identity capture separately. |
+| `cargo fmt --all -- --check`, `cargo clippy --frozen --workspace --all-targets -- -D warnings`, `git diff --check` | Passed. |
+
+Logs are under `target/giant-word/implementation-*.log`. RF-033 and RF-034
+have canonical regressions in
+[directed frames](../../crates/ferreth-conformance/tests/push32_boundaries.rs)
+and [stepped and corrupted images](../../crates/ferreth-compiler/src/compiler/symbolic/tests/push32.rs).
+The four workspace capacity ignores, RF-035 canonical adjacency,
+benchmark comparisons and historical replays are pending at the
+milestone acceptance checkpoint. Maintainer review of the unstaged
+implementation comes next.
+
+### Original corpus and additional directed cases
 
 The exact programs and directed stack expectations live in
 `push32_conformance`. RF-032 records their provenance and the full-width
@@ -257,14 +308,12 @@ arithmetic corpus.
 
 ## Existing rejection assertions
 
-During Ghost of RO, keep
-`ferreth-compiler/tests/rv64_execution.rs::decoder_preserves_wide_immediates_that_canonical_compilation_rejects`
-GREEN, including its typed PUSH32 rejection at offset 2. In The Giant Word,
-preserve the specimen's exact detailed decode, projection and first STOP
-assertions. Replace the rejection assertion with successful canonical
-admission and execution of the same bytes, and rename the test. Keep the
-decoder's truncated wide-immediate vector and the disassembler's truncated
-PUSH32 display check.
+The Ghost of RO offset-2 admission witness now runs as
+`ferreth-compiler/tests/rv64_execution.rs::decoder_preserves_wide_immediates_through_canonical_execution`.
+It retains the detailed decode, projection and first STOP assertions and
+executes the same bytes with exact stack and gas expectations. The decoder's
+truncated wide-immediate vector and the disassembler's truncated PUSH32
+display check still run.
 
 Keep the `rv64_push1_program` complete/truncated PUSH2 rejection and the
 symbolic compiler's unsupported-width and decoded-order controls. Include

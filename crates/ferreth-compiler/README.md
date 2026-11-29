@@ -1,11 +1,11 @@
 # Ferreth compiler
 
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
-The compiler supports Cancun `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, `SUB`,
-and `GAS`.
-The decoder reads through the first `STOP` or EOF and zero-pads a missing
-`PUSH1` immediate. It also recognizes `PUSH2`–`PUSH32`, which the compiler
-rejects. The guest has finite stack and image capacity, and fitting the
+The compiler supports Cancun `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`,
+`ADD`, `SUB`, and `GAS`.
+The decoder reads through the first `STOP` or EOF and right-pads truncated
+push immediates with zeros. The compiler rejects `PUSH2`–`PUSH31`.
+The guest has finite stack and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
 Dynamic EVM control flow and dynamic gas pricing are outside this subset.
 
@@ -30,7 +30,7 @@ cargo test --locked -p ferreth-compiler
 Append `--gas U64` to `execute --bytecode HEX` to pass an explicit budget in
 decimal or `0x`-prefixed hexadecimal. Omission passes `u64::MAX`, and an
 explicit zero passes zero. STOP and EOF complete without an extra charge.
-The guest debits 3 for PUSH1, ADD, SUB and DUP1, and 2 for POP and GAS.
+The guest debits 3 for PUSH1, PUSH32, ADD, SUB and DUP1, and 2 for POP and GAS.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.
 The metered singleton adapters use the same compiler and runtime with
@@ -147,6 +147,7 @@ completion, full stack and exact gas against direct Cancun REVM.
 The historical full-width program, seven directed sequences and 500 seeded
 mixed programs live in `push32_conformance`. All use PUSH32 for their
 immediates, with the original deterministic programs still generated from
-seed `0x123456789abcdef0`. Their three tests intentionally fail at canonical
-PUSH32 admission until The Giant Word. See the [temporary workspace test gate](../../docs/plans/ghost-of-ro.md#validation-after-the-phase-2-tests-land)
-and the [whole-program conformance findings](../../docs/research/ferreth-evm-conformance.md).
+seed `0x123456789abcdef0`. All three tests run in the workspace suite and
+require complete successful frame parity with direct Cancun REVM.
+[PUSH32 implementation checkpoint](../../docs/plans/giant-word.md#implementation-checkpoint) ·
+[Whole-program conformance findings](../../docs/research/ferreth-evm-conformance.md)

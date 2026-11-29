@@ -1,8 +1,13 @@
 use std::fmt::Write;
 
+use alloy_primitives::U256;
+
 use crate::{
     compiler::symbolic::{ExternalDeclaration, LocalDeclaration, PublisherRole, SymbolicFragment},
-    rv64::verify::{Fragment, Transfer},
+    rv64::{
+        memory::{EVM_STACK_SIZE, EVM_WORD_SIZE},
+        verify::{Fragment, Transfer},
+    },
 };
 
 use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
@@ -70,4 +75,64 @@ fn emit_push1_body(assembly: &mut String, immediate: u8, overflow: &str, continu
              \x20   jal zero, {continuation}"
     )
     .unwrap();
+}
+
+pub(crate) fn emit_symbolic_push32(
+    value: U256,
+    entry: &str,
+    continuation: &str,
+) -> (String, Vec<ExternalDeclaration>, Vec<LocalDeclaration>) {
+    let overflow = format!("{entry}_overflow");
+    let mut assembly = format!("{entry}:\n");
+    let (gas_check, oog) = emit_static_charge(&mut assembly, entry, 3);
+    let stack_pages = EVM_STACK_SIZE >> 12;
+    writeln!(
+        assembly,
+        "    lui t0, {stack_pages}\n    add t0, s0, t0\n    bgeu s1, t0, {overflow}"
+    )
+    .unwrap();
+    for (index, &limb) in value.as_limbs().iter().enumerate() {
+        writeln!(assembly, "    addi t0, zero, {}", limb >> 55).unwrap();
+        for shift in [44, 33, 22, 11, 0] {
+            let chunk = (limb >> shift) & 0x7ff;
+            writeln!(assembly, "    slli t0, t0, 11\n    addi t0, t0, {chunk}").unwrap();
+        }
+        writeln!(assembly, "    sd t0, {}(s1)", index * 8).unwrap();
+    }
+    writeln!(
+        assembly,
+        "    addi s1, s1, {EVM_WORD_SIZE}\n    jal zero, {continuation}\n\
+         {overflow}:\n    jal zero, {}",
+        PublisherRole::Overflow.label()
+    )
+    .unwrap();
+
+    (
+        assembly,
+        vec![
+            oog,
+            ExternalDeclaration {
+                site_word: 61,
+                role: PublisherRole::Overflow,
+                kind: Transfer::Jal { rd: 0 },
+            },
+        ],
+        vec![
+            gas_check,
+            LocalDeclaration {
+                site_word: 10,
+                target_symbol: overflow,
+                kind: Transfer::Branch {
+                    funct3: 7,
+                    rs1: 9,
+                    rs2: 5,
+                },
+            },
+            LocalDeclaration {
+                site_word: 60,
+                target_symbol: continuation.to_owned(),
+                kind: Transfer::Jal { rd: 0 },
+            },
+        ],
+    )
 }

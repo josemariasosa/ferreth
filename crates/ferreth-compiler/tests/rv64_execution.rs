@@ -60,10 +60,10 @@ fn canonical_frames_publish_underflow_and_empty_completion() {
 }
 
 #[test]
-fn decoder_preserves_wide_immediates_that_canonical_compilation_rejects() {
+fn decoder_preserves_wide_immediates_through_canonical_execution() {
     use ferreth_compiler::{
-        compiler::{compile_evm_bytecode, CompileError},
-        decode_detailed, DecodedInstruction, Instruction,
+        decode_detailed, orchestrator::execute_guest_evm_bytecode,
+        rv64::guest::GuestExecutionStatus, DecodedInstruction, Instruction,
     };
 
     let limbs = [u64::MAX, 0x60_5a_80_50, 0, 0x1234];
@@ -98,11 +98,10 @@ fn decoder_preserves_wide_immediates_that_canonical_compilation_rejects() {
             Instruction::Stop
         ]
     );
-    assert_eq!(
-        compile_evm_bytecode(&code),
-        Err(CompileError::UnsupportedInstruction {
-            opcode: 0x7f,
-            offset: 2
-        })
-    );
+    let execution = execute_guest_evm_bytecode(&code, 10).expect("execute offset-2 PUSH32");
+    let guest = execution.guest_result();
+    assert_eq!(guest.status(), GuestExecutionStatus::Normal);
+    assert_eq!(guest.exception_code(), 0);
+    assert_eq!(guest.stack(), &[value + U256::from(5)]);
+    assert_eq!((guest.remaining_gas(), guest.gas_used()), (1, 9));
 }

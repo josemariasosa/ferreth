@@ -511,6 +511,7 @@ fn declarations_and_namespaces_reject_incomplete_or_corrupted_images() {
 mod arithmetic;
 mod gas;
 mod pop_dup1;
+mod push32;
 mod words;
 
 #[test]

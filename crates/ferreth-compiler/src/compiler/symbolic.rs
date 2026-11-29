@@ -10,8 +10,12 @@ use crate::{
     rv64::{
         memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
         opcodes::{
-            add::generate_symbolic_add, dup::generate_symbolic_dup1, gas::generate_symbolic_gas,
-            pop::generate_symbolic_pop, push::generate_symbolic_push1, sub::generate_symbolic_sub,
+            add::generate_symbolic_add,
+            dup::generate_symbolic_dup1,
+            gas::generate_symbolic_gas,
+            pop::generate_symbolic_pop,
+            push::{emit_symbolic_push32, generate_symbolic_push1},
+            sub::generate_symbolic_sub,
         },
         verify::{
             verify_declared_transfers, verify_final_image, DeclaredTransfer, Fragment,
@@ -92,8 +96,12 @@ impl SymbolicFragment {
 }
 
 pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
+    compose(&lower(bytecode)?)
+}
+
+fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
     let instructions = decode_detailed(bytecode)?;
-    let fragments = instructions
+    instructions
         .iter()
         .enumerate()
         .map(|(index, instruction)| {
@@ -103,6 +111,9 @@ pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileErr
                         DecodedInstruction::Stop { .. } => "guest_stop".to_owned(),
                         DecodedInstruction::Push { opcode: 0x60, .. } => {
                             format!("guest_push1_{}", index + 1)
+                        }
+                        DecodedInstruction::Push { opcode: 0x7f, .. } => {
+                            format!("guest_push32_{}", index + 1)
                         }
                         DecodedInstruction::Gas { .. } => format!("guest_gas_{}", index + 1),
                         DecodedInstruction::Pop { .. } => format!("guest_pop_{}", index + 1),
@@ -128,6 +139,28 @@ pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileErr
                     opcode: 0x60,
                     ..
                 } => Ok(generate_symbolic_push1(value.to::<u8>(), index)),
+                DecodedInstruction::Push {
+                    value,
+                    opcode: 0x7f,
+                    offset,
+                } => {
+                    // Derive the verification value from the input bytes independently
+                    // of the decoder's U256 and the emitter's limb decomposition.
+                    let tail = &bytecode[offset + 1..];
+                    let mut expected = [0; 32];
+                    let supplied = tail.len().min(expected.len());
+                    expected[..supplied].copy_from_slice(&tail[..supplied]);
+                    let entry = format!("guest_push32_{index}");
+                    let (source, external, local) =
+                        emit_symbolic_push32(*value, &entry, &continuation()?);
+                    Ok(SymbolicFragment::new(
+                        source,
+                        entry,
+                        external,
+                        local,
+                        Fragment::MeteredPush32(expected),
+                    ))
+                }
                 DecodedInstruction::Push { opcode, offset, .. } => {
                     Err(CompileError::UnsupportedInstruction {
                         opcode: *opcode,
@@ -143,8 +176,7 @@ pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileErr
                 }
             }
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    compose(&fragments)
+        .collect()
 }
 
 fn stop_fragment() -> SymbolicFragment {

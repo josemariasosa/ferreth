@@ -22,6 +22,7 @@ const LEAF_RETURN: u32 = 0x0000_8067; // jalr zero, 0(ra)
 #[derive(Clone, Copy)]
 pub(crate) enum Fragment {
     MeteredPush1,
+    MeteredPush32([u8; 32]),
     Gas,
     MeteredPop,
     MeteredDup1,
@@ -282,6 +283,7 @@ impl Fragment {
     ) -> Result<u64, String> {
         let (fragment, cost) = match self {
             Self::MeteredPush1 => (BodyLayout::Push1, Some(3)),
+            Self::MeteredPush32(expected) => (BodyLayout::Push32(expected), Some(3)),
             Self::Gas => (BodyLayout::Gas, Some(2)),
             Self::MeteredPop => (BodyLayout::Pop, Some(2)),
             Self::MeteredDup1 => (BodyLayout::Dup1, Some(3)),
@@ -301,6 +303,7 @@ impl Fragment {
         // 34-word leaf core after the nine-word wrapper.
         let words = match fragment {
             BodyLayout::Push1 | BodyLayout::Gas => 11,
+            BodyLayout::Push32(_) => 54,
             BodyLayout::Pop => 4,
             BodyLayout::Dup1 => 16,
             BodyLayout::Stop => 1,
@@ -319,6 +322,21 @@ impl Fragment {
                     Site::jal(10, ZERO, overflow()?),
                 ],
             ),
+            BodyLayout::Push32(expected) => {
+                image.verify_block(
+                    start,
+                    words,
+                    &[
+                        Site::fixed(0, 0x0000_82b7), // lui t0, 8
+                        Site::fixed(1, 0x0054_02b3), // add t0, s0, t0
+                        Site::branch(2, BGEU, S1, T0, pc_at_word(start, 53)?),
+                        Site::fixed(51, 0x0204_8493), // addi s1, s1, 32
+                        Site::jal(52, ZERO, next),
+                        Site::jal(53, ZERO, overflow()?),
+                    ],
+                )?;
+                verify_push32_value(image, start, expected)
+            }
             BodyLayout::Gas => image.verify_block(
                 start,
                 words,
@@ -403,11 +421,49 @@ impl Fragment {
 
 enum BodyLayout {
     Push1,
+    Push32([u8; 32]),
     Gas,
     Pop,
     Dup1,
     Arithmetic,
     Stop,
+}
+
+fn verify_push32_value(image: &Image<'_>, start: u64, expected: [u8; 32]) -> Result<(), String> {
+    const STORES: [u32; 4] = [0x0054_b023, 0x0054_b423, 0x0054_b823, 0x0054_bc23];
+    for (limb, store) in STORES.into_iter().enumerate() {
+        let pc = pc_at_word(start, 3 + 12 * limb as u64)?;
+        let mut value = push32_chunk(image, pc, 0x0000_0293, 511)?; // addi x5, x0, imm
+        for index in (1..11).step_by(2) {
+            let shift_pc = pc_at_word(pc, index)?;
+            if image.word(shift_pc)? != 0x00b2_9293 {
+                // slli x5, x5, 11
+                return Err(format!("invalid PUSH32 shift at {shift_pc:#x}"));
+            }
+            let chunk = push32_chunk(image, pc_at_word(pc, index + 1)?, 0x0002_8293, 2047)?;
+            value = (value << 11) | chunk;
+        }
+        let store_pc = pc_at_word(pc, 11)?;
+        if image.word(store_pc)? != store {
+            return Err(format!("invalid PUSH32 store at {store_pc:#x}"));
+        }
+        let end = 32 - limb * 8;
+        if value.to_be_bytes() != expected[end - 8..end] {
+            return Err(format!("incorrect PUSH32 value for limb {limb} at {pc:#x}"));
+        }
+    }
+    Ok(())
+}
+
+fn push32_chunk(image: &Image<'_>, pc: u64, instruction: u32, max: i32) -> Result<u64, String> {
+    let word = image.word(pc)?;
+    let immediate = (word as i32) >> 20;
+    if word & 0x000f_ffff != instruction || !(0..=max).contains(&immediate) {
+        return Err(format!(
+            "invalid PUSH32 ADDI chunk at {pc:#x}: {word:#010x}"
+        ));
+    }
+    Ok(immediate as u64)
 }
 
 fn verify_charge(image: &Image<'_>, start: u64, cost: u32, oog: u64) -> Result<u64, String> {
