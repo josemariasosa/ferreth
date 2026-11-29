@@ -1,0 +1,2 @@
+FUZZ seed=99 cases=200000 compiled_ok=68730 decode_err=122146 compile_err_after_decode=9124 panics=0
+FUZZ seed=1 cases=200000 compiled_ok=68538 decode_err=122112 compile_err_after_decode=9350 panics=0

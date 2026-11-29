@@ -1,0 +1,16 @@
+# macOS arm64, kern.num_taskthreads=4096 (stdin=/dev/null)
+LEAK ok iteration 0
+LEAK ok iteration 500
+LEAK ok iteration 1000
+LEAK ok iteration 1500
+LEAK ok iteration 2000
+LEAK ok iteration 2500
+LEAK ok iteration 3000
+LEAK ok iteration 3500
+LEAK ok iteration 4000
+LEAK-PANIC panicked at /Users/valkyrie/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/src/rust/library/std/src/thread/functions.rs:131:29:
+failed to spawn thread: Os { code: 35, kind: WouldBlock, message: "Resource temporarily unavailable" }
+LEAK iteration 4095: PANIC (std::thread spawn failure inside Emulator::new)
+real 54.28
+user 47.52
+sys 5.27

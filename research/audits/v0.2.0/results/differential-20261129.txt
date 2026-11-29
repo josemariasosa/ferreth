@@ -1,0 +1,13 @@
+    Finished `release` profile [optimized] target(s) in 0.35s
+input: /Users/valkyrie/eth/ferreth/target/audit-v0.2.0/diff-20261129.jsonl
+cases: 6063  admitted: 5891  rejected-by-model: 172 (agree 172)  rv64-model-checked: 5891
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'stop-tail': 341, 'random': 5426, 'inject-unsupported': 233}
+ferreth outcome classes among admitted:
+  ('success', None): 3964
+  ('halt', 'OutOfGas'): 1509
+  ('halt', 'StackUnderflow'): 365
+  ('halt', 'StackOverflow'): 53
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 56
+MISMATCHES: 0

@@ -1,0 +1,15 @@
+[package]
+name = "ferreth-audit-differential"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# Standalone workspace: keeps audit dependencies out of the Ferreth workspace.
+# run.sh copies the repository Cargo.lock beside this manifest so the pinned
+# versions (revm 43.0.3, asm-rs 0.2.0, rvemu 0.0.11, alloy-primitives 1.7.3)
+# are reused unchanged.
+[workspace]
+
+[dependencies]
+ferreth-compiler = { path = "../../../../../crates/ferreth-compiler" }
+revm = { version = "43.0.3", default-features = false, features = ["std"] }
