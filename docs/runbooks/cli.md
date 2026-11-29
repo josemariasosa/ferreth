@@ -13,8 +13,13 @@ The `ferreth-compiler` CLI provides three entry points.
 
 The Rust Compiler (RC) path owns whole-program compilation. Phase 2 retired
 the host-stack `ProgramRunner` and moved its historical arithmetic programs
-to canonical bytecode conformance tests. The supported frame API is
-[`execute_guest_evm_bytecode`](../../crates/ferreth-compiler/src/orchestrator.rs).
+to canonical bytecode conformance tests. Former Rust callers can pass
+bytecode and an explicit frame budget to `execute_guest_evm_bytecode` or
+provide bottom-to-top input words to its seeded variant. The result exposes
+the complete live stack, published status and settled gas through
+`guest_result()`. For assembly and machine bytes, use
+`compiler::compile_evm_bytecode`.
+[Frame APIs](../../crates/ferreth-compiler/src/orchestrator.rs)
 
 ## Prerequisites
 
@@ -47,7 +52,8 @@ command prints usage to stderr and exits 1.
 | `cargo run --locked -p ferreth-compiler -- translate --op SUB` | Generate the arithmetic `SUB` RV64 assembly. | GNU-style `.text` assembly for the routine. |
 
 Phase 4C intentionally removed `translate --op PUSH1 --value 5` and the
-public unlinked RV64 artifact API. That invocation now prints usage to stderr
+public unlinked RV64 artifact API (`generate_guest_*`, `GeneratedRv64`
+and `GeneratedRv64LinkMetadata`). That invocation now prints usage to stderr
 and exits 1. Use `execute --op PUSH1 --value 5` for a metered singleton or
 `execute --bytecode 600500 --gas 3` for a complete frame. The original
 translation is reproducible at the detached historical pin.
@@ -154,7 +160,9 @@ details.
 Invalid flags and numeric values print usage to stderr. Malformed bytecode
 text prints `invalid bytecode hex` with an explanation. `execute` also prints
 usage. Valid hex `02` fails execution decoding with the offending byte and
-offset. Valid hex `610001` decodes as PUSH2 and fails at compilation.
+offset. Valid hex `610001` decodes as PUSH2 and fails at compilation. Likewise,
+`7f01` disassembles as truncated PUSH32 while canonical execution rejects
+opcode `0x7f` at byte offset 0.
 Executor faults and RV64 instruction-limit failures report an error on
 stderr. The RV64 limit is internal to the CLI.
 

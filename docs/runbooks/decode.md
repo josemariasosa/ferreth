@@ -99,6 +99,8 @@ PC      BYTES       OPCODE
   `UNKNOWN (0x0c)`. Neither case prevents static disassembly.
 - The disassembler names opcodes and reports byte spans only. It does not
   analyze control flow, gas, stack effects, or compiler support. The separate
-  EVM-to-RV64 bytecode compiler currently supports only `STOP`, `PUSH1`, `ADD`,
-  `SUB`, `POP`, and `DUP1`; successful disassembly alone does not make other
-  opcodes compilable.
+  EVM-to-RV64 bytecode compiler supports `STOP`, `PUSH1`, `ADD`, `SUB`,
+  `POP`, `DUP1`, and `GAS`. The execution decoder recognizes
+  `PUSH2`–`PUSH32` and zero-pads missing immediate bytes at EOF. Canonical
+  compilation reports those widths as unsupported with the opcode and byte
+  offset.

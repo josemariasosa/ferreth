@@ -9,8 +9,8 @@ measurement.
 | Scope | What it measures | Command |
 | --- | --- | --- |
 | `opcode_core` | The arithmetic RV64 routine operating on 256-bit values through its pointer-based core interface. This is the historical ADD/SUB baseline. | `ferreth-conformance bench --op ALL --cases 1000 --format json` |
-| `opcode_guest` | One isolated guest opcode, including guest stack handling and guest termination. | `ferreth-conformance bench guest --format json` |
-| `program_guest` | One complete supported EVM bytecode program compiled and executed as one guest program. | `ferreth-conformance bench guest --format json` |
+| `opcode_guest` | One metered singleton, including guest charging, stack handling and termination. | `ferreth-conformance bench guest --format json` |
+| `program_guest` | One supported EVM bytecode frame, including guest charging and shared termination. | `ferreth-conformance bench guest --format json` |
 
 These scopes include different amounts of generated code and runtime work.
 Do not compare their totals as if they were the same workload.
@@ -114,26 +114,27 @@ top-level `schema_version`, `experiment`, `executor`, `measurement`,
 `guest_termination`, and `total`.
 
 The current output identifies `rvemu 0.0.11`, and all following statuses are
-`normal`. The table records reference values from the tracked guest baseline.
-[Guest benchmark baseline](../../runs/phase-0/guest-benchmarks.json)
+`normal`. Current measurements include guest charging and gas publication.
+[Frozen metered report](../../research/ghost-of-ro/guest-benchmarks.json) ·
+[Historical unmetered report](../../runs/phase-0/guest-benchmarks.json)
 
 | Scope | Case | Opcode body | Guest termination | Total |
 | --- | --- | ---: | ---: | ---: |
-| `opcode_guest` | `PUSH1 0x05` | 10 | 7 | 17 |
-| `opcode_guest` | `ADD 0x05 0x03` | 42 | 7 | 49 |
-| `opcode_guest` | `SUB 0x05 0x03` | 42 | 7 | 49 |
-| `opcode_guest` | `POP [0x00]` | 3 | 7 | 10 |
-| `opcode_guest` | `DUP1 [0x00]` | 14 | 7 | 21 |
-| `program_guest` | `6005` | 10 | 7 | 17 |
-| `program_guest` | `60056003` | 20 | 7 | 27 |
-| `program_guest` | `6005600301` | 62 | 7 | 69 |
-| `program_guest` | `6005600303` | 62 | 7 | 69 |
-| `program_guest` | `600560030100` | 63 | 7 | 70 |
-| `program_guest` | `600550` | 13 | 7 | 20 |
-| `program_guest` | `600580` | 24 | 7 | 31 |
-| `program_guest` | `60058001` | 66 | 7 | 73 |
-| `program_guest` | `6005600350` | 23 | 7 | 30 |
-| `program_guest` | `60058050` | 27 | 7 | 34 |
+| `opcode_guest` | `PUSH1 0x05` | 17 | 9 | 26 |
+| `opcode_guest` | `ADD 0x05 0x03` | 49 | 9 | 58 |
+| `opcode_guest` | `SUB 0x05 0x03` | 49 | 9 | 58 |
+| `opcode_guest` | `POP [0x00]` | 10 | 9 | 19 |
+| `opcode_guest` | `DUP1 [0x00]` | 21 | 9 | 30 |
+| `program_guest` | `6005` | 17 | 9 | 26 |
+| `program_guest` | `60056003` | 34 | 9 | 43 |
+| `program_guest` | `6005600301` | 83 | 9 | 92 |
+| `program_guest` | `6005600303` | 83 | 9 | 92 |
+| `program_guest` | `600560030100` | 84 | 9 | 93 |
+| `program_guest` | `600550` | 27 | 9 | 36 |
+| `program_guest` | `600580` | 38 | 9 | 47 |
+| `program_guest` | `60058001` | 87 | 9 | 96 |
+| `program_guest` | `6005600350` | 44 | 9 | 53 |
+| `program_guest` | `60058050` | 48 | 9 | 57 |
 
 For `program_guest`, input strings are bytecode hex without a `0x` prefix.
 `600560030100` is the `PUSH1 5; PUSH1 3; ADD; STOP` program; explicit STOP
@@ -186,10 +187,9 @@ cargo run --locked -p ferreth-conformance -- bench guest --format json \
 python3 -m json.tool "$capture/guest.stdout"
 ```
 
-Compare a candidate's configuration, schema, hashes, and measurement fields
-to the documented values above. Dependency metadata differs from the historical
-reference, so matching instruction counts do not prove byte-for-byte
-equivalence.
+Compare both complete parsed payloads against their frozen reports, and
+check byte identity for the guest report.
+[Full comparison recipe](../../research/ghost-of-ro/README.md#benchmark-evidence)
 
 The CLI has no output-file option; shell redirection is the supported way to
 capture reports. Use a new temporary path for each run. Do not treat a
@@ -204,11 +204,11 @@ candidate as an approved baseline without explicit authorization.
       `0xf1fff32ff47962f3` for ADD and `0x9f008f320eeb7a7b` for SUB.
 - [ ] Run `bench guest --format json` repeatedly and confirm the guest metrics
       remain reproducible.
-- [ ] Confirm `6005600301` reports 69 instructions and explicit STOP in
-      `600560030100` reports 70.
-- [ ] Confirm POP/DUP1 guest opcode totals are 10 and 21, and the added
-      program totals are 20, 31, 73, 30, and 34 in listed order.
+- [ ] Confirm `6005600301` reports 92 instructions and explicit STOP in
+      `600560030100` reports 93.
+- [ ] Confirm POP/DUP1 guest opcode totals are 19 and 30, and the last five
+      program totals are 36, 47, 96, 53, and 57 in listed order.
 - [ ] Write reports to a temporary file; do not create or overwrite
       `runs/rv64-arithmetic.json` without approval.
-- [ ] Run compiler tests with `cargo test -p ferreth-compiler` and differential
-      conformance tests with `cargo test -p ferreth-conformance`.
+- [ ] Run the workspace regression selection and controlled PUSH32 RED gate.
+      [Workspace validation](../plans/ghost-of-ro.md#validation-after-the-phase-2-tests-land)

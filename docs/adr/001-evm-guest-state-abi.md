@@ -1,14 +1,14 @@
 # ADR-001: EVM Guest State and RV64 Runtime ABI
 
 - **Status:** Accepted
-- **Implementation:** Implemented for the six-opcode compiler subset
+- **Implementation:** Implemented. ADR-002 extends the guest ABI with frame gas and GAS.
 - **Date:** 2026-11-17
 
 ## Implementation Summary
 
-ADR-001 is implemented for `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, and `SUB`. Ferreth provides a defined RV64 guest memory layout, an ascending U256 stack, a result-publication ABI, PC-sentinel termination, reusable arithmetic cores, and a backend-neutral executor interface.
+ADR-001 introduced the shared ABI for `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, and `SUB`. Ferreth provides a defined RV64 guest memory layout, an ascending U256 stack, a result-publication ABI, PC-sentinel termination, reusable arithmetic cores, and a backend-neutral executor interface. [ADR-002](002-cancun-evm-gas-metering.md) adds GAS, fixed-cost frame metering, and a 48-byte metadata record that retains the original 24-byte prefix.
 
-Both the Rust Orchestrator (RO) and Rust Compiler (RC) execute generated RV64 instructions through the shared guest ABI. Recorded evidence includes unit tests, integration tests, deterministic whole-program RC-to-REVM differential tests, and instruction-count benchmarks. [Guest linking architecture and evidence](../research/ferreth-guest-linking.md)
+The canonical compiler and metered singleton adapters share one guest execution route. Ghost of RO retired the historical host-stack `ProgramRunner`. The pointer-based ADD/SUB leaves also serve the standalone arithmetic runner and benchmarks. Sections 1–14 record the original decision and prototype context. [Ghost of RO retirement evidence](../research/ghost-of-ro.md)
 
 **Remaining work:** Broader EVM opcode coverage, stable exception-code definitions, and optional alternative execution backends. Native-stack execution and full EVM compatibility remain outside the initial ADR scope.
 
@@ -16,15 +16,15 @@ Both the Rust Orchestrator (RO) and Rust Compiler (RC) execute generated RV64 in
 |---|---|---|
 | RV64 guest memory map | Implemented | `rv64/memory.rs` defines and validates the accepted code, metadata, EVM-stack, unassigned, and native-stack regions. |
 | Guest stack layout and U256 representation | Implemented | `rv64/guest.rs` encodes four little-endian `u64` limbs per 32-byte word and validates the 1024-word ascending stack. |
-| Guest state initialization (`s0`, `s1`) | Implemented | `initialize_guest_state` initializes both registers to the EVM stack base and initializes metadata to `RUNNING`. |
-| Guest status and result-publication ABI | Implemented | The 24-byte metadata record is encoded, validated, and published by generated normal and exceptional termination paths. |
-| Normal completion and guest exceptions | Implemented | `STOP` and EOF lead to the normal publisher. Stack overflow and underflow lead to exceptional publishers with provisional codes. |
+| Guest state initialization (`s0`, `s1`) | Implemented | `initialize_guest_state` sets both registers to the stack base and metadata to `RUNNING`. The seeded adapter writes the input words and advances `s1`. |
+| Guest status and result-publication ABI | Implemented | Generated publishers write the ADR-001 prefix and ADR-002 gas fields before setting terminal status. The host validates the result. |
+| Normal completion and guest exceptions | Implemented | `STOP` and EOF lead to the normal publisher. Overflow, underflow and out-of-gas use ADR-002 codes 1, 2 and 3. |
 | Backend-neutral `Rv64Executor` interface | Implemented | `rv64/executor/mod.rs` exposes load, memory/register access, bounded execution, completion, and metrics without rvemu types. |
 | rvemu execution backend | Implemented | `RvemuExecutor` provides the initial rvemu 0.0.11 adapter and pre-fetch exit-sentinel accounting. |
-| Shared RV64 arithmetic cores | Implemented | `rv64/opcodes/add.rs` and `rv64/opcodes/sub.rs` wrappers call the reusable pointer-based cores used by both RO and RC. |
-| Rust Orchestrator (RO) execution path | Implemented | `orchestrator.rs` runs isolated PUSH1, POP, DUP1, ADD, and SUB guest programs through the shared ABI. |
+| Shared RV64 arithmetic cores | Implemented | The metered wrappers embed the pointer-based leaves exposed through `Opcode::assembly`. |
+| Metered singleton adapters | Implemented | `orchestrator.rs` compiles and runs isolated PUSH1, POP, DUP1, ADD, and SUB through the canonical route. |
 | Rust Compiler (RC) whole-program execution path | Implemented | `compiler::compile_evm_bytecode` produces one verified RV64 executable through the symbolic composer. `orchestrator::execute_guest_evm_bytecode` runs it and validates the published guest result. |
-| Supported EVM opcodes | Implemented for the bounded subset | RC supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, and `SUB`. Decoding additionally recognizes `PUSH2`–`PUSH32`, which RC rejects. |
+| Supported EVM opcodes | Implemented for the bounded subset | The compiler supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, `SUB`, and `GAS`. The execution decoder also recognizes `PUSH2`–`PUSH32`, which compilation rejects. |
 | REVM differential validation | Covered for the supported subset | Directed and seeded randomized whole-program RC tests compare generated RV64 execution with REVM 43.0.3 configured for `CANCUN`; broader opcode coverage remains future work. |
 | Benchmark scopes (`opcode_core`, `opcode_guest`, `program_guest`) | Implemented | `benchmark.rs` produces the arithmetic baseline and deterministic guest/program measurements with split body and termination counts. |
 | Native RV64 execution or alternative executor backends | Not in initial scope | The native stack is reserved but unused; rvemu is the only backend. ADR-001 explicitly leaves Unicorn/other backend work optional. |

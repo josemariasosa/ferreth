@@ -1,6 +1,6 @@
 # ADR-002: Cancun EVM Gas Metering
 
-- **Status** — Accepted. Implementation pending.
+- **Status** — Accepted and implemented for the seven-opcode Cancun subset.
 - **Maintainer approval date** — 2026-11-23.
 - **Originally proposed** — 2026-11-17. Reconciled against v0.1.0 and the subsequent reference experiment.
 - **Decision** — Adopt guest-authoritative, fixed-cost Cancun frame metering for the existing six opcodes and GAS.
@@ -52,4 +52,7 @@ Declare a fragment-local conditional transfer and symbolic JAL to a shared OOG p
 
 Inline memory-backed charging avoids a new register reservation, guest helper ABI or per-opcode host callbacks. Basic-block aggregation and persistent register caching are deferred pending evidence. Gross used is derived, with no separate consumed counter. Future reversible state would have its own rollback rules. Transaction intrinsic gas, dynamic pricing, memory expansion, storage, refunds, external calls, other forks and backend integrations are excluded. RV64 instruction counts measure execution work independently of frame gas.
 
-The maintainer approved the incremental TDD plan alongside this decision. Implementation and milestone validation are pending.
+The maintainer approved the incremental TDD plan alongside this decision and
+later accepted the implemented seven-opcode milestone after manual CLI
+review and automated validation.
+[Implementation acceptance](../bitacora/2026-11-26.md#final-maintainer-acceptance--adr-002)

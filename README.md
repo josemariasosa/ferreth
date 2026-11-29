@@ -26,22 +26,26 @@ Our long-term ambition is to investigate a universal EVM-to-RISC-V compilation a
 
 By combining the EVM's execution model with RISC-V's open instruction set architecture, we hope to make Ethereum-oriented execution more accessible to researchers, compiler engineers, and hardware enthusiasts.
 
-Ferreth v0.1.0 is an experimental compiler for bounded, straight-line EVM
-bytecode. It emits an RV64 guest and supports `STOP`, `PUSH1`, `POP`, `DUP1`,
-`ADD`, and `SUB`.
+Ferreth compiles bounded, straight-line Cancun EVM bytecode to RV64. The
+current development tree supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`,
+`SUB`, and `GAS`.
 
 ## How It Works
 
 ```text
 EVM bytecode → decoding and lowering → symbolic RV64 fragments
-→ composition and assembly → final-image verification
-→ rvemu execution → ADR-001 result validation
+→ composition and assembly → declared-transfer verification
+→ independent final-image verification → rvemu execution
+→ guest result validation
 ```
 
-The public whole-program route performs stack operations and arithmetic in
-generated RV64 code. Rust initializes the guest and validates its published
-result. [Guest linking architecture](docs/research/ferreth-guest-linking.md) ·
-[ADR-001 guest ABI](docs/adr/001-evm-guest-state-abi.md)
+Use `compiler::compile_evm_bytecode` to obtain the verified image and
+`orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to run it.
+Generated RV64 code owns stack operations, arithmetic and fixed-cost frame
+gas. Rust supplies the budget, initializes the guest and validates its
+published stack, status and settled gas.
+[ADR-001 guest ABI](docs/adr/001-evm-guest-state-abi.md) ·
+[ADR-002 frame metering](docs/adr/002-cancun-evm-gas-metering.md)
 
 The architecture separates compilation from execution through a backend-neutral interface, allowing future experiments with other emulators or native RISC-V hardware.
 
@@ -53,22 +57,29 @@ Ferreth is in early development.
 |---|---|
 | EVM bytecode decoding | Partial |
 | RV64 code generation | Experimental |
-| STOP, PUSH1, POP, DUP1, ADD, SUB | Implemented |
+| STOP, PUSH1, POP, DUP1, ADD, SUB, GAS | Implemented |
 | Guest stack and runtime ABI | Implemented |
 | Whole-program RV64 execution | Implemented for supported opcodes |
-| Differential validation against REVM Cancun | Directed and seeded tests for termination and successful stacks |
+| Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
 | Additional EVM opcodes | Planned |
 | Alternative RISC-V backends | Future research |
 | RTL and hardware acceleration | Future research |
 
-Execution ends at the first `STOP` or the end of bytecode. Dynamic EVM control
-flow, EVM memory and storage operations, and EVM gas metering are unsupported.
-Ferreth makes no general EVM conformance, formal correctness, or
-production-safety claim.
+Frames complete normally at the first `STOP` or EOF. Positive-cost opcodes
+check and debit guest gas before stack validation. `GAS` pushes the
+post-charge balance. Guest exceptions settle remaining frame gas to zero.
+Transaction intrinsic gas, dynamic gas pricing, EVM control flow, memory and
+storage are outside this experimental subset.
 
 The guest stack holds up to 1,024 words, and the executable image is capped at
 1,048,572 bytes. Assembler resource limits can reject a program even when its
-image would fit. [Capacity evidence](docs/research/ferreth-guest-linking.md#accepted-limits-and-pending-phase-3-work)
+image would fit. [Metered capacity evidence](research/ghost-of-ro/README.md#capacity-evidence)
+
+`execute --op` retains the metered singleton interface. `Opcode::assembly`,
+`execution::Rv64Runner` and `translate --op ADD|SUB` retain standalone
+arithmetic. `ProgramRunner`, the unlinked RV64 generators and carriers,
+and `translate --op PUSH1` have been removed.
+[Compatibility and migration](docs/runbooks/cli.md)
 
 ## Getting Started
 
@@ -79,22 +90,29 @@ The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0, and `rvemu`
 with `revm-interpreter` 43.0.2 resolved in the lockfile.
 [Lockfile](Cargo.lock) · [Cutover evidence](research/guest-linking/phase-2.4-public-cutover.md)
 
-From the repository root, run the test suite:
+From the repository root, run the current workspace regression selection.
 
 ```bash
-cargo test --locked --workspace
+cargo test --locked --workspace --no-fail-fast -- --exact \
+  --skip push32_migrated_full_width \
+  --skip push32_migrated_directed \
+  --skip push32_migrated_random
 ```
 
-The default `cargo test --locked` command runs compiler tests only. Run
-`cargo test --locked -p ferreth-conformance` for the REVM differential suites.
+The default `cargo test --locked` runs compiler tests. The three excluded
+conformance tests run separately as controlled RED. They cover 508 migrated
+programs that pass their direct Cancun REVM checks and receive typed PUSH32
+admission rejections in Ferreth.
+[Controlled RED recipe](docs/plans/ghost-of-ro.md#controlled-red-gate)
 
 Execute a simple EVM program:
 
 ```bash
-cargo run --locked -p ferreth-compiler -- execute --bytecode 600560030100
+cargo run --locked -p ferreth-compiler -- execute --bytecode 600560030100 --gas 9
 ```
 
-This program computes `5 + 3` using EVM `PUSH1`, `ADD`, and `STOP` instructions, producing a final stack containing `8`.
+This program uses two PUSH1s, ADD and STOP to produce stack `[8]` with
+zero gas remaining from a frame budget of 9.
 
 Inspect the standalone RV64 ADD routine:
 
@@ -116,6 +134,12 @@ For more commands and examples:
 - [Benchmark Runbook](docs/runbooks/benchmark.md)
 
 ## Research Directions
+
+The proposed v0.2.0 milestone requires maintainer-approved retirement
+integration, canonical PUSH32 support, an unfiltered workspace gate and
+validation of the exact release candidate.
+[Ghost of RO evidence](docs/research/ghost-of-ro.md) ·
+[PUSH32 and release plan](docs/plans/giant-word.md#v020-release-candidate)
 
 **EVM-to-RISC-V Compilation**
 

@@ -15,8 +15,9 @@ were accepted individually. On November 27 the maintainer accepted
 Phase 3 after the agent's Phase 3C.4 validation handoff. The maintainer
 accepted the Phase 4A audit and Phase 4B preservation and authorized Phase 4C
 artifact retirement. The maintainer completed the Phase 4C review and
-committed it at `e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. Phase 5
-awaits separate authorization.
+committed it at `e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. The maintainer
+authorized Phase 5. Its audit and fresh gate are pending maintainer review.
+[Phase 5 closure evidence](../../research/ghost-of-ro/phase-5.md)
 [Phase 2 acceptance and manual replay](../bitacora/2026-11-27.md#maintainer-acceptance-and-manual-replay)
 · [Phase 3B acceptance](../bitacora/2026-11-27.md#phase-3b-maintainer-acceptance)
 · [Final Phase 3 acceptance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
@@ -172,8 +173,8 @@ starting. The review is limited to retirement closure.
 
 1. Check `git status --short --branch`, `git rev-parse HEAD main origin/main`,
    `git diff --cached --name-status` and `git ls-files -u`. Establish a clean
-   baseline at the committed Phase 4C revision or record and obtain review
-   for a different baseline. Account for the unstaged handoff separately.
+   baseline at the accepted Phase 4C revision or its committed documentation
+   handoff. Record and obtain review for a different baseline.
 2. Audit production sources, tests, workspace research, exports and callers
    for `ProgramRunner`, the whole-program and singleton patch linkers,
    legacy verifier layouts, five raw generators, two carriers and PUSH1

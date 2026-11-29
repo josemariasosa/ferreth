@@ -6,7 +6,7 @@ On November 27 the maintainer accepted the three Phase 1 compiler witnesses and 
 
 ## Responsibilities and inventory
 
-ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and selected isolated RV64 arithmetic leaves. It accepted decoded wide pushes, returned only the top word, and reported host errors. The canonical Rust Compiler (RC) admits STOP, PUSH1, POP, DUP1, ADD, SUB and GAS and emits one verified guest image. ADR-002 makes that guest authoritative for metering, stack changes and terminal publication. The `orchestrator` module exposes the canonical guest execution APIs and metered singleton adapters. ADR-002's body still contains its pre-implementation status wording. The final maintainer acceptance and integrated implementation establish the revision used for this study. [ADR-001](../adr/001-evm-guest-state-abi.md) · [ADR-002](../adr/002-cancun-evm-gas-metering.md) · [Acceptance and public API audit](../bitacora/2026-11-26.md)
+ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and selected isolated RV64 arithmetic leaves. It accepted decoded wide pushes, returned only the top word, and reported host errors. The canonical Rust Compiler (RC) admits STOP, PUSH1, POP, DUP1, ADD, SUB and GAS and emits one verified guest image. ADR-002 makes that guest authoritative for metering, stack changes and terminal publication. The `orchestrator` module exposes the canonical guest execution APIs and metered singleton adapters. The accepted ADR-002 implementation establishes the revision used for this study. [ADR-001](../adr/001-evm-guest-state-abi.md) · [ADR-002](../adr/002-cancun-evm-gas-metering.md) · [Acceptance and public API audit](../bitacora/2026-11-26.md)
 
 | Classification | Source inventory at bdce730 | Disposition |
 | --- | --- | --- |
@@ -36,7 +36,7 @@ flowchart TD
   Generators --> Probe[Historical research replay]
 ```
 
-The seven direct tests were counted from workspace Rust references to `ProgramRunner`, with the helper-mediated callers counted as tests only once. The linker and generator counts are source counts. [Host and leaf runners](../../crates/ferreth-compiler/src/execution.rs) · [Symbolic compiler](../../crates/ferreth-compiler/src/compiler/symbolic.rs) · [Legacy linker audit](../../research/guest-linking/phase-2.5-final-cleanup.md) · [Artifact types](../../crates/ferreth-compiler/src/rv64/codegen.rs)
+The seven direct tests were counted from workspace Rust references to `ProgramRunner`, with the helper-mediated callers counted as tests only once. The linker and generator counts are source counts. Inspect the removed artifact types with `git show bdce730:crates/ferreth-compiler/src/rv64/codegen.rs`. [Retained leaf runner](../../crates/ferreth-compiler/src/execution.rs) · [Symbolic compiler](../../crates/ferreth-compiler/src/compiler/symbolic.rs) · [Legacy linker audit](../../research/guest-linking/phase-2.5-final-cleanup.md)
 
 ## Alternatives and approved scope
 
@@ -155,10 +155,21 @@ DUP1 test keeps both singleton and bytecode stack and gas checks. The
 Phase 4B SUB conformance test keeps its name and all three original seeds.
 The new CLI test exercises usage for the retired invocation and exact
 ADD/SUB assembly output. The Phase 4C gate was agent-executed on the
-unstaged candidate. Independent Phase 5 validation and maintainer
-acceptance of the retirement remain pending.
+unstaged candidate. Phase 5 records independent validation on the committed
+handoff. Maintainer acceptance of the retirement remains pending.
 [Retirement inventory and executed gates](../../research/ghost-of-ro/phase-4c.md)
 · [Closure obligations](../plans/ghost-of-ro.md#phase-5--close-the-tomb)
+
+## Phase 5 closure evidence
+
+On November 29 the audit traced the live callers and reconciled the
+retired assertions against canonical witnesses and both pinned replays.
+Fresh validation on `cacdb54` met the exact GREEN and controlled RED
+contracts, preserved all 63 frozen rows and both deterministic benchmark
+reports, and passed all four capacity probes. The remaining work is the
+maintainer's closure and integration decision followed by The Giant Word.
+[Closure report](../../research/ghost-of-ro/phase-5.md) ·
+[November 29 handoff](../bitacora/2026-11-29.md)
 
 ## Authorized PUSH32 RED inventory
 

@@ -1,5 +1,9 @@
 # Independent EVM Conformance Research for Ferreth
 
+This snapshot records the pre-metering reference investigation. The current
+seven-opcode contract and release handoff are documented in
+[ADR-002](../adr/002-cancun-evm-gas-metering.md) and [RF-032](ghost-of-ro.md).
+
 **Research snapshot:** 17 November 2026
 
 **Fork under test:** Cancun

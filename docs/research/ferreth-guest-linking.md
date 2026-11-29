@@ -1,5 +1,9 @@
 # How Ferreth links an RV64 guest
 
+This report records the pre-metering linking investigation. For the current
+seven-opcode route and the disposition of the legacy test oracles, see
+[ADR-002](../adr/002-cancun-evm-gas-metering.md) and [RF-032](ghost-of-ro.md).
+
 Ferreth compiles a sequence of EVM stack operations into one program for a 64-bit RISC-V processor. That program is the *guest*. Each operation contributes a block of instructions called a *fragment*. Linking gives each fragment an address and connects its jumps to the right instructions. A wrong connection can skip an operation or report success after a stack error, even when every individual instruction is valid.
 
 At the Phase 3.2 documentation baseline, `dcc04cd`, one symbolic composer builds guests for STOP, PUSH1, POP, DUP1, ADD and SUB. The Human-Led Walk is complete. Phase 3.3 release validation remains pending. The execution results below belong to the named experiments and checkpoints. [Public compiler entry](../../crates/ferreth-compiler/src/compiler.rs) · [Human-Led Walk and evidence ledger](../../research/guest-linking/ferreth-human-led-walk.md)

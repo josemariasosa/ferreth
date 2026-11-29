@@ -1,20 +1,24 @@
 # Ferreth compiler
 
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
-The compiler supports `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, and `SUB`.
+The compiler supports Cancun `STOP`, `PUSH1`, `POP`, `DUP1`, `ADD`, `SUB`,
+and `GAS`.
 The decoder reads through the first `STOP` or EOF and zero-pads a missing
 `PUSH1` immediate. It also recognizes `PUSH2`–`PUSH32`, which the compiler
 rejects. The guest has finite stack and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
-Dynamic EVM control flow and positive-cost opcode charging are outside this increment.
+Dynamic EVM control flow and dynamic gas pricing are outside this subset.
 
 Use `compiler::compile_evm_bytecode` to obtain assembly and machine code, or
 `orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to compile and
 run from an empty stack. The `execute_guest_evm_bytecode_with_initial_stack`
-variant also accepts caller-provided stack words. Generated RV64 code performs
-stack operations and arithmetic. The host initializes the guest, runs it in
-`rvemu`, and validates its published result under ADR-001 and the ADR-002 frame metadata extension.
-[Guest linking architecture](../../docs/research/ferreth-guest-linking.md)
+variant also accepts caller-provided stack words in bottom-to-top order.
+Declaration checks and independent fixed-layout verification are both required
+before compilation returns an executable image. Generated RV64 code owns the
+stack, arithmetic, metering and terminal publication. The host initializes the
+guest, runs it in `rvemu`, and validates its published result.
+[Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
+[Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
 Run from the repository root using the [recorded toolchain and lockfile versions](../../README.md#getting-started).
 
@@ -25,12 +29,18 @@ cargo test --locked -p ferreth-compiler
 
 Append `--gas U64` to `execute --bytecode HEX` to pass an explicit budget in
 decimal or `0x`-prefixed hexadecimal. Omission passes `u64::MAX`, and an
-explicit zero passes zero. STOP and empty EOF preserve the full budget. Existing guest exceptions settle remaining gas to zero. Gas results for positive-cost instructions are provisional until opcode charging is implemented.
+explicit zero passes zero. STOP and EOF complete without an extra charge.
+The guest debits 3 for PUSH1, ADD, SUB and DUP1, and 2 for POP and GAS.
+`GAS` pushes the post-charge balance. Insufficient gas takes precedence
+over a stack fault, and guest exceptions settle remaining gas to zero.
+The metered singleton adapters use the same compiler and runtime with
+`u64::MAX`. [CLI and compatibility](../../docs/runbooks/cli.md)
 
 ## Isolated ADD and SUB routines
 
 The original arithmetic experiment emits GNU-style assembly for ADD and SUB
-modulo 2^256. Use `translate` to inspect the standalone pointer-based routines.
+modulo 2^256. Use `translate` or `Opcode::assembly` to inspect the standalone
+pointer-based routines and `execution::Rv64Runner` to execute them.
 
 ```sh
 cargo run --locked -p ferreth-compiler -- translate --op ADD
