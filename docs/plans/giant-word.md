@@ -65,8 +65,9 @@ Its exceptional-halt handler settles gas to zero. These are source
 observations. RF-005 experimentally confirms padding for PUSH1 and
 records the Ferreth decoder witness for a truncated PUSH32. The
 existing Phase 4 REVM evidence covers funded PUSH32 arithmetic specimens
-with complete immediates. Directed PUSH32 execution evidence for
-truncation, explicit STOP and simultaneous faults remains pending.
+with complete immediates. The Giant Word probes now cover truncation,
+explicit STOP and simultaneous faults with raw REVM and EELS diagnostics.
+[RF-034](../research/giant-word.md#rf-034--cancun-push32-frame-behavior-observed)
 [Pinned reference recipe](../../research/eels-cancun/README.md) ·
 [RF-005](../research/ferreth-evm-conformance.md#rf-005--truncated-push-immediates-are-zero-padded) ·
 [Cancun PUSH source](https://ethereum.github.io/execution-specs/src/ethereum/forks/cancun/vm/instructions/stack.py.html#push-n) ·
@@ -87,8 +88,17 @@ especially when a truncated PUSH advances beyond the input length.
 
 ## Research before implementation
 
-Constant materialization and independent final-image verifier design are
-deferred to this milestone. Review both before implementing the lowering.
+The research checkpoint reproduced the baseline, ran the reference and
+materialization probes, and measured adjacent repeated and mixed fixture
+bounds. It proposes the fixed 11-word per limb sequence, a 62-word
+fragment and independent reconstruction from final words against the
+right-padded bytecode. These choices await maintainer review. Canonical
+PUSH32 capacity, verifier controls and conformance remain implementation
+gates.
+[Research checkpoint](../research/giant-word.md) ·
+[Reproduction and captures](../../research/giant-word/README.md)
+
+The following research requirements govern the checkpoint and its replay.
 
 - Confirm the exact Cancun PUSH32 behavior using the locked direct REVM
   frame helper (`revm` 43.0.3, `revm-interpreter` 43.0.2) and targeted checks
@@ -135,7 +145,8 @@ production composer, metering, publisher and executor entry points.
 
 ### RF-033 — Pinned RV64 li sign-extension edge
 
-Source-derived, pending executable reproduction. In the local Cargo
+Reproduced in rvemu and by independent evaluation of the emitted words.
+The original source derivation follows. In the local Cargo
 registry for `asm-rs 0.2.0`, `src/riscv.rs` handles signed 32-bit
 `li` with rounded `LUI` plus `ADDI`. The recursive `emit_li_rv64`
 helper repeats the same signed-32-bit base case. For the positive limb
@@ -155,8 +166,9 @@ REVM parity. Capture the source, words and register value and check
 recursive expansion boundaries too. If the candidate fails, compare a
 reviewed explicit sequence that avoids the 32-bit rounding issue.
 Assembler changes, dependence on a new version, and changes to the
-guest image or verifier layout require maintainer review. No lowering
-has been selected.
+guest image or verifier layout require maintainer review. The proposed
+fixed-width candidate avoids the pseudo-op and awaits that review.
+[RF-033 reproduction and recursive witness](../research/giant-word.md#rf-033--pinned-rv64-li-sign-extension-edge-reproduced)
 [Pinned compiler dependency](../../crates/ferreth-compiler/Cargo.toml) ·
 [RV64I behavior](https://docs.riscv.org/reference/isa/v20260120/unpriv/rv64.html)
 
@@ -177,7 +189,11 @@ At maximum fitting sizes, exercise early OOG, funded 1,024 pushes
 followed by overflow, and successful bounded execution using POP
 or arithmetic to maintain depth. Any need to change reservation,
 step limit, labels/relocation policy or code/data layout goes back
-to the maintainer.
+to the maintainer. The isolated fixed-width fixture fit 4,227 repeated
+pushes or 1,048 balanced mixed cycles, both at EOF and STOP. Each adjacent
+fixture failed its first OOG relocation. The canonical compiler must
+reproduce the expectations after approval.
+[RF-035 candidate evidence and estimates](../research/giant-word.md#measured-candidate-capacity-and-canonical-estimates) ·
 [Existing accepted bounds](../../research/ghost-of-ro/README.md#capacity-evidence) ·
 [Memory layout](../../crates/ferreth-compiler/src/rv64/memory.rs) ·
 [Execution bound](../../crates/ferreth-compiler/src/orchestrator.rs)

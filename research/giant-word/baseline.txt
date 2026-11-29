@@ -1,0 +1,13 @@
+RED exit 101; 508 unique specimens, three intentional failures.
+batch=directed executed=7 revm_successes=7 canonical_successes=0 push32_rejections=7 unexpected_failures=0
+batch=full_width executed=1 revm_successes=1 canonical_successes=0 push32_rejections=1 unexpected_failures=0
+batch=random executed=500 revm_successes=500 canonical_successes=0 push32_rejections=500 unexpected_failures=0
+random composition: ADD=2698 SUB=2812
+GREEN exact Phase 5 inventory SHA-256 a641d2cb325e94382756b3029cbe2a2747499ba1fbd7b49ded9c13712062439d.
+35 targets; 291 discovered, 288 selected, 283 passed, 5 ignored, 3 excluded, 0 failed.
+capture_canonical_observations
+compiler::symbolic::tests::gas::gas_capacity_boundary
+compiler::symbolic::tests::pop_dup1::pop_dup1_capacity_probe
+compiler::symbolic::tests::push1_capacity_boundary
+measure_symbolic_guest_capacity
+63 expected, 63 actual, 0 differences

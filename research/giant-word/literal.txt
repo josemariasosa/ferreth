@@ -1,0 +1,22 @@
+source:
+auipc t1, 0
+ld t0, 24(t1)
+ld t0, 32(t1)
+ld t0, 40(t1)
+ld t0, 48(t1)
+jal zero, done
+pool:
+.quad 0x7ffff800, 0xaaaaaaaaaaaaaaaa, 0x8000000000000000, 0xffffffffffffffff
+done:
+first six instruction words followed by eight data words:
+00000317 01833283 02033283 02833283 03033283 0240006f 7ffff800 00000000 aaaaaaaa aaaaaaaa 00000000 80000000 ffffffff ffffffff
+LD x5, 24(x6): intended=000000007ffff800 decoded_LE=000000007ffff800 rvemu=000000007ffff800
+LD x5, 32(x6): intended=aaaaaaaaaaaaaaaa decoded_LE=aaaaaaaaaaaaaaaa rvemu=aaaaaaaaaaaaaaaa
+LD x5, 40(x6): intended=8000000000000000 decoded_LE=8000000000000000 rvemu=8000000000000000
+LD x5, 48(x6): intended=ffffffffffffffff decoded_LE=ffffffffffffffff rvemu=ffffffffffffffff
+six executed words, 24 executable bytes, 32 pool bytes; jump skipped the pool
+symbolic relocation syntax probe:
+base: auipc t1, %pcrel_hi(pool)
+ld t0, %pcrel_lo(base)(t1)
+pool: .quad 1
+Syntax { msg: "expected operand, found '%'", span: Span { line: 1, col: 17, offset: 16, len: 1 } }

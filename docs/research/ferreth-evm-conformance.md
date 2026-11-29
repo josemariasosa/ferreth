@@ -283,6 +283,16 @@ The following ordered plan establishes a practical path to Ferreth's incremental
 
 ### Priority 5: Incremental opcode expansion
 
+**Giant Word checkpoint (2026-11-29).** RF-033 reproduces the pinned RV64
+`li` edge. RF-034 establishes directed Cancun PUSH32 reference observations,
+and RF-035 records the proposed fixed-width layout and measured research
+fixture capacity. The design, independent verifier and RED matrix await
+maintainer review. The original 508 specimens remain the historical
+canonical conformance gate, with their three expected failures.
+[Giant Word findings](giant-word.md) ·
+[Reproduction and artifacts](../../research/giant-word/README.md) ·
+[Maintainer plan](../plans/giant-word.md)
+
 **Objective:** Extend Ferreth's supported opcode subset incrementally alongside compiler improvements.
 
 **Goals:**
