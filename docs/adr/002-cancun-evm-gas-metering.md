@@ -1,9 +1,9 @@
 # ADR-002: Cancun EVM Gas Metering
 
-- **Status** — Accepted and implemented for the original seven-opcode Cancun subset. The v0.2.0 candidate applies the same contract to PUSH32. [Giant Word implementation](../plans/giant-word.md#implementation-checkpoint)
+- **Status** — Accepted and implemented. Ferreth v0.2.0 extends the original seven-opcode Cancun subset to include PUSH32. [Giant Word implementation](../plans/giant-word.md#implementation-checkpoint)
 - **Maintainer approval date** — 2026-11-23.
 - **Originally proposed** — 2026-11-17. Reconciled against v0.1.0 and the subsequent reference experiment.
-- **Decision** — Adopt guest-authoritative, fixed-cost Cancun frame metering for the existing six opcodes and GAS.
+- **Decision** — Apply guest-authoritative, fixed-cost Cancun frame metering to the supported opcodes listed below.
 
 ## Context and evidence
 
@@ -17,6 +17,7 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 |---|---:|---|
 | STOP | 0 | Complete normally, including with zero remaining. Ignore trailing bytecode. Empty and implicit EOF also complete without charge. |
 | PUSH1 | 3 | Check capacity and push the immediate, zero-padding missing data. |
+| PUSH32 | 3 | Check stack capacity after debiting gas, then push the big-endian 32-byte immediate. Append zero bytes on the right if EOF truncates the immediate. |
 | POP | 2 | Require one word and retire it. |
 | DUP1 | 3 | Require one word and space, then copy the top word. |
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |
@@ -42,9 +43,9 @@ Publish final s1, code and gas before terminal status, then jump to the existing
 
 ## Execution and compiler interfaces
 
-The canonical public bytecode entry point is `execute_guest_evm_bytecode(bytecode: &[u8], gas_limit: u64)`, returning `Result<OrchestratorResult, OrchestratorError>`. It replaces the historical one-argument signature. The CLI resolves an omitted budget to `u64::MAX` before calling it and passes explicit budgets through, including zero. Isolated guest APIs delegate to the same internal stack-and-budget execution implementation. All callers share opcode admission, compilation, generated bodies, execution and publication. Positive-cost instructions debit it normally. The caller and the budget cannot select a metering switch or an alternate route. compile_evm_bytecode takes bytecode alone. On the experimental implementation branch, each increment updates this single implementation in place. Only the completed, validated seven-opcode milestone carries the public Cancun gas accounting contract. Exact guest instruction counts, image bytes and maximum source lengths can change with instrumentation. Standalone arithmetic-core measurement keeps its current scope.
+The canonical public bytecode entry point is `execute_guest_evm_bytecode(bytecode: &[u8], gas_limit: u64)`, returning `Result<OrchestratorResult, OrchestratorError>`. It replaces the historical one-argument signature. The CLI resolves an omitted budget to `u64::MAX` before calling it and passes explicit budgets through, including zero. Isolated guest APIs delegate to the same internal stack-and-budget execution implementation. All callers share opcode admission, compilation, generated bodies, execution and publication. The gas accounting contract in the table above is mandatory for all callers and budgets. `compile_evm_bytecode` takes bytecode alone. Exact guest instruction counts, image bytes and maximum source lengths can change with instrumentation. Standalone arithmetic-core measurement keeps its current scope.
 
-Use a shared Rust emission routine to insert inline RV64 checks at each positive-cost symbolic fragment entry. Load, compare unsigned, and subtract only on sufficiency. Derive metadata addresses from s0 as publishers already do. Scratch t0–t2 may be clobbered before operand setup. Preserve s0, native sp and ra, and change s1 only for a successful stack operation. Keep no live gas in a caller-saved register across a leaf call. Share the ADD/SUB wrapper and preserve the arithmetic leaf bytes. Zero-cost STOP needs only its existing normal transfer.
+Use a shared Rust emission routine to insert inline RV64 checks at each positive-cost symbolic fragment entry. Load, compare unsigned, and subtract only on sufficiency. Derive metadata addresses from s0 as publishers already do. Scratch t0–t2 may be clobbered before operand setup. Preserve `s0` and native `sp`, and change `s1` only for a successful stack operation. Keep no live gas in a caller-saved register across a leaf call. Share the ADD/SUB wrapper and preserve the arithmetic leaf bytes. The wrapper writes `ra` as the leaf link register with `jal ra, leaf`. The leaf returns through `ra` to the wrapper's stack-pointer update. The selected publisher terminates the frame by jumping to the pre-fetch `EXIT_PC` sentinel after publishing the terminal record, as defined by ADR-001. Zero-cost STOP needs only its existing normal transfer.
 
 Declare a fragment-local conditional transfer and symbolic JAL to a shared OOG publisher, with occurrence-specific local labels. Register OOG in publisher inventory, boundaries and instruction accounting. Update word indices for existing transfers including arithmetic call/return. Extend independent fixed-layout verification for metered guards, expected successors, leaves, exact publisher stores, status-last and sentinel JALR. Include all reachable role combinations. Retain declaration verification and reject undeclared or misdirected transfers. Test long layouts with OOG beyond conditional-branch reach. The code reservation, assembler limits and host step bound still apply.
 

@@ -27,7 +27,7 @@ Our long-term ambition is to investigate a universal EVM-to-RISC-V compilation a
 By combining the EVM's execution model with RISC-V's open instruction set architecture, we hope to make Ethereum-oriented execution more accessible to researchers, compiler engineers, and hardware enthusiasts.
 
 Ferreth compiles bounded, straight-line Cancun EVM bytecode to RV64. The
-v0.2.0 release candidate, **The Metered Machine**, supports `STOP`, `PUSH1`, `PUSH32`, `POP`,
+v0.2.0 release, **The Metered Machine**, supports `STOP`, `PUSH1`, `PUSH32`, `POP`,
 `DUP1`, `ADD`, `SUB`, and `GAS`.
 
 ## How It Works
@@ -172,9 +172,9 @@ For more commands and examples:
 
 ## Research Directions
 
-The Metered Machine release candidate awaits maintainer acceptance. ADR-003
-(The Dragon) follows v0.2.0. Broader opcode support, dynamic execution, zkVM
-integration and formal verification remain research directions.
+ADR-003 (The Dragon) follows The Metered Machine (v0.2.0). Broader opcode
+support, dynamic execution, zkVM integration and formal verification remain
+research directions.
 [Release notes](docs/releases/v0.2.0.md) ·
 [Release checklist](docs/plans/giant-word.md#v020-release-candidate)
 

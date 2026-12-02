@@ -1,9 +1,12 @@
 # The Giant Word — PUSH32 research and design checkpoint
 
-Status **proposed for maintainer review**. The governing scope is the
-[Giant Word plan](../plans/giant-word.md). The existing pipeline remains at
-seven admitted opcodes. The research establishes the reference behavior and
-a candidate layout. Maintainer approval is required before implementation.
+Ferreth v0.2.0 shipped canonical PUSH32 after maintainer acceptance.
+[Implementation checkpoint](../plans/giant-word.md#implementation-checkpoint)
+
+This checkpoint records the research and design proposed before implementation,
+when the pipeline admitted seven opcodes. The research establishes the reference
+behavior and a candidate layout. The [Giant Word plan](../plans/giant-word.md)
+sets the scope for implementation.
 
 ## RF-033 — Pinned RV64 li sign-extension edge reproduced
 
