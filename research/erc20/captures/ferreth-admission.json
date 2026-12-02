@@ -1,0 +1,495 @@
+{
+  "controls": {
+    "0x00 STOP": {
+      "exit_code": 0,
+      "input": "00",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Stop]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 1000000\nGross gas used: 0\nFinal stack: []\nDynamic RV64 instruction count: 10\n"
+    },
+    "0x01 ADD": {
+      "exit_code": 0,
+      "input": "6001600101",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(1), Push(1), Add]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999991\nGross gas used: 9\nFinal stack: [2]\nDynamic RV64 instruction count: 92\n"
+    },
+    "0x02 MUL": {
+      "exit_code": 1,
+      "input": "02",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x02 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x03 SUB": {
+      "exit_code": 0,
+      "input": "6001600103",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(1), Push(1), Sub]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999991\nGross gas used: 9\nFinal stack: [0]\nDynamic RV64 instruction count: 92\n"
+    },
+    "0x04 DIV": {
+      "exit_code": 1,
+      "input": "04",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x04 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x0a EXP": {
+      "exit_code": 1,
+      "input": "0a",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x0a at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x10 LT": {
+      "exit_code": 1,
+      "input": "10",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x10 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x11 GT": {
+      "exit_code": 1,
+      "input": "11",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x11 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x12 SLT": {
+      "exit_code": 1,
+      "input": "12",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x12 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x14 EQ": {
+      "exit_code": 1,
+      "input": "14",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x14 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x15 ISZERO": {
+      "exit_code": 1,
+      "input": "15",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x15 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x16 AND": {
+      "exit_code": 1,
+      "input": "16",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x16 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x17 OR": {
+      "exit_code": 1,
+      "input": "17",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x17 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x19 NOT": {
+      "exit_code": 1,
+      "input": "19",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x19 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x1b SHL": {
+      "exit_code": 1,
+      "input": "1b",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x1b at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x1c SHR": {
+      "exit_code": 1,
+      "input": "1c",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x1c at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x20 KECCAK256": {
+      "exit_code": 1,
+      "input": "20",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x20 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x33 CALLER": {
+      "exit_code": 1,
+      "input": "33",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x33 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x34 CALLVALUE": {
+      "exit_code": 1,
+      "input": "34",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x34 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x35 CALLDATALOAD": {
+      "exit_code": 1,
+      "input": "35",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x35 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x36 CALLDATASIZE": {
+      "exit_code": 1,
+      "input": "36",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x36 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x39 CODECOPY": {
+      "exit_code": 1,
+      "input": "39",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x39 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x50 POP": {
+      "exit_code": 0,
+      "input": "600150",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(1), Pop]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999995\nGross gas used: 5\nFinal stack: []\nDynamic RV64 instruction count: 36\n"
+    },
+    "0x51 MLOAD": {
+      "exit_code": 1,
+      "input": "51",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x51 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x52 MSTORE": {
+      "exit_code": 1,
+      "input": "52",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x54 SLOAD": {
+      "exit_code": 1,
+      "input": "54",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x54 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x55 SSTORE": {
+      "exit_code": 1,
+      "input": "55",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x55 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x56 JUMP": {
+      "exit_code": 1,
+      "input": "56",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x56 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x57 JUMPI": {
+      "exit_code": 1,
+      "input": "57",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x57 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x5a GAS": {
+      "exit_code": 0,
+      "input": "5a",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Gas]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999998\nGross gas used: 2\nFinal stack: [999998]\nDynamic RV64 instruction count: 26\n"
+    },
+    "0x5b JUMPDEST": {
+      "exit_code": 1,
+      "input": "5b",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x5b at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x5e MCOPY": {
+      "exit_code": 1,
+      "input": "5e",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x5e at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x5f PUSH0": {
+      "exit_code": 1,
+      "input": "5f",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x5f at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x60 PUSH1": {
+      "exit_code": 0,
+      "input": "6000",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(0)]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999997\nGross gas used: 3\nFinal stack: [0]\nDynamic RV64 instruction count: 26\n"
+    },
+    "0x61 PUSH2": {
+      "exit_code": 1,
+      "input": "610000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x61 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x62 PUSH3": {
+      "exit_code": 1,
+      "input": "62000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x62 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x63 PUSH4": {
+      "exit_code": 1,
+      "input": "6300000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x63 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x65 PUSH6": {
+      "exit_code": 1,
+      "input": "65000000000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x65 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x67 PUSH8": {
+      "exit_code": 1,
+      "input": "670000000000000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x67 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x69 PUSH10": {
+      "exit_code": 1,
+      "input": "6900000000000000000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x69 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x73 PUSH20": {
+      "exit_code": 1,
+      "input": "730000000000000000000000000000000000000000",
+      "matches_source_classification": true,
+      "stderr": "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x73 at byte offset 0 is decoded but not supported by the RV64 compiler\n",
+      "stdout": ""
+    },
+    "0x7f PUSH32": {
+      "exit_code": 0,
+      "input": "7f0000000000000000000000000000000000000000000000000000000000000000",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(0)]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999997\nGross gas used: 3\nFinal stack: [0]\nDynamic RV64 instruction count: 69\n"
+    },
+    "0x80 DUP1": {
+      "exit_code": 0,
+      "input": "600180",
+      "matches_source_classification": true,
+      "stderr": "",
+      "stdout": "Decoded instructions: [Push(1), Dup1]\nFinal status: Normal\nInitial frame gas: 1000000\nRemaining frame gas: 999994\nGross gas used: 6\nFinal stack: [1, 1]\nDynamic RV64 instruction count: 47\n"
+    },
+    "0x81 DUP2": {
+      "exit_code": 1,
+      "input": "81",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x81 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x82 DUP3": {
+      "exit_code": 1,
+      "input": "82",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x82 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x83 DUP4": {
+      "exit_code": 1,
+      "input": "83",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x83 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x84 DUP5": {
+      "exit_code": 1,
+      "input": "84",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x84 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x85 DUP6": {
+      "exit_code": 1,
+      "input": "85",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x85 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x86 DUP7": {
+      "exit_code": 1,
+      "input": "86",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x86 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x87 DUP8": {
+      "exit_code": 1,
+      "input": "87",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x87 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x88 DUP9": {
+      "exit_code": 1,
+      "input": "88",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x88 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x89 DUP10": {
+      "exit_code": 1,
+      "input": "89",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x89 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x90 SWAP1": {
+      "exit_code": 1,
+      "input": "90",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x90 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x91 SWAP2": {
+      "exit_code": 1,
+      "input": "91",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x91 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x92 SWAP3": {
+      "exit_code": 1,
+      "input": "92",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x92 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x93 SWAP4": {
+      "exit_code": 1,
+      "input": "93",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x93 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x94 SWAP5": {
+      "exit_code": 1,
+      "input": "94",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x94 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x95 SWAP6": {
+      "exit_code": 1,
+      "input": "95",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x95 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x96 SWAP7": {
+      "exit_code": 1,
+      "input": "96",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x96 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0x98 SWAP9": {
+      "exit_code": 1,
+      "input": "98",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x98 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0xa3 LOG3": {
+      "exit_code": 1,
+      "input": "a3",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0xa3 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0xf3 RETURN": {
+      "exit_code": 1,
+      "input": "f3",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0xf3 at byte offset 0\n",
+      "stdout": ""
+    },
+    "0xfd REVERT": {
+      "exit_code": 1,
+      "input": "fd",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0xfd at byte offset 0\n",
+      "stdout": ""
+    },
+    "0xfe INVALID": {
+      "exit_code": 1,
+      "input": "fe",
+      "matches_source_classification": true,
+      "stderr": "bytecode decoding failed: unsupported opcode 0xfe at byte offset 0\n",
+      "stdout": ""
+    }
+  },
+  "frame_gas_limit": 1000000,
+  "specimens": {
+    "A_creation": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "A_runtime": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "B_creation": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "B_runtime": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "C_creation": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "C_runtime": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "D_creation": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 4\n",
+      "stdout": ""
+    },
+    "D_runtime": {
+      "exit_code": 1,
+      "stderr": "bytecode decoding failed: unsupported opcode 0x52 at byte offset 5\n",
+      "stdout": ""
+    }
+  }
+}

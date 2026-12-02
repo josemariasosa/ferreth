@@ -1,0 +1,63 @@
+opcode	mnemonic	presence	A_creation	A_constructor	A_runtime	B_creation	B_constructor	B_runtime	C_creation	C_constructor	C_runtime	D_creation	D_constructor	D_runtime	ferreth_support	architectural_capability	observations
+0x01	ADD	creation, constructor, runtime	107	33	74	69	25	44	72	30	42	67	30	37	Implemented	U256 arithmetic	Production decode, verified lower and guest path. Metered shared arithmetic leaf.
+0x02	MUL	creation, constructor, runtime	12	8	4	6	4	2	6	5	1	0	0	0	Not implemented	U256 arithmetic	Production decoder rejects. Top-first operands, full-width result and stack/gas checks.
+0x03	SUB	creation, constructor, runtime	49	10	39	49	16	33	38	9	29	22	6	16	Implemented	U256 arithmetic	Production decode, verified lower and guest path. Metered shared arithmetic leaf.
+0x04	DIV	creation, constructor, runtime	10	5	5	5	3	2	4	3	1	0	0	0	Not implemented	U256 arithmetic	Production decoder rejects. Top-first operands, full-width result and stack/gas checks.
+0x0a	EXP	creation, constructor	2	2	0	1	1	0	1	1	0	0	0	0	Not implemented	U256 arithmetic and dynamic gas	Production decoder rejects. Exponent byte length affects Cancun cost.
+0x10	LT	creation, constructor, runtime	17	10	7	16	10	6	13	7	6	21	12	9	Not implemented	U256 comparisons	Production decoder rejects. Signed semantics for SLT, unsigned for LT and GT.
+0x11	GT	creation, constructor, runtime	15	11	4	12	9	3	11	8	3	14	11	3	Not implemented	U256 comparisons	Production decoder rejects. Signed semantics for SLT, unsigned for LT and GT.
+0x12	SLT	creation, runtime	4	0	4	4	0	4	5	0	5	9	0	9	Not implemented	U256 comparisons	Production decoder rejects. Signed semantics for SLT, unsigned for LT and GT.
+0x14	EQ	creation, constructor, runtime	15	4	11	14	4	10	27	8	19	17	4	13	Not implemented	U256 comparisons	Production decoder rejects. Signed semantics for SLT, unsigned for LT and GT.
+0x15	ISZERO	creation, constructor, runtime	34	20	14	31	18	13	8	3	5	17	5	12	Not implemented	U256 comparisons	Production decoder rejects. Signed semantics for SLT, unsigned for LT and GT.
+0x16	AND	creation, constructor, runtime	65	26	39	46	19	27	21	12	9	30	12	18	Not implemented	U256 bitwise logic and shifts	Production decoder rejects. Full-width bit operations and shifts at or above 256.
+0x17	OR	creation, constructor, runtime	4	4	0	3	3	0	7	5	2	6	4	2	Not implemented	U256 bitwise logic and shifts	Production decoder rejects. Full-width bit operations and shifts at or above 256.
+0x19	NOT	creation, constructor, runtime	5	4	1	9	7	2	13	8	5	24	10	14	Not implemented	U256 bitwise logic and shifts	Production decoder rejects. Full-width bit operations and shifts at or above 256.
+0x1b	SHL	creation, constructor, runtime	4	4	0	51	23	28	22	11	11	36	18	18	Not implemented	U256 bitwise logic and shifts	Production decoder rejects. Full-width bit operations and shifts at or above 256.
+0x1c	SHR	creation, constructor, runtime	6	5	1	9	7	2	4	2	2	13	10	3	Not implemented	U256 bitwise logic and shifts	Production decoder rejects. Full-width bit operations and shifts at or above 256.
+0x20	KECCAK256	creation, constructor, runtime	14	4	10	16	5	11	5	2	3	15	3	12	Not implemented	EVM byte memory and Keccak	Production decoder rejects. Hash a memory slice with expansion and per-word cost.
+0x33	CALLER	creation, constructor, runtime	2	1	1	4	1	3	2	1	1	11	3	8	Not implemented	Frame context	Production decoder rejects. Expose caller address or supplied value.
+0x34	CALLVALUE	creation, constructor, runtime	2	1	1	2	1	1	10	1	9	10	1	9	Not implemented	Frame context	Production decoder rejects. Expose caller address or supplied value.
+0x35	CALLDATALOAD	creation, runtime	3	0	3	4	0	4	3	0	3	6	0	6	Not implemented	Frame calldata	Production decoder rejects. Expose input length or load a zero-padded big-endian word.
+0x36	CALLDATASIZE	creation, runtime	6	0	6	6	0	6	10	0	10	10	0	10	Not implemented	Frame calldata	Production decoder rejects. Expose input length or load a zero-padded big-endian word.
+0x39	CODECOPY	creation, constructor	1	1	0	1	1	0	1	1	0	1	1	0	Not implemented	EVM byte memory and code image	Production decoder rejects. Copy code bytes with zero padding and dynamic gas.
+0x50	POP	creation, constructor, runtime	327	164	163	104	50	54	45	15	30	37	22	15	Implemented	Guest stack	Production decode, verified lower and guest path. Metered stack pop, duplication or immediate push.
+0x51	MLOAD	creation, constructor, runtime	49	12	37	29	11	18	7	5	2	22	12	10	Not implemented	EVM byte memory	Production decoder rejects. Word access, zero initialization and memory-expansion gas.
+0x52	MSTORE	creation, constructor, runtime	68	24	44	82	28	54	47	18	29	87	22	65	Not implemented	EVM byte memory	Production decoder rejects. Word access, zero initialization and memory-expansion gas.
+0x54	SLOAD	creation, constructor, runtime	21	6	15	18	5	13	8	4	4	14	4	10	Not implemented	Persistent storage and Cancun gas	Production decoder rejects. Track access warmth and read the addressed slot.
+0x55	SSTORE	creation, constructor, runtime	14	9	5	14	9	5	7	6	1	16	12	4	Not implemented	Journaled persistent storage and Cancun gas	Production decoder rejects. Track original/current/new values, warmth, refund, write restrictions and rollback.
+0x56	JUMP	creation, constructor, runtime	244	110	134	99	42	57	523	212	311	39	16	23	Not implemented	EVM control flow and execution bound	Production decoder rejects. Resolve and validate EVM jump targets, including across PUSH data.
+0x57	JUMPI	creation, constructor, runtime	67	30	37	61	28	33	64	21	43	78	27	51	Not implemented	EVM control flow and execution bound	Production decoder rejects. Resolve and validate EVM jump targets, including across PUSH data.
+0x5b	JUMPDEST	creation, constructor, runtime	310	139	171	138	61	77	570	229	341	83	37	46	Not implemented	EVM control flow and execution bound	Production decoder rejects. Recognize valid destination boundaries.
+0x5e	MCOPY	creation, runtime	1	0	1	1	0	1	1	0	1	1	0	1	Not implemented	EVM byte memory	Production decoder rejects. Overlap-safe copying with expansion and per-word gas.
+0x5f	PUSH0	creation, constructor, runtime	174	70	104	80	30	50	111	43	68	96	38	58	Not implemented	Guest stack	Production decoder rejects. Zero push, cost 2, no immediate.
+0x60	PUSH1	creation, constructor, runtime	223	89	134	301	122	179	165	73	92	250	97	153	Implemented	Guest stack	Production decode, verified lower and guest path. Metered stack pop, duplication or immediate push.
+0x61	PUSH2	creation, constructor, runtime	380	168	212	187	82	105	757	291	466	127	45	82	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x62	PUSH3	creation, constructor	1	1	0	2	2	0	1	1	0	1	1	0	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x63	PUSH4	creation, constructor, runtime	10	0	10	23	5	18	23	5	18	21	4	17	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x65	PUSH6	creation, constructor	0	0	0	1	1	0	0	0	0	1	1	0	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x67	PUSH8	creation, constructor, runtime	1	1	0	0	0	0	1	0	1	2	0	2	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x69	PUSH10	creation, constructor	0	0	0	0	0	0	0	0	0	3	3	0	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x73	PUSH20	creation, constructor, runtime	48	15	33	0	0	0	0	0	0	0	0	0	Partially supported	Guest stack	Decode only. Width-specific decoding exists, lowering rejects the instruction.
+0x7f	PUSH32	creation, constructor, runtime	21	10	11	3	1	2	5	3	2	7	3	4	Implemented	Guest stack	Production decode, verified lower and guest path. Metered stack pop, duplication or immediate push.
+0x80	DUP1	creation, constructor, runtime	79	22	57	58	19	39	53	19	34	35	15	20	Implemented	Guest stack	Production decode, verified lower and guest path. Metered stack pop, duplication or immediate push.
+0x81	DUP2	creation, constructor, runtime	133	55	78	93	44	49	36	17	19	79	39	40	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x82	DUP3	creation, constructor, runtime	116	62	54	67	33	34	59	15	44	58	21	37	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x83	DUP4	creation, constructor, runtime	70	33	37	41	13	28	39	17	22	16	3	13	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x84	DUP5	creation, constructor, runtime	50	29	21	36	21	15	21	7	14	13	4	9	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x85	DUP6	creation, constructor, runtime	30	9	21	24	7	17	22	11	11	8	3	5	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x86	DUP7	creation, constructor, runtime	21	9	12	3	1	2	6	0	6	4	3	1	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x87	DUP8	creation, constructor, runtime	4	1	3	3	2	1	6	3	3	0	0	0	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x88	DUP9	creation, constructor, runtime	2	2	0	0	0	0	0	0	0	2	0	2	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x89	DUP10	creation, constructor	3	3	0	0	0	0	0	0	0	0	0	0	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x90	SWAP1	creation, constructor, runtime	193	70	123	107	40	67	273	115	158	58	17	41	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x91	SWAP2	creation, constructor, runtime	129	44	85	41	13	28	162	62	100	32	15	17	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x92	SWAP3	creation, constructor, runtime	54	21	33	15	4	11	54	21	33	25	15	10	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x93	SWAP4	creation, constructor, runtime	11	5	6	13	5	8	42	15	27	5	3	2	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x94	SWAP5	creation, constructor, runtime	6	5	1	6	2	4	14	5	9	4	2	2	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x95	SWAP6	creation, constructor, runtime	1	1	0	1	0	1	7	2	5	2	2	0	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x96	SWAP7	creation, constructor, runtime	0	0	0	0	0	0	5	3	2	1	1	0	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0x98	SWAP9	creation, constructor, runtime	0	0	0	0	0	0	2	1	1	0	0	0	Not implemented	Guest stack	Production decoder rejects. Depth and capacity checks for indexed stack operations.
+0xa3	LOG3	creation, constructor, runtime	3	1	2	3	1	2	3	1	2	3	1	2	Not implemented	Logs and journal	Production decoder rejects. Capture topics/data, charge dynamic gas and roll back on failure.
+0xf3	RETURN	creation, constructor, runtime	10	1	9	2	1	1	10	1	9	8	1	7	Not implemented	Frame exit and output	Production decoder rejects. Publish returned bytes and preserve unused gas.
+0xfd	REVERT	creation, constructor, runtime	19	6	13	16	5	11	20	6	14	16	5	11	Not implemented	Frame exit and rollback	Production decoder rejects. Publish revert data, preserve unused gas and discard effects.
+0xfe	INVALID	creation	1	0	0	1	0	0	1	0	0	1	0	0	Not implemented	Code/data boundary and exceptional halt	Production decoder rejects. Only the init/runtime separator in these captures.
