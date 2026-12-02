@@ -43,7 +43,7 @@ Ferreth currently follows a single canonical pipeline:
 ┌──────────────────────────────────────────┐
 │ Decode and admit supported instructions  │
 │ STOP, PUSH1, PUSH32, POP, DUP1,          │
-│ ADD, SUB, GAS                           │
+│ ADD, SUB, GAS                            │
 └──────────┬───────────────────────────────┘
            │
            ▼
