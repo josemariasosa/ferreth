@@ -1,4 +1,4 @@
-//! Final-image control-transfer and layout checks for the symbolic guest composer.
+//! Final-image instruction and layout checks for the symbolic guest composer.
 
 use super::memory::{ENTRY_PC, RV64_INSTRUCTION_SIZE};
 
@@ -21,7 +21,7 @@ const LEAF_RETURN: u32 = 0x0000_8067; // jalr zero, 0(ra)
 
 #[derive(Clone, Copy)]
 pub(crate) enum Fragment {
-    MeteredPush1,
+    MeteredPush1(u8),
     MeteredPush32([u8; 32]),
     Gas,
     MeteredPop,
@@ -282,7 +282,7 @@ impl Fragment {
         oog: Option<u64>,
     ) -> Result<u64, String> {
         let (fragment, cost) = match self {
-            Self::MeteredPush1 => (BodyLayout::Push1, Some(3)),
+            Self::MeteredPush1(expected) => (BodyLayout::Push1(expected), Some(3)),
             Self::MeteredPush32(expected) => (BodyLayout::Push32(expected), Some(3)),
             Self::Gas => (BodyLayout::Gas, Some(2)),
             Self::MeteredPop => (BodyLayout::Pop, Some(2)),
@@ -302,7 +302,7 @@ impl Fragment {
         // Word indices below are relative to the post-charge body. ADD/SUB each embed a
         // 34-word leaf core after the nine-word wrapper.
         let words = match fragment {
-            BodyLayout::Push1 | BodyLayout::Gas => 11,
+            BodyLayout::Push1(_) | BodyLayout::Gas => 11,
             BodyLayout::Push32(_) => 54,
             BodyLayout::Pop => 4,
             BodyLayout::Dup1 => 16,
@@ -313,11 +313,19 @@ impl Fragment {
         let overflow = || overflow.ok_or("fragment requires an overflow publisher");
         let underflow = || underflow.ok_or("fragment requires an underflow publisher");
         match fragment {
-            BodyLayout::Push1 => image.verify_block(
+            BodyLayout::Push1(expected) => image.verify_block(
                 start,
                 words,
                 &[
+                    Site::fixed(0, 0x0000_82b7), // lui t0, 8
+                    Site::fixed(1, 0x0054_02b3), // add t0, s0, t0
                     Site::branch(2, BGEU, S1, T0, pc_at_word(start, 10)?),
+                    Site::fixed(3, (u32::from(expected) << 20) | 0x0000_0293), // addi t0, zero, imm
+                    Site::fixed(4, 0x0054_b023),                               // sd t0, 0(s1)
+                    Site::fixed(5, 0x0004_b423),                               // sd zero, 8(s1)
+                    Site::fixed(6, 0x0004_b823),                               // sd zero, 16(s1)
+                    Site::fixed(7, 0x0004_bc23),                               // sd zero, 24(s1)
+                    Site::fixed(8, 0x0204_8493),                               // addi s1, s1, 32
                     Site::jal(9, ZERO, next),
                     Site::jal(10, ZERO, overflow()?),
                 ],
@@ -369,7 +377,18 @@ impl Fragment {
                 words,
                 &[
                     Site::branch(0, BGEU, S0, S1, pc_at_word(start, 14)?),
+                    Site::fixed(1, 0x0000_82b7), // lui t0, 8
+                    Site::fixed(2, 0x0054_02b3), // add t0, s0, t0
                     Site::branch(3, BGEU, S1, T0, pc_at_word(start, 15)?),
+                    Site::fixed(4, 0xfe04_b303),  // ld t1, -32(s1)
+                    Site::fixed(5, 0xfe84_b383),  // ld t2, -24(s1)
+                    Site::fixed(6, 0xff04_be03),  // ld t3, -16(s1)
+                    Site::fixed(7, 0xff84_be83),  // ld t4, -8(s1)
+                    Site::fixed(8, 0x0064_b023),  // sd t1, 0(s1)
+                    Site::fixed(9, 0x0074_b423),  // sd t2, 8(s1)
+                    Site::fixed(10, 0x01c4_b823), // sd t3, 16(s1)
+                    Site::fixed(11, 0x01d4_bc23), // sd t4, 24(s1)
+                    Site::fixed(12, 0x0204_8493), // addi s1, s1, 32
                     Site::jal(13, ZERO, next),
                     Site::jal(14, ZERO, underflow()?),
                     Site::jal(15, ZERO, overflow()?),
@@ -420,7 +439,7 @@ impl Fragment {
 }
 
 enum BodyLayout {
-    Push1,
+    Push1(u8),
     Push32([u8; 32]),
     Gas,
     Pop,

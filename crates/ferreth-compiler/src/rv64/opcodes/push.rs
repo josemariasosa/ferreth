@@ -12,7 +12,11 @@ use crate::{
 
 use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
 
-pub(crate) fn generate_symbolic_push1(immediate: u8, index: usize) -> SymbolicFragment {
+pub(crate) fn generate_symbolic_push1(
+    immediate: u8,
+    expected: u8,
+    index: usize,
+) -> SymbolicFragment {
     let entry = format!("guest_push1_{index}");
     let overflow = format!("push1_overflow_{index}");
     let continuation = format!("push1_continue_{index}");
@@ -54,7 +58,7 @@ pub(crate) fn generate_symbolic_push1(immediate: u8, index: usize) -> SymbolicFr
                 kind: Transfer::Jal { rd: 0 },
             },
         ],
-        Fragment::MeteredPush1,
+        Fragment::MeteredPush1(expected),
     )
 }
 

@@ -61,7 +61,7 @@ fn make_fragments(immediates: &[u8], stop: bool) -> Vec<SymbolicFragment> {
         .iter()
         .copied()
         .enumerate()
-        .map(|(index, immediate)| generate_symbolic_push1(immediate, index))
+        .map(|(index, immediate)| generate_symbolic_push1(immediate, immediate, index))
         .chain(stop.then(stop_fragment))
         .collect()
 }
@@ -423,7 +423,7 @@ fn final_image_rejects_missing_misdirected_and_expanded_transfers() {
     }
     let image = assemble_image(&source).unwrap();
     assert!(verified_program(&fragments[..1], &publishers, source, image).is_err());
-    assert!(compose(&[stop_fragment(), generate_symbolic_push1(2, 0)]).is_err());
+    assert!(compose(&[stop_fragment(), generate_symbolic_push1(2, 2, 0)]).is_err());
 }
 
 #[test]
@@ -485,8 +485,11 @@ fn declarations_and_namespaces_reject_incomplete_or_corrupted_images() {
         CompileError::Link { description } if description.contains("targets")
     ));
 
-    let collision =
-        compose(&[generate_symbolic_push1(2, 0), generate_symbolic_push1(3, 0)]).unwrap_err();
+    let collision = compose(&[
+        generate_symbolic_push1(2, 2, 0),
+        generate_symbolic_push1(3, 3, 0),
+    ])
+    .unwrap_err();
     assert!(matches!(
         collision,
         CompileError::Link { description } if description.contains("duplicate fragment entry")
@@ -562,7 +565,8 @@ fn pop_dup1_inventory_and_mixed_runtime() {
             };
             match instruction {
                 DecodedInstruction::Push { value, .. } => {
-                    fragments.push(generate_symbolic_push1(value.to::<u8>(), index))
+                    let immediate = value.to::<u8>();
+                    fragments.push(generate_symbolic_push1(immediate, immediate, index));
                 }
                 DecodedInstruction::Pop { .. } => {
                     fragments.push(generate_symbolic_pop(index, continuation))
@@ -1008,5 +1012,124 @@ fn final_image_rejects_corrupted_charge_and_oog_publication() {
         let image = assemble_image(&mutated).unwrap();
         let error = verified_program(&fragments, &publishers, mutated, image).unwrap_err();
         assert!(error.to_string().contains(diagnostic), "{error}");
+    }
+}
+
+mod verifier_data_path {
+    use super::*;
+
+    const NOP: u32 = 0x0000_0013;
+    const STACK_ADVANCE: u32 = 0x0204_8493;
+
+    fn verify_witness(
+        bytecode: &[u8],
+        fragment: usize,
+        word: usize,
+        from: (&str, u32),
+        to: (&str, u32),
+    ) -> Result<CompiledRv64Program, CompileError> {
+        let mut fragments = lower(bytecode).unwrap();
+        let control = compose(&fragments).expect("unmodified image must verify");
+        let publishers = publisher_inventory(&fragments);
+        let mut expected = control.machine_code().to_vec();
+        let offset = word * RV64_INSTRUCTION_SIZE as usize;
+        assert_eq!(expected[offset..offset + 4], from.1.to_le_bytes());
+        expected[offset..offset + 4].copy_from_slice(&to.1.to_le_bytes());
+        let source = &mut fragments[fragment].source;
+        assert_eq!(source.matches(from.0).count(), 1);
+        *source = source.replacen(from.0, to.0, 1);
+        let source = emit(&fragments, &publishers);
+        let image = assemble_image(&source).unwrap();
+        assert_eq!(image.bytes(), expected, "only the witness word may change");
+        verified_program(&fragments, &publishers, source, image)
+    }
+
+    fn rejects_witness(
+        bytecode: &[u8],
+        fragment: usize,
+        word: usize,
+        from: (&str, u32),
+        to: (&str, u32),
+    ) {
+        let error = verify_witness(bytecode, fragment, word, from, to)
+            .expect_err("production verifier accepted the corrupted image");
+        let pc = ENTRY_PC + word as u64 * RV64_INSTRUCTION_SIZE;
+        let diagnostic = format!(
+            "RV64 final-image verification failed: at {pc:#x}: word {:#010x}, expected {:#010x}",
+            to.1, from.1
+        );
+        assert!(
+            matches!(&error, CompileError::Link { description } if description == &diagnostic),
+            "{error:?}"
+        );
+    }
+
+    #[test]
+    fn rejects_wrong_push1_immediate() {
+        rejects_witness(
+            &[0x60, 7],
+            0,
+            11,
+            ("addi t0, zero, 7", 0x0070_0293),
+            ("addi t0, zero, 6", 0x0060_0293),
+        );
+    }
+
+    #[test]
+    fn rejects_wrong_dup1_source_limb() {
+        rejects_witness(
+            &[0x60, 7, 0x80],
+            1,
+            31,
+            ("ld t1, -32(s1)", 0xfe04_b303),
+            ("ld t1, -24(s1)", 0xfe84_b303),
+        );
+    }
+
+    #[test]
+    fn rejects_missing_push1_stack_advance() {
+        rejects_witness(
+            &[0x60, 7, 0x60, 8],
+            0,
+            16,
+            ("addi s1, s1, 32", STACK_ADVANCE),
+            ("addi zero, zero, 0", NOP),
+        );
+    }
+
+    #[test]
+    fn rejects_missing_dup1_stack_advance() {
+        rejects_witness(
+            &[0x60, 7, 0x80],
+            1,
+            39,
+            ("addi s1, s1, 32", STACK_ADVANCE),
+            ("addi zero, zero, 0", NOP),
+        );
+    }
+
+    #[test]
+    fn rejects_nonzero_truncated_push1_immediate() {
+        rejects_witness(
+            &[0x60, 0xff, 0x60],
+            1,
+            30,
+            ("addi t0, zero, 0", 0x0000_0293),
+            ("addi t0, zero, 1", 0x0010_0293),
+        );
+    }
+
+    #[test]
+    fn rejects_equivalent_noncanonical_capacity_adds() {
+        // Both operand orders compute the same capacity limit in RV64.
+        for (fragment, word) in [(0, 9), (1, 29)] {
+            rejects_witness(
+                &[0x60, 7, 0x80],
+                fragment,
+                word,
+                ("add t0, s0, t0", 0x0054_02b3),
+                ("add t0, t0, s0", 0x0082_82b3),
+            );
+        }
     }
 }

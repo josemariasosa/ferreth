@@ -137,8 +137,12 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
                 DecodedInstruction::Push {
                     value,
                     opcode: 0x60,
-                    ..
-                } => Ok(generate_symbolic_push1(value.to::<u8>(), index)),
+                    offset,
+                } => {
+                    // Read the verification byte independently of the decoded value.
+                    let expected = bytecode.get(offset + 1).copied().unwrap_or(0);
+                    Ok(generate_symbolic_push1(value.to::<u8>(), expected, index))
+                }
                 DecodedInstruction::Push {
                     value,
                     opcode: 0x7f,

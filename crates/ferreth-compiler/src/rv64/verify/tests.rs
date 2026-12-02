@@ -399,7 +399,7 @@ fn gas_rejects_malformed_charge_stack_and_publisher_words() {
 }
 
 const METERED_MIXED_FRAGMENTS: [Fragment; 6] = [
-    Fragment::MeteredPush1,
+    Fragment::MeteredPush1(7),
     Fragment::MeteredDup1,
     Fragment::MeteredPop,
     Fragment::MeteredArithmetic(ArithmeticCore::Add),
@@ -634,4 +634,66 @@ fn assembler_replays_historical_numeric_jal_ceiling_and_signed_transfer() {
     verify(&bytes).unwrap();
     let error = verify(&mutant).unwrap_err();
     assert!(error.contains("0x80100000"), "{error}");
+}
+
+#[test]
+fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
+    let immediate = std::array::from_fn(|index| (index as u8 + 1) * 7);
+    let bytecode: Vec<_> = [0x60, 7, 0x7f]
+        .into_iter()
+        .chain(immediate)
+        .chain([0x80, 0x50, 0x5a, 0x01, 0x03, 0x00])
+        .collect();
+    let fragments = [
+        Fragment::MeteredPush1(7),
+        Fragment::MeteredPush32(immediate),
+        Fragment::MeteredDup1,
+        Fragment::MeteredPop,
+        Fragment::Gas,
+        Fragment::MeteredArithmetic(ArithmeticCore::Add),
+        Fragment::MeteredArithmetic(ArithmeticCore::Sub),
+        Fragment::Stop,
+    ];
+    let program = compile_evm_bytecode(&bytecode).unwrap();
+    let canonical = program.machine_code();
+    let verify = |bytes: &[u8]| {
+        verify_final_image(
+            bytes,
+            fragments,
+            METERED_MIXED_LAYOUT,
+            program.termination_entry_pcs(),
+        )
+    };
+    verify(canonical).unwrap();
+
+    // The original AUD-001 sweep replaces each word with NOP and flips bit 20.
+    let mut bytes = canonical.to_vec();
+    let mut attempted = 0;
+    let mut accepted = Vec::new();
+    let (words, remainder) = canonical.as_chunks::<4>();
+    assert!(remainder.is_empty());
+    for (index, &word) in words.iter().enumerate() {
+        let original = u32::from_le_bytes(word);
+        for replacement in [NOP, original ^ (1 << 20)] {
+            if replacement == original {
+                continue;
+            }
+            attempted += 1;
+            replace_word(&mut bytes, index * 4, replacement);
+            if verify(&bytes).is_ok() {
+                accepted.push((index, original, replacement));
+            }
+        }
+        replace_word(&mut bytes, index * 4, original);
+    }
+    assert_eq!(attempted, 556);
+    assert!(
+        accepted.is_empty(),
+        "{} of {attempted} mutations accepted (word index, original, replacement): {accepted:#x?}",
+        accepted.len()
+    );
+    println!(
+        "{attempted} nonidentity mutations rejected across {} words",
+        words.len()
+    );
 }

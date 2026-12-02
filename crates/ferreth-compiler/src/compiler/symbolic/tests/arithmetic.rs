@@ -380,7 +380,7 @@ fn negative_fragments() -> [SymbolicFragment; 3] {
     [
         generate_symbolic_add(0, "guest_arithmetic_1".to_owned()),
         generate_symbolic_sub(1, "guest_push1_2".to_owned()),
-        generate_symbolic_push1(2, 2),
+        generate_symbolic_push1(2, 2, 2),
     ]
 }
 
