@@ -2,7 +2,10 @@ use std::process::Command;
 
 use ferreth_compiler::{
     orchestrator::execute_guest_evm_bytecode,
-    rv64::{guest::GuestExecutionStatus, memory::EVM_STACK_REGION},
+    rv64::{
+        guest::GuestExecutionStatus,
+        memory::{EVM_STACK_REGION, RV64_INSTRUCTION_SIZE},
+    },
 };
 
 fn assert_invalid_cli_hex(command: &str, bytecode: &str) {
@@ -135,7 +138,7 @@ fn cli_reports_overflow_and_preserves_the_full_stack() {
 
 #[test]
 fn stop_and_eof_publish_the_entire_budget() {
-    for code in [&[0][..], &[]] {
+    for (code, body_words) in [(&[0][..], 1), (&[][..], 0)] {
         for limit in [0, 1, 7, 1 << 63, u64::MAX] {
             let execution = execute_guest_evm_bytecode(code, limit).unwrap();
             let guest = execution.guest_result();
@@ -146,6 +149,15 @@ fn stop_and_eof_publish_the_entire_budget() {
             assert_eq!(guest.gas_limit(), limit);
             assert_eq!(guest.remaining_gas(), limit);
             assert_eq!(guest.gas_used(), 0);
+
+            let metrics = execution.instruction_metrics();
+            assert_eq!(metrics.opcode_body(), body_words);
+            assert_eq!(metrics.guest_termination(), 9);
+            assert_eq!(metrics.total(), body_words + 9);
+            assert_eq!(
+                metrics.total(),
+                execution.machine_code().len() as u64 / RV64_INSTRUCTION_SIZE
+            );
         }
     }
 }
@@ -190,6 +202,13 @@ fn assert_frame_result(
     assert_eq!(
         guest.final_s1(),
         EVM_STACK_REGION.start() + values.len() as u64 * EVM_WORD_SIZE
+    );
+
+    let metrics = execution.instruction_metrics();
+    let image_words = execution.machine_code().len() as u64 / RV64_INSTRUCTION_SIZE;
+    assert!(
+        metrics.total() <= image_words,
+        "frame gas={limit}, exception code={code}: {metrics:?} exceeds {image_words} image words"
     );
 }
 

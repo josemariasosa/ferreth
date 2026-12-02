@@ -371,6 +371,52 @@ mod tests {
     }
 
     #[test]
+    fn raw_program_enforces_multi_word_body_limit() {
+        let machine_code = [0x0000_0013_u32, 0x0000_0013, 0x0000_006f] // nop; nop; jal zero, 0
+            .into_iter()
+            .flat_map(u32::to_le_bytes)
+            .collect();
+
+        assert_eq!(
+            execute_raw_program(String::new(), machine_code, &[EXIT_PC], &[], 0),
+            Err(OrchestratorError::Executor(
+                ExecutorError::InstructionLimitExceeded {
+                    limit: 3,
+                    executed_instructions: 3,
+                }
+            ))
+        );
+    }
+
+    #[test]
+    fn publisher_exhausts_only_the_budget_left_by_the_body() {
+        let stop = compile_evm_bytecode(&[0x00]).expect("compile STOP");
+        let mut machine_code = stop.machine_code().to_vec();
+        // STOP spends one of ten words reaching the publisher. Replace the
+        // final exit jump so even published metadata cannot authorize a result.
+        machine_code
+            .last_chunk_mut::<4>()
+            .expect("publisher exit word")
+            .copy_from_slice(&0x0000_006f_u32.to_le_bytes()); // jal zero, 0
+
+        assert_eq!(
+            execute_raw_program(
+                String::new(),
+                machine_code,
+                stop.termination_entry_pcs(),
+                &[],
+                0,
+            ),
+            Err(OrchestratorError::Executor(
+                ExecutorError::InstructionLimitExceeded {
+                    limit: 9,
+                    executed_instructions: 9,
+                }
+            ))
+        );
+    }
+
+    #[test]
     fn full_stack_overflow_publishes_an_exception_without_mutating_the_stack() {
         let initial_stack = (0..EVM_STACK_CAPACITY)
             .map(|slot| U256::from(slot + 1))
