@@ -1,0 +1,112 @@
+The Judgment · 2026-12-02 · observed gate results
+Ferreth aab67b85cbaf342b298c313e546a3c191334c669
+ferrum-rv-v0.1.0 / rvemu 0.0.11 / c484893f501086c37c0a6ef6ca2441d49c944e76
+macOS 27.2.1 build 26B131 / Darwin 27.2.0 / aarch64-apple-darwin / DTC 1.8.1
+Debian 12 / Docker Desktop LinuxKit 6.10.14 / aarch64-unknown-linux-gnu / DTC 1.6.1 (1.6.1-4+b1)
+Both native targets used rustc 1.98.1 (48a229cea), Cargo 1.98.1 (797e8a9bc) and LLVM 22.1.8.
+The macOS supervisor and audit oracles used Python 3.9.6.
+
+MACOS EXACT-TREE GATES
+PASS   Frozen Cargo tree resolves the committed tag and revision.
+PASS   Unfiltered frozen workspace suite: 305 passed, 0 failed, 6 ignored, 0 filtered
+       across 37 test-result summaries (34 binaries and 3 doctest targets).
+PASS   All 6 ignored opt-ins: 4 canonical capacity probes, 1 historical linking
+       capacity probe and the 1 canonical capture.
+PASS   Focused RV64 groups: 65 tests, plus 7 internal orchestrator tests. These
+       cover executor and guest initialization, memory, terminal result,
+       final image, dynamic count, exact-budget completion, and both body and
+       publisher instruction limits.
+PASS   Portable Cancun: 37 ADR-002 vectors plus the inventory control and
+       4 RC REVM tests. Direct Cancun REVM PUSH32: 508 specimens in 3 tests.
+PASS   Frozen canonical TSV: 63 observations plus header, byte identity including
+       emitted images and assembly, SHA-256 c6f2ebb5b5d71e17394fb3c8a911639e173ed17cc75ed18a4f36a8d5157ca2a1.
+PASS   Canonical capacity probes covered in-range, image-bound and assembly-bound
+       fixtures. Accepted maxima in the exercised shapes include 13,795 GAS
+       or PUSH1, 21,842 POP, 10,921 DUP1 without STOP and 10,920 with STOP,
+       5,139 of either ADD or SUB, 4,227 repeated PUSH32 and 1,048 mixed PUSH32 groups.
+PASS   Arithmetic benchmark: parsed JSON equal to baseline. ADD and SUB each
+       completed 1,012 cases, minimum and maximum 34 RV64 instructions per
+       leaf and 34,408 total per operation. Guest benchmark: exact frozen JSON
+       bytes, 5 isolated opcode and 10 program records.
+PASS   Formatting, frozen workspace build, workspace Clippy with warnings
+       denied on all targets, and compiler Rustdoc with warnings denied.
+PASS   Permanent final-image verifier regression: 278 original words, 556
+       mutations rejected (NOP and bit 20 per word).
+
+MACOS AUDIT REPLAY
+PASS   Four-way differential: 12,126 cases (6,063 per seed), 11,811 admitted and
+       executed by the independent RV64 model, 315 agreed admission rejections,
+       zero mismatches. The retained diagnostic REVM DUP1 underflow labels
+       counted 56 and 50 and are outside the conformance comparison.
+PASS   Historical verifier replay: 278 original words, all 556 mutations and all
+       five witnesses rejected, in a test-only scratch module. Both campaigns
+       cover the specified mixed image and mutation operators.
+
+MACOS LIFECYCLE AND ENDURANCE
+
+running 1 test
+completed 12 independent frames at 2 native threads
+test independent_frames_release_native_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+
+
+Initial 5,000-frame libtest output and external timing wrapper
+
+running 1 test
+test independent_frames_release_native_workers has been running for over 60 seconds
+completed 5000 independent frames at 2 native threads
+test independent_frames_release_native_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 63.83s
+
+       64.13 real        54.75 user         5.88 sys
+time: sysctl kern.clockrate: Operation not permitted
+The timing wrapper exited 1 after the sandbox denied its sysctl call.
+One repeat of the same release test binary captured an explicit child exit.
+test_exit=0 wall_seconds=296.844 rusage_peak_rss_bytes=1078804480
+
+running 1 test
+test independent_frames_release_native_workers has been running for over 60 seconds
+completed 5000 independent frames at 2 native threads
+test independent_frames_release_native_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 296.78s
+
+
+Campaign A
+result=PASS exit=0 wall_seconds=112.566 sampled_peak_rss_bytes=1076854784 rusage_peak_rss_bytes=1076854784 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=97093808084
+
+First campaign B attempt (overlapping runs)
+result=FAIL exit=-9 wall_seconds=240.052 sampled_peak_rss_bytes=1080279040 rusage_peak_rss_bytes=1080279040 max_native_threads=1 reason=240-second wall time guard
+Last confirmed checkpoint: 2,750 drops. The exact attempted total before the kill is unavailable.
+The final 240-second observation guard fired after no reported mismatch or host error.
+
+Campaign B, isolated repeat with the same supervisor and guards
+result=PASS exit=0 wall_seconds=79.418 sampled_peak_rss_bytes=1080557568 rusage_peak_rss_bytes=1080557568 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=64221138750
+
+LINUX EXACT-TREE GATES
+PASS   Frozen Cargo dependency tree and workspace build.
+PASS   Unfiltered frozen workspace suite: 305 passed, 0 failed, 6 ignored and
+       0 filtered across 37 test-result summaries.
+PASS   Frozen canonical capture and byte comparison: 63 rows, SHA-256 equal to macOS.
+
+running 1 test
+completed 12 independent frames at 2 native threads
+test independent_frames_release_native_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+
+running 1 test
+completed 5000 independent frames at 2 native threads
+test independent_frames_release_native_workers ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.13s
+
+
+PASS        WASM compiler-library compilation (wasm32-unknown-unknown, frozen).
+NOT TESTED  WASM runtime, native Linux x86_64, Linux allocation/RSS endurance.
+NOT TESTED  Ferreth CI at this revision. Local container evidence recorded above.

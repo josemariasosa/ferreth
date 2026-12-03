@@ -1,0 +1,343 @@
+input: $lab/audit/target/audit-v0.2.0/diff-20261129.jsonl
+cases: 6063  admitted: 5891  rejected-by-model: 172 (agree 172)  rv64-model-checked: 5891
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'stop-tail': 341, 'random': 5426, 'inject-unsupported': 233}
+ferreth outcome classes among admitted:
+  ('success', None): 3964
+  ('halt', 'OutOfGas'): 1509
+  ('halt', 'StackUnderflow'): 365
+  ('halt', 'StackOverflow'): 53
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 56
+MISMATCHES: 0
+
+input: $lab/audit/target/audit-v0.2.0/diff-7.jsonl
+cases: 6063  admitted: 5920  rejected-by-model: 143 (agree 143)  rv64-model-checked: 5920
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'random': 5422, 'stop-tail': 367, 'inject-unsupported': 211}
+ferreth outcome classes among admitted:
+  ('success', None): 3952
+  ('halt', 'OutOfGas'): 1523
+  ('halt', 'StackUnderflow'): 381
+  ('halt', 'StackOverflow'): 64
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 50
+MISMATCHES: 0
+
+running 1 test
+PROBE bytecode=60077f070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e080505a010300
+PROBE words=278
+WORD guest_push1_0 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_push1_0 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_push1_0 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_push1_0 +  3 orig=0x00300393 nop=rejected flip=rejected
+WORD guest_push1_0 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_push1_0 +  5 orig=0x41c0006f nop=rejected flip=rejected
+WORD guest_push1_0 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_push1_0 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_push1_0 +  8 orig=0x000082b7 nop=rejected flip=rejected
+WORD guest_push1_0 +  9 orig=0x005402b3 nop=rejected flip=rejected
+WORD guest_push1_0 + 10 orig=0x0254f063 nop=rejected flip=rejected
+WORD guest_push1_0 + 11 orig=0x00700293 nop=rejected flip=rejected
+WORD guest_push1_0 + 12 orig=0x0054b023 nop=rejected flip=rejected
+WORD guest_push1_0 + 13 orig=0x0004b423 nop=rejected flip=rejected
+WORD guest_push1_0 + 14 orig=0x0004b823 nop=rejected flip=rejected
+WORD guest_push1_0 + 15 orig=0x0004bc23 nop=rejected flip=rejected
+WORD guest_push1_0 + 16 orig=0x02048493 nop=rejected flip=rejected
+WORD guest_push1_0 + 17 orig=0x0080006f nop=rejected flip=rejected
+WORD guest_push1_0 + 18 orig=0x3c00006f nop=rejected flip=rejected
+WORD guest_push32_1 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_push32_1 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_push32_1 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_push32_1 +  3 orig=0x00300393 nop=rejected flip=rejected
+WORD guest_push32_1 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_push32_1 +  5 orig=0x3d00006f nop=rejected flip=rejected
+WORD guest_push32_1 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_push32_1 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_push32_1 +  8 orig=0x000082b7 nop=rejected flip=rejected
+WORD guest_push32_1 +  9 orig=0x005402b3 nop=rejected flip=rejected
+WORD guest_push32_1 + 10 orig=0x0c54f663 nop=rejected flip=rejected
+WORD guest_push32_1 + 11 orig=0x15f00293 nop=rejected flip=rejected
+WORD guest_push32_1 + 12 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 13 orig=0x36b28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 14 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 15 orig=0x6e228293 nop=rejected flip=rejected
+WORD guest_push32_1 + 16 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 17 orig=0x32f28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 18 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 19 orig=0x25b28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 20 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 21 orig=0x1e028293 nop=rejected flip=rejected
+WORD guest_push32_1 + 22 orig=0x0054b023 nop=rejected flip=rejected
+WORD guest_push32_1 + 23 orig=0x0ee00293 nop=rejected flip=rejected
+WORD guest_push32_1 + 24 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 25 orig=0x7e828293 nop=rejected flip=rejected
+WORD guest_push32_1 + 26 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 27 orig=0x2c628293 nop=rejected flip=rejected
+WORD guest_push32_1 + 28 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 29 orig=0x24e28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 30 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 31 orig=0x35428293 nop=rejected flip=rejected
+WORD guest_push32_1 + 32 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 33 orig=0x1a828293 nop=rejected flip=rejected
+WORD guest_push32_1 + 34 orig=0x0054b423 nop=rejected flip=rejected
+WORD guest_push32_1 + 35 orig=0x07e00293 nop=rejected flip=rejected
+WORD guest_push32_1 + 36 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 37 orig=0x46428293 nop=rejected flip=rejected
+WORD guest_push32_1 + 38 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 39 orig=0x6aa28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 40 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 41 orig=0x16d28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 42 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 43 orig=0x44d28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 44 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 45 orig=0x17028293 nop=rejected flip=rejected
+WORD guest_push32_1 + 46 orig=0x0054b823 nop=rejected flip=rejected
+WORD guest_push32_1 + 47 orig=0x00e00293 nop=rejected flip=rejected
+WORD guest_push32_1 + 48 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 49 orig=0x0e128293 nop=rejected flip=rejected
+WORD guest_push32_1 + 50 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 51 orig=0x28e28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 52 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 53 orig=0x08c28293 nop=rejected flip=rejected
+WORD guest_push32_1 + 54 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 55 orig=0x54628293 nop=rejected flip=rejected
+WORD guest_push32_1 + 56 orig=0x00b29293 nop=rejected flip=rejected
+WORD guest_push32_1 + 57 orig=0x13828293 nop=rejected flip=rejected
+WORD guest_push32_1 + 58 orig=0x0054bc23 nop=rejected flip=rejected
+WORD guest_push32_1 + 59 orig=0x02048493 nop=rejected flip=rejected
+WORD guest_push32_1 + 60 orig=0x0080006f nop=rejected flip=rejected
+WORD guest_push32_1 + 61 orig=0x2c80006f nop=rejected flip=rejected
+WORD guest_dup1_2 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_dup1_2 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_dup1_2 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_dup1_2 +  3 orig=0x00300393 nop=rejected flip=rejected
+WORD guest_dup1_2 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_dup1_2 +  5 orig=0x2d80006f nop=rejected flip=rejected
+WORD guest_dup1_2 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_dup1_2 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_dup1_2 +  8 orig=0x02947c63 nop=rejected flip=rejected
+WORD guest_dup1_2 +  9 orig=0x000082b7 nop=rejected flip=rejected
+WORD guest_dup1_2 + 10 orig=0x005402b3 nop=rejected flip=rejected
+WORD guest_dup1_2 + 11 orig=0x0254f863 nop=rejected flip=rejected
+WORD guest_dup1_2 + 12 orig=0xfe04b303 nop=rejected flip=rejected
+WORD guest_dup1_2 + 13 orig=0xfe84b383 nop=rejected flip=rejected
+WORD guest_dup1_2 + 14 orig=0xff04be03 nop=rejected flip=rejected
+WORD guest_dup1_2 + 15 orig=0xff84be83 nop=rejected flip=rejected
+WORD guest_dup1_2 + 16 orig=0x0064b023 nop=rejected flip=rejected
+WORD guest_dup1_2 + 17 orig=0x0074b423 nop=rejected flip=rejected
+WORD guest_dup1_2 + 18 orig=0x01c4b823 nop=rejected flip=rejected
+WORD guest_dup1_2 + 19 orig=0x01d4bc23 nop=rejected flip=rejected
+WORD guest_dup1_2 + 20 orig=0x02048493 nop=rejected flip=rejected
+WORD guest_dup1_2 + 21 orig=0x00c0006f nop=rejected flip=rejected
+WORD guest_dup1_2 + 22 orig=0x2440006f nop=rejected flip=rejected
+WORD guest_dup1_2 + 23 orig=0x2680006f nop=rejected flip=rejected
+WORD guest_pop_3 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_pop_3 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_pop_3 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_pop_3 +  3 orig=0x00200393 nop=rejected flip=rejected
+WORD guest_pop_3 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_pop_3 +  5 orig=0x2780006f nop=rejected flip=rejected
+WORD guest_pop_3 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_pop_3 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_pop_3 +  8 orig=0x00947663 nop=rejected flip=rejected
+WORD guest_pop_3 +  9 orig=0xfe048493 nop=rejected flip=rejected
+WORD guest_pop_3 + 10 orig=0x0080006f nop=rejected flip=rejected
+WORD guest_pop_3 + 11 orig=0x2100006f nop=rejected flip=rejected
+WORD guest_gas_4 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_gas_4 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_gas_4 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_gas_4 +  3 orig=0x00200393 nop=rejected flip=rejected
+WORD guest_gas_4 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_gas_4 +  5 orig=0x2480006f nop=rejected flip=rejected
+WORD guest_gas_4 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_gas_4 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_gas_4 +  8 orig=0x000082b7 nop=rejected flip=rejected
+WORD guest_gas_4 +  9 orig=0x005402b3 nop=rejected flip=rejected
+WORD guest_gas_4 + 10 orig=0x0254f063 nop=rejected flip=rejected
+WORD guest_gas_4 + 11 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_gas_4 + 12 orig=0x0054b023 nop=rejected flip=rejected
+WORD guest_gas_4 + 13 orig=0x0004b423 nop=rejected flip=rejected
+WORD guest_gas_4 + 14 orig=0x0004b823 nop=rejected flip=rejected
+WORD guest_gas_4 + 15 orig=0x0004bc23 nop=rejected flip=rejected
+WORD guest_gas_4 + 16 orig=0x02048493 nop=rejected flip=rejected
+WORD guest_gas_4 + 17 orig=0x0080006f nop=rejected flip=rejected
+WORD guest_gas_4 + 18 orig=0x1ec0006f nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  3 orig=0x00300393 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  5 orig=0x1fc0006f nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  8 orig=0x04040293 nop=rejected flip=rejected
+WORD guest_arithmetic_5 +  9 orig=0x0054ee63 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 10 orig=0xfe048513 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 11 orig=0xfc048593 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 12 orig=0xfc048613 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 13 orig=0x010000ef nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 14 orig=0xfe048493 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 15 orig=0x0900006f nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 16 orig=0x1800006f nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 17 orig=0x00000e13 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 18 orig=0x00053283 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 19 orig=0x0005b303 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 20 orig=0x006283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 21 orig=0x0053beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 22 orig=0x01c383b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 23 orig=0x01c3bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 24 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 25 orig=0x00763023 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 26 orig=0x00853283 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 27 orig=0x0085b303 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 28 orig=0x006283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 29 orig=0x0053beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 30 orig=0x01c383b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 31 orig=0x01c3bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 32 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 33 orig=0x00763423 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 34 orig=0x01053283 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 35 orig=0x0105b303 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 36 orig=0x006283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 37 orig=0x0053beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 38 orig=0x01c383b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 39 orig=0x01c3bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 40 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 41 orig=0x00763823 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 42 orig=0x01853283 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 43 orig=0x0185b303 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 44 orig=0x006283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 45 orig=0x0053beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 46 orig=0x01c383b3 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 47 orig=0x01c3bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 48 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 49 orig=0x00763c23 nop=rejected flip=rejected
+WORD guest_arithmetic_5 + 50 orig=0x00008067 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  2 orig=0x02033283 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  3 orig=0x00300393 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  4 orig=0x0072f463 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  5 orig=0x1300006f nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  6 orig=0x407282b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  7 orig=0x02533023 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  8 orig=0x04040293 nop=rejected flip=rejected
+WORD guest_arithmetic_6 +  9 orig=0x0054ee63 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 10 orig=0xfe048513 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 11 orig=0xfc048593 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 12 orig=0xfc048613 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 13 orig=0x010000ef nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 14 orig=0xfe048493 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 15 orig=0x0900006f nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 16 orig=0x0b40006f nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 17 orig=0x00000e13 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 18 orig=0x00053283 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 19 orig=0x0005b303 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 20 orig=0x406283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 21 orig=0x0062beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 22 orig=0x41c382b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 23 orig=0x0053bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 24 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 25 orig=0x00563023 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 26 orig=0x00853283 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 27 orig=0x0085b303 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 28 orig=0x406283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 29 orig=0x0062beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 30 orig=0x41c382b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 31 orig=0x0053bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 32 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 33 orig=0x00563423 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 34 orig=0x01053283 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 35 orig=0x0105b303 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 36 orig=0x406283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 37 orig=0x0062beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 38 orig=0x41c382b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 39 orig=0x0053bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 40 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 41 orig=0x00563823 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 42 orig=0x01853283 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 43 orig=0x0185b303 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 44 orig=0x406283b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 45 orig=0x0062beb3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 46 orig=0x41c382b3 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 47 orig=0x0053bf33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 48 orig=0x01eeee33 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 49 orig=0x00563c23 nop=rejected flip=rejected
+WORD guest_arithmetic_6 + 50 orig=0x00008067 nop=rejected flip=rejected
+WORD guest_stop +  0 orig=0x0040006f nop=rejected flip=rejected
+WORD normal_exit +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD normal_exit +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD normal_exit +  2 orig=0x00933823 nop=rejected flip=rejected
+WORD normal_exit +  3 orig=0x00033423 nop=rejected flip=rejected
+WORD normal_exit +  4 orig=0x02033283 nop=rejected flip=rejected
+WORD normal_exit +  5 orig=0x02533423 nop=rejected flip=rejected
+WORD normal_exit +  6 orig=0x00100293 nop=rejected flip=rejected
+WORD normal_exit +  7 orig=0x00533023 nop=rejected flip=rejected
+WORD normal_exit +  8 orig=0xffc30067 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  2 orig=0x00933823 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  3 orig=0x00200293 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  4 orig=0x00533423 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  5 orig=0x02033023 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  6 orig=0x02033423 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  7 orig=0x00200293 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  8 orig=0x00533023 nop=rejected flip=rejected
+WORD binary_stack_underflow_exit +  9 orig=0xffc30067 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  2 orig=0x00933823 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  3 orig=0x00100293 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  4 orig=0x00533423 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  5 orig=0x02033023 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  6 orig=0x02033423 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  7 orig=0x00200293 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  8 orig=0x00533023 nop=rejected flip=rejected
+WORD push1_stack_overflow_exit +  9 orig=0xffc30067 nop=rejected flip=rejected
+WORD out_of_gas_exit +  0 orig=0x80040313 nop=rejected flip=rejected
+WORD out_of_gas_exit +  1 orig=0x80030313 nop=rejected flip=rejected
+WORD out_of_gas_exit +  2 orig=0x00933823 nop=rejected flip=rejected
+WORD out_of_gas_exit +  3 orig=0x00300293 nop=rejected flip=rejected
+WORD out_of_gas_exit +  4 orig=0x00533423 nop=rejected flip=rejected
+WORD out_of_gas_exit +  5 orig=0x02033023 nop=rejected flip=rejected
+WORD out_of_gas_exit +  6 orig=0x02033423 nop=rejected flip=rejected
+WORD out_of_gas_exit +  7 orig=0x00200293 nop=rejected flip=rejected
+WORD out_of_gas_exit +  8 orig=0x00533023 nop=rejected flip=rejected
+WORD out_of_gas_exit +  9 orig=0xffc30067 nop=rejected flip=rejected
+SUMMARY kind total nop_accepted flip_accepted
+SUMMARY arithmetic 102 0 0
+SUMMARY binary_stack_underflow 10 0 0
+SUMMARY dup1 24 0 0
+SUMMARY gas 19 0 0
+SUMMARY normal 9 0 0
+SUMMARY out_of_gas 10 0 0
+SUMMARY pop 12 0 0
+SUMMARY push1 19 0 0
+SUMMARY push1_stack_overflow 10 0 0
+SUMMARY push32 62 0 0
+SUMMARY stop 1 0 0
+WITNESS (stack printed bottom..top; each mutant verified with both production layers)
+WITNESS W1 PUSH1 immediate 7->6
+WITNESS   bytecode=6007
+WITNESS   original : Normal exc=0 stack=["0x7"] remaining=999997
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x6"] remaining=999997
+WITNESS W2 DUP1 wrong source limb
+WITNESS   bytecode=600780
+WITNESS   original : Normal exc=0 stack=["0x7", "0x7"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x7", "0x0"] remaining=999994
+WITNESS W3 PUSH1 drops s1 increment
+WITNESS   bytecode=60076008
+WITNESS   original : Normal exc=0 stack=["0x7", "0x8"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x8"] remaining=999994
+WITNESS W4 DUP1 drops s1 increment (second occurrence)
+WITNESS   bytecode=600780
+WITNESS   original : Normal exc=0 stack=["0x7", "0x7"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x7"] remaining=999994
+WITNESS C1 PUSH32 drops s1 increment (control)
+WITNESS   bytecode=7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+WITNESS   original : Normal exc=0 stack=["0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] remaining=999997
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=[] remaining=999997
+test compiler::symbolic::audit_probe::verifier_single_word_corruption_sweep ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.28s

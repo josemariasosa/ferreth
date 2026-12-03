@@ -1,0 +1,125 @@
+--- phase-3b/endurance.rs
++++ judgment_endurance.rs
+@@ -4 +3,0 @@
+-    hint::black_box,
+@@ -15,2 +14 @@
+-    orchestrator::execute_guest_evm_bytecode_with_initial_stack, phase3b_observer,
+-    rv64::guest::GuestExecutionStatus,
++    orchestrator::execute_guest_evm_bytecode_with_initial_stack, rv64::guest::GuestExecutionStatus,
+@@ -206,2 +204,2 @@
+-    publisher: u64,
+-    registry: Option<(String, Vec<u8>)>,
++    oracle: String,
++    image: Vec<u8>,
+@@ -210,2 +208,8 @@
+-fn prepare<'a>(spec: &'a Specimen, registry: &Path, record: bool) -> Expected<'a> {
+-    let program = compile_evm_bytecode(&spec.code).expect("compile expected publisher map");
++fn prepare<'a>(spec: &'a Specimen, oracle: &str) -> Expected<'a> {
++    let row = oracle
++        .lines()
++        .find(|row| row.split('\t').next() == Some(spec.id))
++        .expect("retained registry observation");
++    let fields: Vec<_> = row.split('\t').collect();
++    assert_eq!(fields.len(), 11);
++    let program = compile_evm_bytecode(&spec.code).expect("compile specimen");
+@@ -228,10 +232,7 @@
+-    let publisher = program.termination_entry_pcs()[index];
+-    let observation = if record {
+-        None
+-    } else {
+-        Some((
+-            fs::read_to_string(registry.join(spec.id)).expect("read bounded registry observation"),
+-            fs::read(registry.join(format!("{}.bin", spec.id)))
+-                .expect("read bounded registry image"),
+-        ))
+-    };
++    assert_eq!(
++        format!("0x{:08x}", program.termination_entry_pcs()[index]),
++        fields[5]
++    );
++
++    let image = program.machine_code().to_vec();
++    fs::write(format!("{}.bin", spec.id), &image).expect("emit image for SHA-256 check");
+@@ -240,2 +241,2 @@
+-        publisher,
+-        registry: observation,
++        oracle: [&fields[..5], &fields[6..10]].concat().join("\t"),
++        image,
+@@ -282,6 +283,2 @@
+-    let registry = Path::new(&args[3]);
+-    let record = match args[4].as_str() {
+-        "record" => true,
+-        "compare" => false,
+-        _ => panic!("unknown reference mode"),
+-    };
++    assert_eq!(args[4], "compare");
++    let oracle = fs::read_to_string(Path::new(&args[3]).join("registry-observations.tsv"))?;
+@@ -290 +287 @@
+-        .map(|case| prepare(case, registry, record))
++        .map(|case| prepare(case, &oracle))
+@@ -292,2 +288,0 @@
+-    let mut output = io::BufWriter::new(fs::File::create("latency.tsv")?);
+-    writeln!(output, "id\tframe_ns\tconstruction_ns\texecution_ns")?;
+@@ -301 +295,0 @@
+-        let frame_start = Instant::now();
+@@ -311 +305 @@
+-                .into())
++                .into());
+@@ -318 +312 @@
+-                .into())
++                .into());
+@@ -321,2 +314,0 @@
+-        let total_ns = frame_start.elapsed().as_nanos();
+-        let observed = phase3b_observer::take();
+@@ -336 +327,0 @@
+-            observed.publisher,
+@@ -344 +334,0 @@
+-            entry.publisher,
+@@ -364 +354 @@
+-            "{}\t{:?}\t{}\t{}\t{}\t0x{:08x}\t{}\t{}\t{}\t{}\n",
++            "{}\t{:?}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+@@ -370 +359,0 @@
+-            observed.publisher,
+@@ -376,19 +365,5 @@
+-        match &entry.registry {
+-            Some((expected, _)) if &observation != expected => {
+-                return Err(format!("attempted={attempt} completed={index} registry mismatch {observation:?} != {expected:?}").into());
+-            }
+-            Some((_, image)) if result.machine_code() != image => {
+-                return Err(format!(
+-                    "attempted={attempt} completed={index} {} RV64 image bytes differ",
+-                    case.id
+-                )
+-                .into());
+-            }
+-            None if index < entries.len() => {
+-                fs::write(registry.join(case.id), &observation)?;
+-                fs::write(
+-                    registry.join(format!("{}.bin", case.id)),
+-                    result.machine_code(),
+-                )?;
+-            }
+-            _ => {}
++        if observation != entry.oracle || result.machine_code() != entry.image {
++            return Err(format!(
++                "attempted={attempt} completed={index} {} registry mismatch {observation:?} != {:?} or image bytes differ",
++                case.id, entry.oracle
++            ).into());
+@@ -396,8 +370,0 @@
+-        black_box(&result);
+-        writeln!(
+-            output,
+-            "{}\t{total_ns}\t{}\t{}",
+-            case.id,
+-            observed.construction.as_nanos(),
+-            observed.execution.as_nanos()
+-        )?;
+@@ -413,3 +380,5 @@
+-    println!("summary attempted={count} completed={} mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns={}",
+-        completed, start.elapsed().as_nanos());
+-    output.flush()?;
++    println!(
++        "summary attempted={count} completed={} mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns={}",
++        completed,
++        start.elapsed().as_nanos()
++    );

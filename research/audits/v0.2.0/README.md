@@ -240,3 +240,23 @@ extensible by increment. I did **not** choose "…with material correctness gaps
 demonstrated in shipped behaviour; AUD-001 is a verification-coverage gap contained by tests. That disposition is
 conditional on closing AUD-001 and AUD-002(a) before the next opcode lands; if the project begins to describe the
 verifier as semantic assurance, the disposition would need to be revisited.
+
+## 11. Follow-up — AUD-002 acceptance on 2026-12-02
+
+The original v0.2.0 finding recorded a retained UART worker per native executor and a thread-spawn
+panic on the 4,096th execution on macOS arm64 with crates.io rvemu 0.0.11. That observation applies
+to the audited revision `b10666d` and its interactive constructor. [Original finding](findings.md#aud-002--each-rvemu-executor-leaks-an-os-thread-the-4096th-execution-in-a-process-panics-medium) · [Original capture](results/thread-leak.txt) · [Upstream issue #41](https://github.com/d0iasm/rvemu/issues/41)
+
+The maintainer accepted The Judgment and marked **AUD-002 RESOLVED** for Ferreth's canonical native
+executor. On the validated production revision `aab67b85cbaf342b298c313e546a3c191334c669`, it uses
+the headless constructor from `ferrum-rv-v0.1.0`, resolved to
+`c484893f501086c37c0a6ef6ca2441d49c944e76`. This constructor avoids creating the native stdin
+worker. The permanent 12-frame regression and its 5,000-frame opt-in passed on macOS arm64 and
+Linux arm64. The two macOS resource campaigns and WASM compiler-library compilation also passed.
+**NOT TESTED** · WASM runtime, Linux x86_64, Linux RSS and allocation endurance, and Ferreth CI.
+[RF-037](../../../docs/research/the-four-engines.md) · [The Judgment results and attempts](../../four-engines/judgment/results.txt)
+
+The historical interactive constructor retains its UART worker limitation. The inherited 1 GiB DRAM
+backing, ROM and device-tree generation, external `dtc` invocation, and `rvemu.dts` and `rvemu.dtb`
+working-directory writes remain costs of native execution. AUD-008 remains pending as a separate
+raw-image fault finding. [AUD-008](findings.md#aud-008--rvemu-leniencies-and-an-inclusive-bound-dram-panic-could-mask-or-crash-on-a-bad-image-low-del--src)

@@ -1,0 +1,49 @@
+platform	gate	exit	command
+macOS	tree	0	cargo tree --frozen -i rvemu
+macOS	fmt	0	cargo fmt --all -- --check
+macOS	wasm-lib	0	cargo check --frozen -j 2 -p ferreth-compiler --lib --target wasm32-unknown-unknown
+macOS	build	0	cargo build --frozen -j 2 --workspace
+macOS	lifecycle	0	env -u FERRETH_AUD002_ENDURANCE cargo test --frozen -j 2 -p ferreth-compiler --test rv64_lifecycle -- --nocapture
+macOS	workspace	0	env -u FERRETH_AUD002_ENDURANCE cargo test --frozen -j 2 --workspace --no-fail-fast
+macOS	focused	0	cargo test --frozen -j 2 -p ferreth-compiler --test rv64_executor --test rv64_guest_initialization --test rv64_guest_memory --test rv64_guest_result --test rv64_final_image --test rv64_execution --test rv64_frame_gas -- --test-threads=1
+macOS	orchestrator	0	cargo test --frozen -j 2 -p ferreth-compiler --lib orchestrator::tests -- --test-threads=1
+macOS	portable	0	cargo test --frozen -j 2 -p ferreth-conformance --test adr002_frame_gas --test rc_revm_conformance -- --test-threads=1
+macOS	push32	0	cargo test --frozen -j 2 -p ferreth-conformance --test push32_conformance -- --nocapture --test-threads=1
+macOS	frozen	0	env FERRETH_GHOST_ACTUAL=$logs/canonical.tsv cargo test --frozen -j 2 -p ferreth-conformance --test ghost_of_ro_baseline -- --ignored --test-threads=1
+macOS	identity	0	cmp research/ghost-of-ro/baseline.tsv $logs/canonical.tsv
+macOS	capacity	0	cargo test --frozen -j 2 -p ferreth-compiler --lib capacity -- --ignored --nocapture --test-threads=1
+macOS	historical-capacity	0	cargo test --frozen -j 2 -p ferreth-linking-spike --test capacity_probe -- --ignored --nocapture --test-threads=1
+macOS	arithmetic	0	cargo run --frozen -j 2 -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
+macOS	guest	0	cargo run --frozen -j 2 -p ferreth-conformance -- bench guest --format json
+macOS	bench-guest-identity	0	cmp research/ghost-of-ro/guest-benchmarks.json $logs/guest.stdout
+macOS	bench-arithmetic-identity	0	python3 -c 'import json,sys; a,b=map(lambda p: json.load(open(p)),sys.argv[1:]); assert a == b' runs/rv64-arithmetic.json $logs/arithmetic.stdout
+macOS	clippy	0	cargo clippy --frozen -j 2 --workspace --all-targets -- -D warnings
+macOS	rustdoc	0	env RUSTDOCFLAGS='-D warnings' cargo doc --frozen -j 2 -p ferreth-compiler --no-deps
+Linux arm64	kernel	0	uname -a
+Linux arm64	distro	0	cat /etc/os-release
+Linux arm64	apt-https	0	sed -i s@http://deb.debian.org@https://deb.debian.org@g /etc/apt/sources.list.d/debian.sources
+Linux arm64	apt-index	0	apt-get update
+Linux arm64	apt-dtc	0	apt-get install -y --no-install-recommends device-tree-compiler
+Linux arm64	dtc	0	dtc --version
+Linux arm64	rustup	0	rustup toolchain install 1.98.1 --profile minimal
+Linux arm64	rustc	0	rustc -Vv
+Linux arm64	cargo	0	cargo -V
+Linux arm64	fetch	0	cargo fetch --locked --target aarch64-unknown-linux-gnu
+Linux arm64	tree	0	cargo tree --frozen -i rvemu
+Linux arm64	lifecycle	0	env -u FERRETH_AUD002_ENDURANCE cargo test --frozen -j 2 -p ferreth-compiler --test rv64_lifecycle -- --nocapture
+Linux arm64	lifecycle-endurance	0	env FERRETH_AUD002_ENDURANCE=1 cargo test --frozen --release -j 2 -p ferreth-compiler --test rv64_lifecycle -- --nocapture
+Linux arm64	workspace	0	env -u FERRETH_AUD002_ENDURANCE cargo test --frozen -j 2 --workspace --no-fail-fast
+Linux arm64	build	0	cargo build --frozen -j 2 --workspace
+Linux arm64	canonical	0	env FERRETH_GHOST_ACTUAL=/work/logs/canonical.tsv cargo test --frozen -j 2 -p ferreth-conformance --test ghost_of_ro_baseline -- --ignored --test-threads=1
+Linux arm64	canonical-identity	0	cmp research/ghost-of-ro/baseline.tsv /work/logs/canonical.tsv
+Linux	initial-apt-index	100	apt-get update (default container user)
+macOS	endurance-build	0	CARGO_TARGET_DIR="$lab/release-target" cargo test --frozen --release -j 2 -p ferreth-compiler --test rv64_lifecycle --no-run --message-format=json
+macOS	endurance-first-timing-wrapper	1	env FERRETH_AUD002_ENDURANCE=1 /usr/bin/time -l "$lifecycle_binary" --nocapture
+macOS	endurance-test-process	0	env FERRETH_AUD002_ENDURANCE=1 "$lifecycle_binary" --nocapture (Python subprocess, child status)
+macOS	phase-3b-example-build	0	CARGO_TARGET_DIR="$lab/release-target" cargo build --frozen --release -j 2 -p ferreth-compiler --example judgment_endurance
+macOS	phase-3b-A	0	python3 "$evidence/phase-3b/measure.py" "$binary" A 5000 "$evidence/phase-3b" "$lab/campaign-A" compare headless
+macOS	phase-3b-B-overlapping	1	python3 "$evidence/phase-3b/measure.py" "$binary" B 5000 "$evidence/phase-3b" "$lab/campaign-B" compare headless
+macOS	audit-differential-20261129	0	bash "$diff_probe/run.sh" 20261129 6000
+macOS	audit-differential-7	0	bash "$diff_probe/run.sh" 7 6000
+macOS	audit-original-verifier	0	CARGO_TARGET_DIR="$lab/candidate/target" cargo test --frozen -j 2 -p ferreth-compiler --lib verifier_single_word_corruption_sweep -- --ignored --nocapture
+macOS	phase-3b-B-isolated	0	python3 "$evidence/phase-3b/measure.py" "$binary" B 5000 "$evidence/phase-3b" "$lab/campaign-B-isolated" compare headless
