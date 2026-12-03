@@ -26,11 +26,16 @@ guest, runs it in `rvemu`, and validates its published result.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
+Native builds use the ferrum-rv headless constructor and create a fresh
+executor for each frame. WASM builds use rvemu's browser UART constructor.
+The AUD-002 lifecycle regression runs on macOS and Linux.
+[Lifecycle checks and platform evidence](../../docs/research/the-four-engines.md#phase-4--the-binding)
+
 Run from the repository root using the [recorded toolchain and lockfile versions](../../README.md#getting-started).
 
 ```sh
-cargo run --locked -p ferreth-compiler -- execute --bytecode 600560030100
-cargo test --locked -p ferreth-compiler
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560030100
+cargo test --frozen -p ferreth-compiler
 ```
 
 Append `--gas U64` to `execute --bytecode HEX` to pass an explicit budget in
@@ -56,8 +61,8 @@ modulo 2^256. Use `translate` or `Opcode::assembly` to inspect the standalone
 pointer-based routines and `execution::Rv64Runner` to execute them.
 
 ```sh
-cargo run --locked -p ferreth-compiler -- translate --op ADD
-cargo run --locked -p ferreth-compiler -- translate --op SUB
+cargo run --frozen -p ferreth-compiler -- translate --op ADD
+cargo run --frozen -p ferreth-compiler -- translate --op SUB
 ```
 
 ## Reproducible RV64 execution baseline
@@ -70,7 +75,7 @@ running the command and validate the complete stdout stream.
 [Benchmark stdout requirements](../../docs/runbooks/benchmark.md#json-stdout)
 
 ```sh
-cargo run --locked --release -p ferreth-conformance -- \
+cargo run --frozen --release -p ferreth-conformance -- \
   bench --op ALL --cases 1000 --seed 42 --format json \
   > runs/rv64-arithmetic-candidate.json
 ```

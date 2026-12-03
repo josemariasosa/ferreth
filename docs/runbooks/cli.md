@@ -27,8 +27,8 @@ Replace the retired `rv64::codegen::generate_guest_*` generators and
 translation can migrate to either of these CLI commands.
 
 ```sh
-cargo run --locked -p ferreth-compiler -- execute --op PUSH1 --value 5
-cargo run --locked -p ferreth-compiler -- execute --bytecode 600500 --gas 3
+cargo run --frozen -p ferreth-compiler -- execute --op PUSH1 --value 5
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 600500 --gas 3
 ```
 
 The standalone ADD/SUB APIs `Opcode::assembly` and `execution::Rv64Runner`
@@ -46,10 +46,11 @@ continue to serve the arithmetic routines.
   the separate `ferreth-conformance` package, not the compiler CLI. No separate
   RV64 assembler command is used by these CLI operations.
 
-Pass `--locked` to Cargo to use the checked-in dependency versions.
+Populate a fresh Cargo cache with `cargo fetch --locked`, then use `--frozen`
+for subsequent commands. [Toolchain and dependency versions](../../README.md#getting-started)
 
 ```sh
-cargo run --locked -p ferreth-compiler -- <command> [arguments]
+cargo run --frozen -p ferreth-compiler -- <command> [arguments]
 ```
 
 ## Command reference
@@ -62,8 +63,8 @@ command prints usage to stderr and exits 1.
 
 | Invocation | Purpose and valid arguments | Output |
 | --- | --- | --- |
-| `cargo run --locked -p ferreth-compiler -- translate --op ADD` | Generate the arithmetic `ADD` RV64 assembly. `--op` must be `ADD` or `SUB` for arithmetic translation. | GNU-style `.text` assembly for the routine. |
-| `cargo run --locked -p ferreth-compiler -- translate --op SUB` | Generate the arithmetic `SUB` RV64 assembly. | GNU-style `.text` assembly for the routine. |
+| `cargo run --frozen -p ferreth-compiler -- translate --op ADD` | Generate the arithmetic `ADD` RV64 assembly. `--op` must be `ADD` or `SUB` for arithmetic translation. | GNU-style `.text` assembly for the routine. |
+| `cargo run --frozen -p ferreth-compiler -- translate --op SUB` | Generate the arithmetic `SUB` RV64 assembly. | GNU-style `.text` assembly for the routine. |
 
 Phase 4C intentionally removed `translate --op PUSH1 --value 5` and the
 public unlinked RV64 artifact API (`generate_guest_*`, `GeneratedRv64`
@@ -77,12 +78,12 @@ translation is reproducible at the detached historical pin.
 
 | Invocation | Purpose and valid arguments | Output |
 | --- | --- | --- |
-| `cargo run --locked -p ferreth-compiler -- execute --op PUSH1 --value 5` | Run an isolated `PUSH1` guest operation. `--value` is `0..255` (decimal or `0x`-prefixed). | Linked executable assembly, machine-code words, final guest stack, and total/body/termination instruction counts. |
-| `cargo run --locked -p ferreth-compiler -- execute --op ADD --a 5 --b 3` | Run isolated guest `ADD`. `--a` and `--b` are values parseable as EVM `U256` words. The initial stack is `[a, b]`. | Opcode, initial stack, final guest status, final stack, and dynamic RV64 instruction count. |
-| `cargo run --locked -p ferreth-compiler -- execute --op SUB --a 5 --b 3` | Run isolated guest `SUB` with the same `U256` arguments and initial-stack order. `SUB` evaluates the top item minus the item below it (`b - a`). | For this example the result wraps to `2^256 - 2`; output includes the status, final stack, and dynamic count. |
-| `cargo run --locked -p ferreth-compiler -- execute --op POP` | Run isolated guest `POP` with one initialized zero word. | Final status, empty final stack, and dynamic RV64 instruction count. |
-| `cargo run --locked -p ferreth-compiler -- execute --op DUP1` | Run isolated guest `DUP1` with one initialized zero word. | Final status, duplicated stack, and dynamic RV64 instruction count. |
-| `cargo run --locked -p ferreth-compiler -- execute --bytecode 600560035000 --gas 10` | Run a supported bytecode frame with an explicit budget. | Decoded instructions, final status, initial and remaining frame gas, gross gas used, final stack, and dynamic RV64 instruction count. A guest exception adds its name and code. |
+| `cargo run --frozen -p ferreth-compiler -- execute --op PUSH1 --value 5` | Run an isolated `PUSH1` guest operation. `--value` is `0..255` (decimal or `0x`-prefixed). | Linked executable assembly, machine-code words, final guest stack, and total/body/termination instruction counts. |
+| `cargo run --frozen -p ferreth-compiler -- execute --op ADD --a 5 --b 3` | Run isolated guest `ADD`. `--a` and `--b` are values parseable as EVM `U256` words. The initial stack is `[a, b]`. | Opcode, initial stack, final guest status, final stack, and dynamic RV64 instruction count. |
+| `cargo run --frozen -p ferreth-compiler -- execute --op SUB --a 5 --b 3` | Run isolated guest `SUB` with the same `U256` arguments and initial-stack order. `SUB` evaluates the top item minus the item below it (`b - a`). | For this example the result wraps to `2^256 - 2`; output includes the status, final stack, and dynamic count. |
+| `cargo run --frozen -p ferreth-compiler -- execute --op POP` | Run isolated guest `POP` with one initialized zero word. | Final status, empty final stack, and dynamic RV64 instruction count. |
+| `cargo run --frozen -p ferreth-compiler -- execute --op DUP1` | Run isolated guest `DUP1` with one initialized zero word. | Final status, duplicated stack, and dynamic RV64 instruction count. |
+| `cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560035000 --gas 10` | Run a supported bytecode frame with an explicit budget. | Decoded instructions, final status, initial and remaining frame gas, gross gas used, final stack, and dynamic RV64 instruction count. A guest exception adds its name and code. |
 
 `--op ADD` and `--op SUB` require both `--a` and `--b`. For the isolated
 guest wrappers, `--a` is the lower stack item and `--b` is the top item. EVM
@@ -101,7 +102,7 @@ prefix. For example, `--gas 2` and `--gas 0x2` are equivalent. Omitting
 `--gas` uses `u64::MAX` (18446744073709551615).
 
 ```sh
-cargo run --locked -p ferreth-compiler -- execute --bytecode 5a00 --gas 0x2
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 5a00 --gas 0x2
 ```
 
 ```text
@@ -147,7 +148,7 @@ gross used 3080, 1024 unchanged stack words, and 17,429 RV64 instructions.
 Statically disassemble EVM bytecode:
 
 ```sh
-cargo run --locked -p ferreth-compiler -- decode --bytecode 6005600350
+cargo run --frozen -p ferreth-compiler -- decode --bytecode 6005600350
 ```
 
 See the [EVM Bytecode Disassembler](decode.md) runbook for output details,
@@ -158,7 +159,7 @@ Check the `dtc` prerequisite before capturing JSON output.
 [Benchmark stdout requirements](benchmark.md#json-stdout)
 
 ```sh
-cargo run --locked -p ferreth-conformance -- bench --op ADD --cases 100 --format json
+cargo run --frozen -p ferreth-conformance -- bench --op ADD --cases 100 --format json
 ```
 
 See the [Benchmark Runbook](benchmark.md) for supported options and report

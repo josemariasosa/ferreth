@@ -7,7 +7,7 @@ use super::{ExecutionReport, ExecutorError, IntegerRegister, Rv64Executor};
 const DRAM_SIZE: u64 = 1024 * 1024 * 1024;
 const DRAM_END: u64 = DRAM_BASE + DRAM_SIZE;
 
-/// Executor implementation backed by rvemu 0.0.11.
+/// Executor implementation backed by the ferrum-rv release of rvemu 0.0.11.
 pub struct RvemuExecutor {
     emulator: Emulator,
 }
@@ -18,6 +18,10 @@ impl RvemuExecutor {
 
     pub fn new() -> Result<Self, ExecutorError> {
         Ok(Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            emulator: Emulator::new_headless(),
+            // WASM uses the browser UART and has no native stdin worker.
+            #[cfg(target_arch = "wasm32")]
             emulator: Emulator::new(),
         })
     }

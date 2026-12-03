@@ -11,4 +11,4 @@ asm-rs = { version = "0.2.0", default-features = false, features = [
     "riscv",
 ] }
 alloy-primitives = "1.7.3"
-rvemu = "0.0.11"
+rvemu = { git = "https://github.com/josemariasosa/ferrum-rv.git", tag = "ferrum-rv-v0.1.0" }

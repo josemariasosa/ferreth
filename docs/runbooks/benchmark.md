@@ -37,9 +37,9 @@ below. This is a known limitation in v0.2.0.
 Run commands from the workspace root:
 
 ```sh
-cargo run --locked -p ferreth-conformance -- bench --op ADD --cases 1000 --seed 42 --format json
-cargo run --locked -p ferreth-conformance -- bench --op SUB --cases 1000 --seed 42 --format json
-cargo run --locked -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
+cargo run --frozen -p ferreth-conformance -- bench --op ADD --cases 1000 --seed 42 --format json
+cargo run --frozen -p ferreth-conformance -- bench --op SUB --cases 1000 --seed 42 --format json
+cargo run --frozen -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
 ```
 
 The current CLI accepts the following options:
@@ -81,7 +81,7 @@ per operation, in addition to 12 directed cases. Generate a candidate for
 comparison with that reference using:
 
 ```sh
-cargo run --locked -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
+cargo run --frozen -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
 ```
 
 | Operation | Successful cases | Dynamic instructions per case | Dynamic instructions total | Routine words | FNV-1a machine-code hash |
@@ -104,7 +104,7 @@ not establish byte-for-byte equivalence with the lost historical artifact.
 The current guest benchmark command is:
 
 ```sh
-cargo run --locked -p ferreth-conformance -- bench guest --format json
+cargo run --frozen -p ferreth-conformance -- bench guest --format json
 ```
 
 The equivalent `--format=json` spelling is also accepted. The JSON schema has
@@ -180,12 +180,12 @@ both the benchmark and parser exit statuses.
 ```sh
 capture="$(mktemp -d)"
 
-cargo run --locked -p ferreth-conformance -- \
+cargo run --frozen -p ferreth-conformance -- \
   bench --op ALL --cases 1000 --seed 42 --format json \
   > "$capture/arithmetic.stdout"
 python3 -m json.tool "$capture/arithmetic.stdout"
 
-cargo run --locked -p ferreth-conformance -- bench guest --format json \
+cargo run --frozen -p ferreth-conformance -- bench guest --format json \
   > "$capture/guest.stdout"
 python3 -m json.tool "$capture/guest.stdout"
 ```

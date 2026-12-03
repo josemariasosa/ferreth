@@ -125,27 +125,32 @@ and `translate --op PUSH1` have been removed.
 
 ## Getting Started
 
-The recorded cutover checks used Rust and Cargo 1.98.1 on
-`aarch64-apple-darwin`. Use the checked-in `Cargo.lock` with `--locked`.
-The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0, and `rvemu`
-0.0.11. The separate `ferreth-conformance` crate uses REVM 43.0.3
-with `revm-interpreter` 43.0.2 resolved in the lockfile.
-[Lockfile](Cargo.lock) · [Cutover evidence](research/guest-linking/phase-2.4-public-cutover.md)
+The recorded checks used Rust and Cargo 1.98.1 on `aarch64-apple-darwin`.
+Populate a fresh Cargo cache with `cargo fetch --locked`. After dependency
+resolution, build, run and test with `--frozen` and the checked-in `Cargo.lock`.
+Native execution requires `dtc` on `PATH`.
+
+The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv's
+`rvemu` 0.0.11 from release tag `ferrum-rv-v0.1.0`. The lockfile resolves the tag
+to the validated commit `c484893f501086c37c0a6ef6ca2441d49c944e76`. Published
+ferrum-rv release tags must never be reassigned. The separate
+`ferreth-conformance` crate uses REVM 43.0.3 with `revm-interpreter` 43.0.2 resolved
+in the lockfile. [Lockfile](Cargo.lock) · [Integration evidence](docs/research/the-four-engines.md#phase-4--the-binding)
 
 From the repository root, run the full workspace regression suite.
 
 ```bash
-cargo test --locked --workspace --no-fail-fast
+cargo test --frozen --workspace --no-fail-fast
 ```
 
-The default `cargo test --locked` runs compiler tests. The workspace suite
+The default `cargo test --frozen` runs compiler tests. The workspace suite
 also runs all 508 migrated PUSH32 programs against direct Cancun REVM.
 [PUSH32 implementation checkpoint](docs/plans/giant-word.md#implementation-checkpoint)
 
 Execute a simple EVM program:
 
 ```bash
-cargo run --locked -p ferreth-compiler -- execute --bytecode 600560030100 --gas 9
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560030100 --gas 9
 ```
 
 This program uses two PUSH1s, ADD and STOP to produce stack `[8]` with
@@ -154,14 +159,14 @@ zero gas remaining from a frame budget of 9.
 Inspect the standalone RV64 ADD routine:
 
 ```bash
-cargo run --locked -p ferreth-compiler -- translate --op ADD
+cargo run --frozen -p ferreth-compiler -- translate --op ADD
 ```
 
 Run the arithmetic benchmarks with a working `dtc` on `PATH` for JSON
 capture. [Benchmark stdout requirements](docs/runbooks/benchmark.md#json-stdout)
 
 ```bash
-cargo run --locked -p ferreth-conformance -- \
+cargo run --frozen -p ferreth-conformance -- \
   bench --op ALL --cases 1000 --seed 42 --format json
 ```
 
