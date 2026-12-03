@@ -1,0 +1,41 @@
+ProductName:		macOS
+ProductVersion:		27.2.1
+BuildVersion:		26B131
+Darwin 27.2.0 arm64
+rustc 1.98.1 (48a229cea 2026-09-01)
+binary: rustc
+commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985
+commit-date: 2026-09-01
+host: aarch64-apple-darwin
+release: 1.98.1
+LLVM version: 22.1.8
+cargo 1.98.1 (797e8a9bc 2026-08-05)
+Version: DTC 1.8.1
+Python 3.9.6
+
+Registry dependency
+rvemu v0.0.11
+└── ferreth-compiler v0.2.0 ($lab/control/crates/ferreth-compiler)
+
+Candidate dependency
+rvemu v0.0.11 ($lab/ferrum-rv)
+└── ferreth-compiler v0.2.0 ($lab/candidate/crates/ferreth-compiler)
+
+Candidate release probe constructor call from otool -tvV
+0000000100012e94	bl	__RNvMNtCslY1MhGTxOcC_5rvemu8emulatorNtB2_8Emulator12new_headless
+
+Control release probe constructor call from otool -tvV
+0000000100012e94	bl	__RNvMNtCsckGts7QqIpD_5rvemu8emulatorNtB2_8Emulator3new
+
+Fork-library WASM check completed with inherited VirtqAvail::flags warning.
+
+Native experimental Ferreth adapter WASM check
+error: failed to download `jiff-tzdb v0.1.10`
+
+Caused by:
+  attempting to make an HTTP request, but --frozen was specified
+
+Linux availability
+Docker daemon unreachable on the user socket. No existing Linux runtime was available.
+
+Inherited filesystem effects: the empty-frame scratch run created rvemu.dts (2149 bytes) and rvemu.dtb (1598 bytes).

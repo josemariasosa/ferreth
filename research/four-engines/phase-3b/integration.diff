@@ -1,0 +1,31 @@
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -7,3 +7,6 @@
+     "research/guest-linking/phase-1",
+ ]
+ default-members = ["crates/ferreth-compiler"]
++
++[patch.crates-io]
++rvemu = { path = "../ferrum-rv" }
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -2593,8 +2593,6 @@
+ [[package]]
+ name = "rvemu"
+ version = "0.0.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e2cf2d0137e679b050f594199a7fddd31f06a80be7c8dc572cee89fa850e732b"
+ dependencies = [
+  "js-sys",
+  "wasm-bindgen",
+--- a/crates/ferreth-compiler/src/rv64/executor/rvemu.rs
++++ b/crates/ferreth-compiler/src/rv64/executor/rvemu.rs
+@@ -18,7 +18,7 @@
+ 
+     pub fn new() -> Result<Self, ExecutorError> {
+         Ok(Self {
+-            emulator: Emulator::new(),
++            emulator: Emulator::new_headless(),
+         })
+     }
+ 

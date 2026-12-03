@@ -1,0 +1,62 @@
+input: $lab/candidate/target/audit-v0.2.0/diff-20261129.jsonl
+cases: 6063  admitted: 5891  rejected-by-model: 172 (agree 172)  rv64-model-checked: 5891
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'stop-tail': 341, 'random': 5426, 'inject-unsupported': 233}
+ferreth outcome classes among admitted:
+  ('success', None): 3964
+  ('halt', 'OutOfGas'): 1509
+  ('halt', 'StackUnderflow'): 365
+  ('halt', 'StackOverflow'): 53
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 56
+MISMATCHES: 0
+
+input: $lab/candidate/target/audit-v0.2.0/diff-7.jsonl
+cases: 6063  admitted: 5920  rejected-by-model: 143 (agree 143)  rv64-model-checked: 5920
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'random': 5422, 'stop-tail': 367, 'inject-unsupported': 211}
+ferreth outcome classes among admitted:
+  ('success', None): 3952
+  ('halt', 'OutOfGas'): 1523
+  ('halt', 'StackUnderflow'): 381
+  ('halt', 'StackOverflow'): 64
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 50
+MISMATCHES: 0
+
+PROBE bytecode=60077f070e151c232a31383f464d545b626970777e858c939aa1a8afb6bdc4cbd2d9e080505a010300
+PROBE words=278
+SUMMARY kind total nop_accepted flip_accepted
+SUMMARY arithmetic 102 0 0
+SUMMARY binary_stack_underflow 10 0 0
+SUMMARY dup1 24 0 0
+SUMMARY gas 19 0 0
+SUMMARY normal 9 0 0
+SUMMARY out_of_gas 10 0 0
+SUMMARY pop 12 0 0
+SUMMARY push1 19 0 0
+SUMMARY push1_stack_overflow 10 0 0
+SUMMARY push32 62 0 0
+SUMMARY stop 1 0 0
+WITNESS (stack printed bottom..top; each mutant verified with both production layers)
+WITNESS W1 PUSH1 immediate 7->6
+WITNESS   bytecode=6007
+WITNESS   original : Normal exc=0 stack=["0x7"] remaining=999997
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x6"] remaining=999997
+WITNESS W2 DUP1 wrong source limb
+WITNESS   bytecode=600780
+WITNESS   original : Normal exc=0 stack=["0x7", "0x7"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x7", "0x0"] remaining=999994
+WITNESS W3 PUSH1 drops s1 increment
+WITNESS   bytecode=60076008
+WITNESS   original : Normal exc=0 stack=["0x7", "0x8"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x8"] remaining=999994
+WITNESS W4 DUP1 drops s1 increment (second occurrence)
+WITNESS   bytecode=600780
+WITNESS   original : Normal exc=0 stack=["0x7", "0x7"] remaining=999994
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=["0x7"] remaining=999994
+WITNESS C1 PUSH32 drops s1 increment (control)
+WITNESS   bytecode=7faaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+WITNESS   original : Normal exc=0 stack=["0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] remaining=999997
+WITNESS   mutant   : verifier_accepts=false Normal exc=0 stack=[] remaining=999997
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 122 filtered out; finished in 0.32s

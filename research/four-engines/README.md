@@ -81,3 +81,7 @@ cargo run --locked -p ferreth-conformance -- bench guest --format json
 ```
 
 For the release checkpoint, also apply the unfiltered workspace suite, opt-ins and capacity gates, differential and corruption campaigns, formatting, frozen build, Clippy, Rustdoc and CI. The release artifacts carry the exact established commands and expected observations. [Proposed v0.2.1 gates](../../docs/bitacora/2026-11-29.md#proposed-v021-release-acceptance) · [Established acceptance commands](../../docs/releases/v0.2.0-acceptance.md) · [Audit campaigns](../audits/v0.2.0/README.md#4-reproduction) · [Benchmark runbook](../../docs/runbooks/benchmark.md)
+
+## Phase 3B — The Trial of Endurance
+
+The macOS arm64 run completed both 5,000-frame campaigns with one native thread and validated every frame against expected guest state and bounded registry observations. The annex holds the exact revisions, scratch patch, executable replay, resource checkpoints, platform dispositions and regression results. [Phase 3B laboratory](phase-3b/README.md)

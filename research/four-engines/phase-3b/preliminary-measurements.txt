@@ -1,0 +1,44 @@
+Preliminary buffered harness runs (superseded by fixed-buffer measurements)
+Initial Campaign A completed its explicit frame and checkpoint protocol.
+The supervisor raced normal child teardown, lost its exit status, and reported
+PermissionError: [Errno 1] Operation not permitted while attempting killpg.
+
+campaign-a-initial
+checkpoint drop 5000
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=56656235750
+checkpoint settled 5000
+done
+0.056,baseline,0,1,2375680,500513030144
+2.881,drop,250,1,1076805632,501586771968
+14.172,drop,1250,1,1076871168,501586771968
+28.535,drop,2500,1,1076953088,501586771968
+42.676,drop,3750,1,1077035008,501586771968
+56.710,drop,5000,1,1077116928,501586771968
+61.750,settled,5000,1,1077116928,501586771968
+
+campaign-a
+result=PASS exit=0 wall_seconds=61.302 sampled_peak_rss_bytes=1077149696 rusage_peak_rss_bytes=1077166080 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=56165766958
+0.055,baseline,0,1,2375680,500513685504
+2.995,drop,250,1,1076838400,501587427328
+14.090,drop,1250,1,1076903936,501587427328
+28.171,drop,2500,1,1076985856,501587427328
+42.272,drop,3750,1,1077067776,501587427328
+56.222,drop,5000,1,1077149696,501587427328
+61.245,settled,5000,1,1077149696,501587427328
+
+campaign-b
+result=PASS exit=0 wall_seconds=72.209 sampled_peak_rss_bytes=1081458688 rusage_peak_rss_bytes=1081475072 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=67042827542
+0.057,baseline,0,1,5079040,500513472512
+2.945,drop,250,1,1080164352,501587214336
+15.235,drop,1250,1,1081131008,501587214336
+31.430,drop,2500,1,1081458688,501587214336
+47.980,drop,3750,1,1081458688,501587214336
+67.102,drop,5000,1,1081458688,501587214336
+72.153,settled,5000,1,1081458688,501587214336
+
+A gained exactly 19 successive 16 KiB pages from drop 250 to drop 5,000.
+The preliminary harness retained one 64-byte timing row per frame. Its RSS
+trend was rerun with rows streamed through a fixed output buffer and added
+Darwin malloc zone statistics to check the attribution.

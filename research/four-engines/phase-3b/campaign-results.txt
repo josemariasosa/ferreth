@@ -1,0 +1,24 @@
+oracle-a
+result=PASS exit=0 wall_seconds=5.324 sampled_peak_rss_bytes=2670592 rusage_peak_rss_bytes=2686976 max_native_threads=2 reason=process exited
+summary attempted=1 completed=1 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=43762583
+oracle-b
+result=PASS exit=0 wall_seconds=5.722 sampled_peak_rss_bytes=1080852480 rusage_peak_rss_bytes=1080868864 max_native_threads=17 reason=process exited
+summary attempted=16 completed=16 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=541768541
+control-a64
+result=PASS exit=0 wall_seconds=6.101 sampled_peak_rss_bytes=1077936128 rusage_peak_rss_bytes=1077952512 max_native_threads=65 reason=process exited
+summary attempted=64 completed=64 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=918391833
+candidate-a64
+result=PASS exit=0 wall_seconds=6.071 sampled_peak_rss_bytes=1076805632 rusage_peak_rss_bytes=1076822016 max_native_threads=1 reason=process exited
+summary attempted=64 completed=64 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=919289417
+control-b64
+result=PASS exit=0 wall_seconds=6.080 sampled_peak_rss_bytes=1080541184 rusage_peak_rss_bytes=1080557568 max_native_threads=65 reason=process exited
+summary attempted=64 completed=64 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=919866417
+candidate-b64
+result=PASS exit=0 wall_seconds=6.066 sampled_peak_rss_bytes=1079443456 rusage_peak_rss_bytes=1079459840 max_native_threads=1 reason=process exited
+summary attempted=64 completed=64 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=902974916
+campaign-a
+result=PASS exit=0 wall_seconds=105.267 sampled_peak_rss_bytes=1076805632 rusage_peak_rss_bytes=1076805632 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=89920306333
+campaign-b
+result=PASS exit=0 wall_seconds=93.442 sampled_peak_rss_bytes=1080410112 rusage_peak_rss_bytes=1080426496 max_native_threads=1 reason=process exited
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=78235612292

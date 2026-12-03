@@ -1,0 +1,20 @@
+gate	exit	command
+tree	0	cargo tree --frozen -i rvemu
+fmt	0	cargo fmt --all -- --check
+wasm-lib	0	cargo check --frozen --manifest-path $lab/wasm/Cargo.toml -j 2 -p rvemu --lib --target wasm32-unknown-unknown
+build	0	cargo build --frozen -j 2 --workspace
+workspace	0	cargo test --frozen -j 2 --workspace --no-fail-fast
+focused	0	cargo test --frozen -j 2 -p ferreth-compiler --test rv64_executor --test rv64_guest_initialization --test rv64_guest_memory --test rv64_guest_result --test rv64_final_image --test rv64_execution --test rv64_frame_gas -- --test-threads=1
+orchestrator	0	cargo test --frozen -j 2 -p ferreth-compiler --lib orchestrator::tests -- --test-threads=1
+portable	0	cargo test --frozen -j 2 -p ferreth-conformance --test adr002_frame_gas --test rc_revm_conformance -- --test-threads=1
+push32	0	cargo test --frozen -j 2 -p ferreth-conformance --test push32_conformance -- --nocapture --test-threads=1
+frozen	0	env FERRETH_GHOST_ACTUAL=$lab/gate-logs/canonical.tsv cargo test --frozen -j 2 -p ferreth-conformance --test ghost_of_ro_baseline -- --ignored --test-threads=1
+identity	0	cmp research/ghost-of-ro/baseline.tsv $lab/gate-logs/canonical.tsv
+capacity	0	cargo test --frozen -j 2 -p ferreth-compiler --lib capacity -- --ignored --nocapture --test-threads=1
+historical-capacity	0	cargo test --frozen -j 2 -p ferreth-linking-spike --test capacity_probe -- --ignored --nocapture --test-threads=1
+arithmetic	0	cargo run --frozen -j 2 -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json
+guest	0	cargo run --frozen -j 2 -p ferreth-conformance -- bench guest --format json
+bench-guest-identity	0	cmp research/ghost-of-ro/guest-benchmarks.json $lab/gate-logs/guest.stdout
+bench-arithmetic-identity	0	python3 -c import json,sys; a,b=map(lambda p: json.load(open(p)),sys.argv[1:]); assert a == b runs/rv64-arithmetic.json $lab/gate-logs/arithmetic.stdout
+clippy	0	cargo clippy --frozen -j 2 --workspace --all-targets -- -D warnings
+rustdoc	0	env RUSTDOCFLAGS=-D warnings cargo doc --frozen -j 2 -p ferreth-compiler --no-deps
