@@ -1,0 +1,25 @@
+dropped=0 sample=first time=2026-12-03T01:31:04Z
+threads=1
+  PID    RSS      VSZ
+66145   1920 488782032
+dropped=25 sample=first time=2026-12-03T01:31:08Z
+threads=26
+  PID    RSS      VSZ
+66145 1051056 489886608
+dropped=50 sample=first time=2026-12-03T01:31:13Z
+threads=51
+  PID    RSS      VSZ
+66145 1051488 489942608
+dropped=75 sample=first time=2026-12-03T01:31:17Z
+threads=76
+  PID    RSS      VSZ
+66145 1051920 489998608
+dropped=100 sample=first time=2026-12-03T01:31:22Z
+threads=101
+  PID    RSS      VSZ
+66145 1052336 490054608
+dropped=100 sample=later time=2026-12-03T01:31:27Z
+threads=101
+  PID    RSS      VSZ
+66145   3760 489006032
+exit=0

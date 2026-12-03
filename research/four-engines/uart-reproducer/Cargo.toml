@@ -1,0 +1,7 @@
+[package]
+name = "rvemu-uart-repro"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+rvemu = "=0.0.11"
