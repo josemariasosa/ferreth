@@ -357,6 +357,48 @@ fn mixed_stack_operations_preserve_stack_and_metrics() {
 }
 
 #[test]
+fn dup1_capacity_exact_eof_and_fitting_stop() {
+    let exact = compile_evm_bytecode(&vec![DUP1; 10_921]).unwrap();
+    assert_eq!(
+        exact.entry_pc() + exact.machine_code().len() as u64,
+        exact.exit_pc()
+    );
+
+    let mut input = vec![DUP1; 10_920];
+    input.push(0);
+    let fitting = compile_evm_bytecode(&input).unwrap();
+    assert_eq!(
+        fitting.entry_pc() + fitting.machine_code().len() as u64,
+        0x800f_ffa0
+    );
+    input.push(0xfe);
+    assert_eq!(compile_evm_bytecode(&input), Ok(fitting));
+}
+
+#[test]
+fn dup1_capacity_stop_overrun_is_layout_error() {
+    let mut input = vec![DUP1; 10_921];
+    input.push(0);
+    assert_dup1_capacity_overrun(&input, 0x8010_0000);
+}
+
+#[test]
+fn dup1_capacity_eof_overrun_is_layout_error() {
+    assert_dup1_capacity_overrun(&vec![DUP1; 10_922], 0x8010_005c);
+}
+
+fn assert_dup1_capacity_overrun(input: &[u8], code_end: u64) {
+    use crate::orchestrator::{execute_guest_evm_bytecode, OrchestratorError};
+
+    let expected = CompileError::Layout(LayoutError::CodeOverlapsExitSlot { code_end });
+    assert_eq!(compile_evm_bytecode(input), Err(expected.clone()));
+    assert_eq!(
+        execute_guest_evm_bytecode(input, 0),
+        Err(OrchestratorError::Compile(expected))
+    );
+}
+
+#[test]
 #[ignore = "assembles multi-megabyte sources at the POP/DUP1 capacity boundaries"]
 fn pop_dup1_capacity_probe() {
     use crate::rv64::memory::EXIT_PC;
@@ -534,6 +576,14 @@ fn pop_dup1_capacity_probe() {
         let source = stack_capacity_source(opcode, count, stop);
         let name = if opcode == POP { "POP" } else { "DUP1" };
         assert_label_limit(&source, name, count, labels, size);
+        let mut input = vec![opcode; count];
+        input.extend(stop.then_some(0));
+        assert_eq!(
+            compile_evm_bytecode(&input),
+            Err(CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+                code_end: ENTRY_PC + size as u64,
+            }))
+        );
     }
 
     for opcode in [0x01, 0x03] {
@@ -559,7 +609,16 @@ fn pop_dup1_capacity_probe() {
             assert_guest_result(&observed, &[], 3, 6);
 
             input.insert(0, opcode);
-            let CompileError::Link { description } = compile(&input).unwrap_err() else {
+            let result = compile_evm_bytecode(&input);
+            assert_eq!(
+                result,
+                Err(CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+                    code_end: ENTRY_PC + (size + 204) as u64,
+                }))
+            );
+            let fragments = lower(&input).unwrap();
+            let source = emit(&fragments, &publisher_inventory(&fragments));
+            let CompileError::Link { description } = assemble_image(&source).unwrap_err() else {
                 panic!("expected arithmetic OOG JAL range error");
             };
             let displacement = size + 204 - 60;
@@ -570,7 +629,8 @@ fn pop_dup1_capacity_probe() {
                 "{description}"
             );
             println!(
-                "opcode={opcode:02x} count=5139 stop={stop} image_bytes={size} labels={labels}; count=5140 {description}"
+                "opcode={opcode:02x} count=5139 stop={stop} image_bytes={size} labels={labels}; count=5140 canonical={}; raw={description}",
+                result.unwrap_err()
             );
         }
     }

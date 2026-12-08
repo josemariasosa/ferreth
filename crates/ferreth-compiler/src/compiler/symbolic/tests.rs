@@ -675,6 +675,10 @@ fn push1_capacity_boundary() {
         let source_bytes = source.len();
         let labels = image.labels().len();
         let result = verified_program(&fragments, &publishers, source, image);
+        assert_eq!(
+            compile_evm_bytecode(&bytecode(&vec![2; pushes], stop)),
+            result
+        );
         if accepted {
             let program = result.unwrap();
             assert_eq!(program.machine_code().len(), size);
@@ -712,6 +716,29 @@ fn push1_capacity_boundary() {
         assert!(error.to_string().contains(&diagnostic), "{error}");
         println!("pushes=13797 stop={stop} {error}");
     }
+}
+
+#[test]
+fn capacity_check_preserves_unresolved_link_target() {
+    let fragment = generate_symbolic_pop(0, "missing_successor".to_owned());
+    let error = compose(&[fragment]).unwrap_err();
+    assert!(
+        matches!(error, CompileError::Link { ref description } if description.starts_with("RV64 assembly failed: UndefinedLabel { label: \"missing_successor\"")),
+        "{error}"
+    );
+}
+
+#[test]
+fn capacity_check_preserves_decode_error() {
+    let mut input = vec![0x01; 5_140];
+    input.push(0xfe);
+    assert_eq!(
+        compile_evm_bytecode(&input),
+        Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
+            offset: 5_140,
+            opcode: 0xfe,
+        }))
+    );
 }
 
 #[test]

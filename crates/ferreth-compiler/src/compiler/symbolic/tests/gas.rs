@@ -244,7 +244,17 @@ fn gas_capacity_boundary() {
             }))
         );
         let rejected = last_relocation + 1;
-        let error = compile(&input(rejected)).unwrap_err();
+        let input = input(rejected);
+        let result = compile_evm_bytecode(&input);
+        assert_eq!(
+            result,
+            Err(CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+                code_end: ENTRY_PC + size(rejected) as u64,
+            }))
+        );
+        let fragments = lower(&input).unwrap();
+        let error =
+            assemble_image(&emit(&fragments, &publisher_inventory(&fragments))).unwrap_err();
         let displacement = size(rejected) - 60;
         assert!(
             error.to_string().contains(&format!(
@@ -257,7 +267,10 @@ fn gas_capacity_boundary() {
             last_layout + 1,
             size(last_layout + 1)
         );
-        println!("GAS n={rejected} STOP={stop} {error}");
+        println!(
+            "GAS n={rejected} STOP={stop} canonical={}; raw={error}",
+            result.unwrap_err()
+        );
     }
 }
 

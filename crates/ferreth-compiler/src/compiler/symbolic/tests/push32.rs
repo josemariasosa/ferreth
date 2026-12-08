@@ -503,7 +503,10 @@ fn push32_capacity_boundary() {
         &[0x80, 0x60, 1, 0x01, 0x03, 0x5a, 0x50, 0x50],
     ]
     .concat();
-    for (name, cycle, prediction) in [("repeated", repeated, 4_227), ("mixed", mixed, 1_048)] {
+    for (name, cycle, prediction, cycle_bytes) in [
+        ("repeated", repeated, 4_227, 248),
+        ("mixed", mixed, 1_048, 1_000),
+    ] {
         for stop in [false, true] {
             let input = |count| {
                 let mut bytes = cycle.repeat(count);
@@ -514,11 +517,6 @@ fn push32_capacity_boundary() {
                 matches!(
                     error,
                     CompileError::Layout(LayoutError::CodeOverlapsExitSlot { .. })
-                ) || matches!(
-                    error,
-                    CompileError::Link { description }
-                        if description.starts_with("RV64 assembly failed: BranchOutOfRange")
-                            && description.contains("out_of_gas_exit")
                 )
             };
             // Start at the fixture prediction and locate the actual adjacent
@@ -549,6 +547,12 @@ fn push32_capacity_boundary() {
             let image = assemble_image(program.assembly()).unwrap();
             assert_eq!(image.bytes(), program.machine_code());
             assert!(image.len() as u64 <= EXIT_PC - ENTRY_PC);
+            assert_eq!(
+                rejection,
+                CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+                    code_end: ENTRY_PC + image.len() as u64 + cycle_bytes,
+                })
+            );
             let labels = image.labels().len();
             let step_bound = (image.len() / 4) as u64;
             let first_oog_delta = program.termination_entry_pcs().last().unwrap() - (ENTRY_PC + 20);

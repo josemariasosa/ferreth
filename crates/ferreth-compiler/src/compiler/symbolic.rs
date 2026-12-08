@@ -212,8 +212,25 @@ fn compose(fragments: &[SymbolicFragment]) -> Result<CompiledRv64Program, Compil
 
     let publishers = publisher_inventory(fragments);
     let source = emit(fragments, &publishers);
+    // Canonical source has one 32-bit instruction per nonempty, non-label line.
+    // This includes the single-word aliases in the inline arithmetic leaves.
+    let projected_len = source
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty() && !line.ends_with(':'))
+        .count()
+        .checked_mul(RV64_INSTRUCTION_SIZE as usize)
+        .ok_or_else(|| verification_error("projected image length overflow".to_owned()))?;
+    validate_generated_code(ENTRY_PC, projected_len)?;
+
     let image = assemble_image(&source)?;
-    verified_program(fragments, &publishers, source, image)
+    let program = verified_program(fragments, &publishers, source, image)?;
+    if program.machine_code().len() != projected_len {
+        return Err(verification_error(
+            "assembled image length differs from canonical source projection".to_owned(),
+        ));
+    }
+    Ok(program)
 }
 
 fn publisher_inventory(fragments: &[SymbolicFragment]) -> Vec<PublisherRole> {
