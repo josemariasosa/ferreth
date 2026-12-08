@@ -1,0 +1,265 @@
+   Compiling ferreth-compiler v0.2.0 (/Users/valkyrie/eth/ferreth/crates/ferreth-compiler)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.53s
+     Running tests/aud008_abyss.rs (target/debug/deps/aud008_abyss-704ea4bf1e8705cc)
+
+running 1 test
+test run_laboratory ... 
+=== canonical_verified_image | expected behavior: normal publication with stack [42] and gas used 3 | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=canonical_verified_image evm_bytecode=602a00 initial_stack=[] gas_limit=3 entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc image_le_hex=1303048013030380833203029303300063f472006f008008b382724023305302b7820000b302540063f054029302a00223b0540023b4040023b8040023bc0400938404026f0080006f00c0026f00400013030480130303802338930023340300833203022334530293021000233053006700c3ff1303048013030380233893009302100023345300233003022334030293022000233053006700c3ff1303048013030380233893009302300023345300233003022334030293022000233053006700c3ff guest_result=GuestResult { metadata: PublishedGuestMetadata { metadata: GuestMetadata { status: Normal, exception_code: 0, final_s1: 2148536352, gas_limit: 3, live_remaining: 0, published_remaining: 0 }, stack_depth: 1, gas_used: 3 }, stack: [42] } instruction_metrics=GuestInstructionMetrics { opcode_body: 18, guest_termination: 9, total: 27 }
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s
+
+
+=== raw_positive_control | expected behavior: ExecutionReport reaches EXIT_PC with x5=42 | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=raw_positive_control image_le=[93, 02, a0, 02, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x000000000000002a
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== load_last_byte | expected behavior: LBU at DRAM_END - 1 reads 0xa5 | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=load_last_byte image_le=[03, c3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225471)] initial_memory=[(3221225471, [165])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bfffffff
+x6=0x00000000000000a5
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== store_last_byte | expected behavior: SB at DRAM_END - 1 writes 0x5a | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=store_last_byte image_le=[23, 80, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225471), (6, 90)] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bfffffff
+x6=0x000000000000005a
+final_dram_byte=0x5a
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== load_last_doubleword | expected behavior: LD at DRAM_END - 8 reads 0x1817161514131211 | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=load_last_doubleword image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225464)] initial_memory=[(3221225464, [17, 18, 19, 20, 21, 22, 23, 24])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bffffff8
+x6=0x1817161514131211
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== misaligned_load | expected behavior: EEI may trap or complete the misaligned LD | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=misaligned_load image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 2147491841)] initial_memory=[(2147491841, [17, 18, 19, 20, 21, 22, 23, 24])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000080002001
+x6=0x1817161514131211
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== load_outside_region | expected behavior: LD outside DRAM returns LoadAccessFault, not a panic | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=load_outside_region image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225480)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "LoadAccessFault" })
+x5=0x00000000c0000008
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== store_outside_region | expected behavior: SD outside DRAM returns StoreAMOAccessFault, not a panic | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=store_outside_region image_le=[23, b0, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225480), (6, 1735880461161533969)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "StoreAMOAccessFault" })
+x5=0x00000000c0000008
+x6=0x1817161514131211
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== load_at_exclusive_end | expected behavior: LBU at DRAM_END returns LoadAccessFault without host panic | baseline child exit expected: 101 | observed child exit Some(101) ===
+
+running 1 test
+test specimen_child ... case=load_at_exclusive_end image_le=[03, c3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225472)] initial_memory=[]
+FAILED
+
+failures:
+
+failures:
+    specimen_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+thread 'specimen_child' (1310616) panicked at /Users/valkyrie/.cargo/git/checkouts/ferrum-rv-343c52ea7d0c079a/c484893/src/dram.rs:93:18:
+index out of bounds: the len is 1073741824 but the index is 1073741824
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+=== load_crossing_end | expected behavior: LD crossing DRAM_END returns LoadAccessFault without host panic | baseline child exit expected: 101 | observed child exit Some(101) ===
+
+running 1 test
+test specimen_child ... case=load_crossing_end image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225468)] initial_memory=[]
+FAILED
+
+failures:
+
+failures:
+    specimen_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+thread 'specimen_child' (1310628) panicked at /Users/valkyrie/.cargo/git/checkouts/ferrum-rv-343c52ea7d0c079a/c484893/src/dram.rs:118:26:
+index out of bounds: the len is 1073741824 but the index is 1073741824
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+=== store_at_exclusive_end | expected behavior: SB at DRAM_END returns StoreAMOAccessFault without host panic | baseline child exit expected: 101 | observed child exit Some(101) ===
+
+running 1 test
+test specimen_child ... case=store_at_exclusive_end image_le=[23, 80, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225472), (6, 165)] initial_memory=[]
+FAILED
+
+failures:
+
+failures:
+    specimen_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+thread 'specimen_child' (1310637) panicked at /Users/valkyrie/.cargo/git/checkouts/ferrum-rv-343c52ea7d0c079a/c484893/src/dram.rs:58:18:
+index out of bounds: the len is 1073741824 but the index is 1073741824
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+=== store_crossing_end | expected behavior: SD crossing DRAM_END returns StoreAMOAccessFault without host panic | baseline child exit expected: 101 | observed child exit Some(101) ===
+
+running 1 test
+test specimen_child ... case=store_crossing_end image_le=[23, b0, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225468), (6, 1735880461161533969)] initial_memory=[]
+FAILED
+
+failures:
+
+failures:
+    specimen_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+thread 'specimen_child' (1310646) panicked at /Users/valkyrie/.cargo/git/checkouts/ferrum-rv-343c52ea7d0c079a/c484893/src/dram.rs:84:18:
+index out of bounds: the len is 1073741824 but the index is 1073741824
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+=== fetch_at_exclusive_end | expected behavior: fetch at DRAM_END returns InstructionAccessFault without host panic | baseline child exit expected: 101 | observed child exit Some(101) ===
+
+running 1 test
+test specimen_child ... case=fetch_at_exclusive_end image_le=[6f, 00, 40, 00] entry_pc=0x00000000bffffffc exit_pc=0x00000000800ffffc instruction_limit=2
+FAILED
+
+failures:
+
+failures:
+    specimen_child
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+thread 'specimen_child' (1310651) panicked at /Users/valkyrie/.cargo/git/checkouts/ferrum-rv-343c52ea7d0c079a/c484893/src/dram.rs:99:26:
+index out of bounds: the len is 1073741824 but the index is 1073741824
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+=== reserved_slli_funct6 | expected behavior: reserved SLLI funct6 raises IllegalInstruction | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=reserved_slli_funct6 image_le=[13, 13, 00, 04, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== architectural_breakpoint | expected behavior: EBREAK returns ExecutionFault containing Breakpoint | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=architectural_breakpoint image_le=[73, 00, 10, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "Breakpoint" })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== compressed_and_two_mod_four_target | expected behavior: RV64C JAL to a 2-mod-4 C.NOP reaches EXIT_PC | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=compressed_and_two_mod_four_target image_le=[6f, 00, 60, 00, 01, 00, 01, 00, 6f, f0, 5f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 3, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== fence | expected behavior: valid FENCE executes in the sequential test | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=fence image_le=[0f, 00, 00, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== csr | expected behavior: valid M-mode CSRRS completes | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=csr image_le=[73, 23, 00, 30, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+
+=== instruction_limit | expected behavior: self-loop returns InstructionLimitExceeded at 3 | baseline child exit expected: 0 | observed child exit Some(0) ===
+
+running 1 test
+test specimen_child ... case=instruction_limit image_le=[6f, 00, 00, 00] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=3 registers=[] initial_memory=[]
+result=Err(InstructionLimitExceeded { limit: 3, executed_instructions: 3 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.10s
+

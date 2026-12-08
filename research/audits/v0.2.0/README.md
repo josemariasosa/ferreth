@@ -296,3 +296,30 @@ and full release qualification remain outside this evidence. AUD-004 remains
 **OPEN** pending exact release qualification. AUD-008 is the recommended next
 increment, with applicability of the upstream boundary report to the pinned fork
 still open. [Phase 1 evidence](../../../docs/bitacora/2026-12-07.md#a7-the-frontier--phase-1-the-boundary) · [AUD-008 handoff](../../../docs/bitacora/2026-12-02.md#aud-008--upstream-memory-region-boundary-lead)
+
+## 14. Follow-up — AUD-008 Phase 0, The Abyss (2026-12-07)
+
+Phase 0 independently reproduced the DRAM endpoint mismatch and panic on
+Ferreth `ab754b3e4cabe9482f13cb2dd2504d2e6732b728`, with the frozen workspace
+lock resolving `ferrum-rv-v0.1.0` to
+`c484893f501086c37c0a6ef6ca2441d49c944e76`. Five isolated raw-image cases
+panicked: load at the exclusive end, width-crossing load, store at the end,
+width-crossing store, and fetch at the end. Adjacent valid controls passed.
+The raw SLLI reserved-funct6 witness also executed instead of faulting.
+
+The compiler-verified `PUSH1 0x2a; STOP` positive control published the expected
+normal result. Raw RV64 specimens are outside that verified-image path.
+Misaligned access, compressed/2-mod-4 control flow, and the tested valid
+CSR/FENCE encodings are not defects by themselves. Returned architectural
+exceptions and instruction-budget exhaustion remain distinct host errors;
+they did not publish guest terminal results.
+
+The upstream [d0iasm/rvemu#26](https://github.com/d0iasm/rvemu/issues/26) lead
+is confirmed for pinned ferrum-rv DRAM access. RF-039 records the boundary
+panic; RF-040 records reserved SLLI acceptance. The proposed primary ownership
+is ferrum-rv, followed by a separately authorized new immutable release and
+Ferreth dependency update. **AUD-008 remains OPEN pending maintainer review.**
+The existing `ferrum-rv-v0.1.0` tag must not be changed.
+[Phase 0 report](../../../docs/research/aud008-abyss.md) ·
+[Laboratory and raw output](abyss/README.md) ·
+[December 7 handoff](../../../docs/bitacora/2026-12-07.md#a9-the-abyss--phase-0)
