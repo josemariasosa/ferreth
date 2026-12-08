@@ -1,8 +1,10 @@
 use alloy_primitives::U256;
 use ferreth_compiler::{
     execution::Rv64Runner,
+    orchestrator::execute_guest_evm_bytecode,
     rv64::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
+        guest::GuestExecutionStatus,
         memory::{validate_generated_code, LayoutError, ENTRY_PC, EXIT_PC},
     },
     Opcode,
@@ -12,6 +14,10 @@ const ADDI_X5_X0_42: u32 = 0x02a0_0293;
 const JAL_X0_PLUS_4: u32 = 0x0040_006f;
 const JAL_X0_SELF: u32 = 0x0000_006f;
 const EBREAK: u32 = 0x0010_0073;
+const LBU_X6_0_X5: u32 = 0x0002_c303;
+const LD_X6_0_X5: u32 = 0x0002_b303;
+const SB_X6_0_X5: u32 = 0x0062_8023;
+const SD_X6_0_X5: u32 = 0x0062_b023;
 
 fn program(words: &[u32]) -> Vec<u8> {
     words.iter().flat_map(|word| word.to_le_bytes()).collect()
@@ -173,4 +179,145 @@ fn rejects_out_of_range_host_memory_accesses_including_crossing_width() {
         executor.read_memory(RvemuExecutor::DRAM_END - 1, &mut [0; 2]),
         Err(ExecutorError::MemoryOutOfRange { .. })
     ));
+}
+
+fn executor_with_data_access(instruction: u32, address: u64, value: u64) -> RvemuExecutor {
+    let mut executor = RvemuExecutor::new().expect("initialize rvemu executor");
+    executor
+        .load_code(&program(&[
+            instruction,
+            jal_x0((EXIT_PC - (ENTRY_PC + 4)) as u32),
+        ]))
+        .expect("load raw DRAM boundary specimen");
+    executor.write_register(IntegerRegister::new(5).unwrap(), address);
+    executor.write_register(IntegerRegister::new(6).unwrap(), value);
+    executor
+}
+
+#[test]
+fn load_at_dram_end_returns_load_access_fault() {
+    let mut executor = executor_with_data_access(LBU_X6_0_X5, RvemuExecutor::DRAM_END, 0);
+    assert_eq!(
+        executor.execute(ENTRY_PC, EXIT_PC, 4),
+        Err(ExecutorError::ExecutionFault {
+            executed_instructions: 0,
+            description: "LoadAccessFault".into(),
+        })
+    );
+}
+
+#[test]
+fn load_crossing_dram_end_returns_load_access_fault() {
+    let mut executor = executor_with_data_access(LD_X6_0_X5, RvemuExecutor::DRAM_END - 4, 0);
+    assert_eq!(
+        executor.execute(ENTRY_PC, EXIT_PC, 4),
+        Err(ExecutorError::ExecutionFault {
+            executed_instructions: 0,
+            description: "LoadAccessFault".into(),
+        })
+    );
+}
+
+#[test]
+fn store_at_dram_end_returns_store_access_fault() {
+    let mut executor = executor_with_data_access(SB_X6_0_X5, RvemuExecutor::DRAM_END, 0xa5);
+    assert_eq!(
+        executor.execute(ENTRY_PC, EXIT_PC, 4),
+        Err(ExecutorError::ExecutionFault {
+            executed_instructions: 0,
+            description: "StoreAMOAccessFault".into(),
+        })
+    );
+}
+
+#[test]
+fn store_crossing_dram_end_returns_store_access_fault_without_partial_write() {
+    let address = RvemuExecutor::DRAM_END - 4;
+    let mut executor = executor_with_data_access(SD_X6_0_X5, address, 0x1817_1615_1413_1211);
+    let original = [0x04, 0x03, 0x02, 0x01];
+    executor.write_memory(address, &original).unwrap();
+
+    assert_eq!(
+        executor.execute(ENTRY_PC, EXIT_PC, 4),
+        Err(ExecutorError::ExecutionFault {
+            executed_instructions: 0,
+            description: "StoreAMOAccessFault".into(),
+        })
+    );
+
+    let mut after = [0; 4];
+    executor.read_memory(address, &mut after).unwrap();
+    assert_eq!(after, original);
+}
+
+#[test]
+fn fetch_at_dram_end_returns_instruction_access_fault() {
+    let mut executor = RvemuExecutor::new().expect("initialize rvemu executor");
+    let entry = RvemuExecutor::DRAM_END - 4;
+    executor
+        .write_memory(entry, &JAL_X0_PLUS_4.to_le_bytes())
+        .expect("place jump in the last in-range instruction slot");
+
+    assert_eq!(
+        executor.execute(entry, EXIT_PC, 2),
+        Err(ExecutorError::ExecutionFault {
+            executed_instructions: 1,
+            description: "InstructionAccessFault".into(),
+        })
+    );
+}
+
+#[test]
+fn guest_accesses_to_last_dram_byte_and_doubleword_succeed() {
+    let end = RvemuExecutor::DRAM_END;
+    let value_register = IntegerRegister::new(6).unwrap();
+    let value = 0x1817_1615_1413_1211_u64;
+    let mut load_doubleword = executor_with_data_access(LD_X6_0_X5, end - 8, 0);
+    load_doubleword
+        .write_memory(end - 8, &value.to_le_bytes())
+        .unwrap();
+    assert_eq!(
+        load_doubleword
+            .execute(ENTRY_PC, EXIT_PC, 4)
+            .unwrap()
+            .executed_instructions,
+        2
+    );
+    assert_eq!(load_doubleword.read_register(value_register), value);
+    drop(load_doubleword);
+
+    let mut load_byte = executor_with_data_access(LBU_X6_0_X5, end - 1, 0);
+    load_byte.write_memory(end - 1, &[0xa5]).unwrap();
+    assert_eq!(
+        load_byte
+            .execute(ENTRY_PC, EXIT_PC, 4)
+            .unwrap()
+            .executed_instructions,
+        2
+    );
+    assert_eq!(load_byte.read_register(value_register), 0xa5);
+    drop(load_byte);
+
+    let mut store_byte = executor_with_data_access(SB_X6_0_X5, end - 1, 0x5a);
+    assert_eq!(
+        store_byte
+            .execute(ENTRY_PC, EXIT_PC, 4)
+            .unwrap()
+            .executed_instructions,
+        2
+    );
+    let mut actual = [0];
+    store_byte.read_memory(end - 1, &mut actual).unwrap();
+    assert_eq!(actual, [0x5a]);
+}
+
+#[test]
+fn canonical_verified_guest_publishes_expected_result() {
+    let result =
+        execute_guest_evm_bytecode(&[0x60, 0x2a, 0x00], 3).expect("execute verified guest");
+
+    assert_eq!(result.guest_result().status(), GuestExecutionStatus::Normal);
+    assert_eq!(result.guest_result().stack(), &[U256::from(42)]);
+    assert_eq!(result.guest_result().gas_used(), 3);
+    assert_eq!(result.instruction_metrics().total(), 27);
 }

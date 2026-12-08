@@ -26,10 +26,19 @@ guest, runs it in `rvemu`, and validates its published result.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
-Native builds use the ferrum-rv headless constructor and create a fresh
-executor for each frame. WASM builds use rvemu's browser UART constructor.
-The AUD-002 lifecycle regression runs on macOS and Linux.
-[Lifecycle checks and platform evidence](../../docs/research/the-four-engines.md#phase-4--the-binding)
+Native builds use ferrum-rv `rvemu` 0.0.11 from `ferrum-rv-v0.1.1`
+(`193d7acc25321b19d45fc742c1884beea698db50`), select its headless constructor,
+and create a fresh executor for each frame. WASM builds use rvemu's browser UART
+constructor. The AUD-002 lifecycle regression runs on macOS and Linux.
+[Lifecycle history](../../docs/research/the-four-engines.md#the-judgment) ·
+[AUD-008 integration and fault-boundary evidence](../../docs/research/aud008-abyss.md#phase-4--the-return)
+
+The executor regressions require guest loads, stores and instruction fetches at
+or across the exclusive DRAM end to return typed execution faults. They also
+retain valid end-of-DRAM accesses and a canonical verified-image publication
+control. These tests do not establish arbitrary raw-image safety: the reserved
+SLLI encoding observation remains deferred outside the currently qualified
+canonical compiler path.
 
 Run from the repository root using the [recorded toolchain and lockfile versions](../../README.md#getting-started).
 

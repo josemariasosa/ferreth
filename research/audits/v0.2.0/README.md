@@ -317,9 +317,63 @@ they did not publish guest terminal results.
 The upstream [d0iasm/rvemu#26](https://github.com/d0iasm/rvemu/issues/26) lead
 is confirmed for pinned ferrum-rv DRAM access. RF-039 records the boundary
 panic; RF-040 records reserved SLLI acceptance. The proposed primary ownership
-is ferrum-rv, followed by a separately authorized new immutable release and
-Ferreth dependency update. **AUD-008 remains OPEN pending maintainer review.**
+was ferrum-rv, followed by a separately authorized new immutable release and
+Ferreth dependency update. AUD-008 was open at this Phase 0 checkpoint.
 The existing `ferrum-rv-v0.1.0` tag must not be changed.
 [Phase 0 report](../../../docs/research/aud008-abyss.md) ·
 [Laboratory and raw output](abyss/README.md) ·
 [December 7 handoff](../../../docs/bitacora/2026-12-07.md#a9-the-abyss--phase-0)
+
+## 15. Follow-up — AUD-008 Phase 4, The Return (2026-12-07)
+
+The published `ferrum-rv-v0.1.1` annotated tag object is
+`64dfbdd7404224092ae65ba514df8087075af7cd` and peels to
+`193d7acc25321b19d45fc742c1884beea698db50`. Its Cargo package remains
+`rvemu 0.0.11`. Ferreth's canonical Git dependency now selects that immutable
+tag; the workspace lock changed only the rvemu source line. The original lock
+SHA-256 was
+`75aea1ee95a32311ffe79878b63d65c40212bbf07929134e027ac27bfb92b971`; the
+resulting lock SHA-256 is
+`f5f948e67942c2cbb1618daf296bdeaf47812d74b437eb3c3c0bf02484eb1466`.
+The compiler package remains `0.2.0`; Cargo metadata comparison found no other
+package identity, dependency-edge or enabled-feature changes.
+
+Five independent executor regressions require typed host-facing load, store
+and fetch faults at or crossing the exclusive DRAM end. Against v0.1.0 the
+focused suite reported 11 passed and the five individual panics (5 failed,
+0 ignored/filtered). Against v0.1.1 all 16 passed, including valid end-access
+and canonical publication controls. The original Phase 0 laboratory and
+expectations remain intact.
+
+Darwin arm64 and the retained Debian 12 Linux arm64 environment each passed
+the unfiltered workspace suite (317 passed, 0 failed, 8 ignored, 0 filtered
+across 38 summaries), frozen workspace build, canonical 63-row byte-identity
+comparison, and 12-frame plus 5,000-frame AUD-002 lifecycle checks. Both
+Darwin 5,000-frame AUD-002 resource campaigns also passed: 5,000/5,000
+completions, zero mismatches/panics/host errors, one sampled native thread,
+and matching sizes and SHA-256 values for the empty and all 16 heterogeneous
+images. The canonical capture SHA-256 is
+`c6f2ebb5b5d71e17394fb3c8a911639e173ed17cc75ed18a4f36a8d5157ca2a1` on both
+platforms. Darwin also passed final-image tests, AUD-005 instruction-budget
+regressions, formatting, strict workspace Clippy, and the frozen WASM
+compiler-library check. The AUD-002 resource campaigns and their measured
+checkpoints are recorded in [The Abyss Phase 4 report](../../../docs/research/aud008-abyss.md#phase-4--the-return).
+
+On 2026-12-07 the maintainer accepted The Return and marked **AUD-008
+RESOLVED** for the five RF-039 DRAM boundary faults and Ferreth's currently
+supported canonical execution path. **The Abyss is complete.** The eight
+workspace ignores are individually accounted for with the retained RED/GREEN,
+compatibility and lifecycle evidence. [Phase 4 laboratory record](abyss/README.md#phase-4--permanent-regression-and-integration-evidence)
+
+RF-040's reserved SLLI encoding remains deferred for raw RV64 inputs,
+outside the currently supported canonical path. Arbitrary raw-image safety,
+inherited MMIO/device boundaries, xv6 boot, full ISA conformance, WASM runtime
+and packaging/release qualification remain outside the accepted evidence.
+The inherited DRAM, ROM/device-tree generation, external `dtc` and fixed
+working-directory artifacts remain limitations. [Accepted scope and limitations](../../../docs/research/aud008-abyss.md#maintainer-acceptance-and-remaining-limitations)
+
+AUD-002 retains its accepted native headless scope. AUD-001, AUD-003,
+AUD-005, AUD-006, AUD-007 and AUD-009 retain their previously accepted
+dispositions. AUD-011 remains mitigated and non-blocking. AUD-010 and
+AUD-004 remain open for subsequent sessions, followed by separate maintainer
+release acceptance and publication. [December 7 handoff](../../../docs/bitacora/2026-12-07.md)
