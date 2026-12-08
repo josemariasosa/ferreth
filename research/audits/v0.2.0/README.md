@@ -276,3 +276,23 @@ Executor replaceability, inherited DRAM and ROM costs, external `dtc` and fixed
 device-tree filenames remain separate concerns. AUD-002 retains its accepted
 native headless scope, and AUD-008 remains pending.
 [AUD-002 acceptance](#11-follow-up--aud-002-acceptance-on-2026-12-02)
+
+## 13. Follow-up — AUD-006 acceptance on 2026-12-07
+
+The maintainer accepted The Frontier Phase 1 — The Boundary and marked **AUD-006
+RESOLVED** within the canonical capacity error-classification scope. The accepted
+implementation is `d7ed61ebe3f10324dc0b582ec4b937bba819f25a`, based on the Phase 0
+research commit `f67a63d259a64f2d469b6bca87afb6a646ee3900`. It returns the existing
+typed layout error and exact projected end before relocation, using the current
+fixed-width canonical source format and preserving the post-assembly checks.
+The generated code still has 1,048,572 bytes available before the four-byte exit
+slot at `0x800ffffc`. [Original finding](findings.md#aud-006--capacity-limits-are-real-hit-before-common-bytecode-sizes-and-reported-through-inconsistent-errors-low) · [RF-038 and fixed-width qualification](../../../docs/research/the-frontier.md#implications-for-ferreth)
+
+The accepted evidence includes the expected RED and passing GREEN, all eight EOF
+boundaries, nine fitting-image comparisons, 63 byte-identical frozen observations,
+four capacity opt-ins, and 310 ordinary workspace passes on macOS arm64.
+Cross-platform runtime, host memory exhaustion, exhaustive assembler diagnostics,
+and full release qualification remain outside this evidence. AUD-004 remains
+**OPEN** pending exact release qualification. AUD-008 is the recommended next
+increment, with applicability of the upstream boundary report to the pinned fork
+still open. [Phase 1 evidence](../../../docs/bitacora/2026-12-07.md#a7-the-frontier--phase-1-the-boundary) · [AUD-008 handoff](../../../docs/bitacora/2026-12-02.md#aud-008--upstream-memory-region-boundary-lead)
