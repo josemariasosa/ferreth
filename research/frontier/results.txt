@@ -1,0 +1,84 @@
+Phase 0 — 2026-12-07
+HEAD ed7f03122ca93c4815493998420bf61ef9621b80 (tree 7073025b49995f7ca306159039420154732f52d8)
+Cached origin/main and live GitHub main c0cd5c93755c2dd4aa2e41c5d8466b4cc4880ae8 (local ahead 1, behind 0)
+Darwin arm64, rustc 1.98.1 (48a229cea), Cargo 1.98.1 (797e8a9bc)
+Cargo.lock SHA-256 75aea1ee95a32311ffe79878b63d65c40212bbf07929134e027ac27bfb92b971
+Cargo frozen release library and rustc probe builds exited 0. Both probe runs and cmp exited 0.
+
+PUSH1 count=13795 stop=false input_bytes=27590
+  OK image_bytes=1048536 labels=55183 code_end=0x800fffd8 first_oog=+1048476 max_jal=+1048476 fnv1a64=fd20a1ec6bc8b1ae
+PUSH1 count=13796 stop=false input_bytes=27592
+  compiler debug=Layout(CodeOverlapsExitSlot { code_end: 2148532260 })
+  compiler display=invalid compiled guest layout: generated RV64 code ending at 0x0000000080100024 reaches the reserved exit slot at 0x00000000800ffffc
+  host display=could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100024 reaches the reserved exit slot at 0x00000000800ffffc
+PUSH32 count=4227 stop=false input_bytes=139491
+  OK image_bytes=1048412 labels=12684 code_end=0x800fff5c first_oog=+1048352 max_jal=+1048352 fnv1a64=304719a10ecec657
+PUSH32 count=4228 stop=false input_bytes=139524
+  compiler debug=Link { description: "RV64 assembly failed: BranchOutOfRange { label: \"out_of_gas_exit\", disp: 1048600, max: 1048574, span: Span { line: 7, col: 5, offset: 152, len: 3 } }" }
+  compiler display=could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048600, max: 1048574, span: Span { line: 7, col: 5, offset: 152, len: 3 } }
+  host display=could not compile EVM bytecode: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048600, max: 1048574, span: Span { line: 7, col: 5, offset: 152, len: 3 } }
+ADD count=5139 stop=false input_bytes=5139
+  OK image_bytes=1048472 labels=25698 code_end=0x800fff98 first_oog=+1048412 max_jal=+1048412 fnv1a64=aaf5b7091876496e
+ADD count=5140 stop=false input_bytes=5140
+  compiler debug=Link { description: "RV64 assembly failed: BranchOutOfRange { label: \"out_of_gas_exit\", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }" }
+  compiler display=could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }
+  host display=could not compile EVM bytecode: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }
+SUB count=5139 stop=false input_bytes=5139
+  OK image_bytes=1048472 labels=25698 code_end=0x800fff98 first_oog=+1048412 max_jal=+1048412 fnv1a64=6c39dafa49b5cbb6
+SUB count=5140 stop=false input_bytes=5140
+  compiler debug=Link { description: "RV64 assembly failed: BranchOutOfRange { label: \"out_of_gas_exit\", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }" }
+  compiler display=could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }
+  host display=could not compile EVM bytecode: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }
+DUP1 count=10921 stop=false input_bytes=10921
+  OK image_bytes=1048572 labels=43688 code_end=0x800ffffc first_oog=+1048512 max_jal=+1048512 fnv1a64=c23a6aee8a4cfcac
+DUP1 count=10922 stop=false input_bytes=10922
+  compiler debug=Link { description: "RV64 assembly failed: BranchOutOfRange { label: \"out_of_gas_exit\", disp: 1048608, max: 1048574, span: Span { line: 7, col: 5, offset: 148, len: 3 } }" }
+  compiler display=could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048608, max: 1048574, span: Span { line: 7, col: 5, offset: 148, len: 3 } }
+  host display=could not compile EVM bytecode: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048608, max: 1048574, span: Span { line: 7, col: 5, offset: 148, len: 3 } }
+POP count=21842 stop=false input_bytes=21842
+  OK image_bytes=1048532 labels=65529 code_end=0x800fffd4 first_oog=+1048472 max_jal=+1048472 fnv1a64=77c3b055375c7e9a
+POP count=21843 stop=false input_bytes=21843
+  compiler debug=Layout(CodeOverlapsExitSlot { code_end: 2148532228 })
+  compiler display=invalid compiled guest layout: generated RV64 code ending at 0x0000000080100004 reaches the reserved exit slot at 0x00000000800ffffc
+  host display=could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100004 reaches the reserved exit slot at 0x00000000800ffffc
+GAS count=13795 stop=false input_bytes=13795
+  OK image_bytes=1048536 labels=41388 code_end=0x800fffd8 first_oog=+1048476 max_jal=+1048476 fnv1a64=da76d984d77f189d
+GAS count=13796 stop=false input_bytes=13796
+  compiler debug=Layout(CodeOverlapsExitSlot { code_end: 2148532260 })
+  compiler display=invalid compiled guest layout: generated RV64 code ending at 0x0000000080100024 reaches the reserved exit slot at 0x00000000800ffffc
+  host display=could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100024 reaches the reserved exit slot at 0x00000000800ffffc
+mixed count=7708 stop=false input_bytes=44042
+  OK image_bytes=1048384 labels=29735 code_end=0x800fff40 first_oog=+1048324 max_jal=+1048324 fnv1a64=63f53f9a21a78103
+mixed count=7709 stop=false input_bytes=44075
+  compiler debug=Layout(CodeOverlapsExitSlot { code_end: 2148532280 })
+  compiler display=invalid compiled guest layout: generated RV64 code ending at 0x0000000080100038 reaches the reserved exit slot at 0x00000000800ffffc
+  host display=could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100038 reaches the reserved exit slot at 0x00000000800ffffc
+DUP1 count=10920 stop=true input_bytes=10921
+  OK image_bytes=1048480 labels=43685 code_end=0x800fffa0 first_oog=+1048420 max_jal=+1048420 fnv1a64=1acb5f27beeab119
+DUP1 count=10921 stop=true input_bytes=10922
+  compiler debug=Layout(CodeOverlapsExitSlot { code_end: 2148532224 })
+  compiler display=invalid compiled guest layout: generated RV64 code ending at 0x0000000080100000 reaches the reserved exit slot at 0x00000000800ffffc
+  host display=could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100000 reaches the reserved exit slot at 0x00000000800ffffc
+
+CLI controls (frozen release build and Python driver exit 0)
+ADD EOF 5140: exit=1 stdout=''
+bytecode execution failed: could not compile EVM bytecode: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048616, max: 1048574, span: Span { line: 7, col: 5, offset: 160, len: 3 } }
+DUP1 STOP 10921: exit=1 stdout=''
+bytecode execution failed: could not compile EVM bytecode: invalid compiled guest layout: generated RV64 code ending at 0x0000000080100000 reaches the reserved exit slot at 0x00000000800ffffc
+
+Canonical capacity opt-ins (exit 0, selected output)
+GAS n=13796 STOP=false assembles to 1048612 bytes, rejected by reservation
+GAS n=13797 STOP=false could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048628, max: 1048574, span: Span { line: 7, col: 5, offset: 146, len: 3 } }
+GAS n=13796 STOP=true assembles to 1048616 bytes, rejected by reservation
+GAS n=13797 STOP=true could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048632, max: 1048574, span: Span { line: 7, col: 5, offset: 146, len: 3 } }
+POP count=21844 stop=false image_bytes=1048628 first_oog_disp=1048568
+POP count=21844 stop=true image_bytes=1048632 first_oog_disp=1048572
+POP count=33333 source_bytes=13267182 nominal_labels=100002 nominal_image_bytes=1600100 RV64 assembly failed: ResourceLimitExceeded { resource: "labels", limit: 100000 }
+DUP1 count=25000 source_bytes=16936990 nominal_labels=100004 nominal_image_bytes=2400156 RV64 assembly failed: ResourceLimitExceeded { resource: "labels", limit: 100000 }
+DUP1 count=24999 source_bytes=16936346 nominal_labels=100001 nominal_image_bytes=2400064 RV64 assembly failed: ResourceLimitExceeded { resource: "labels", limit: 100000 }
+PUSH32 repeated stop=true predicted=4227 accepted=4227 image_bytes=1048416 labels=12685 first_oog_delta=1048356 branch=(8, 204) jal=(4, 1048356) step_bound=262104
+PUSH32 repeated stop=true rejected=4228: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1048604, max: 1048574, span: Span { line: 7, col: 5, offset: 152, len: 3 } }
+PUSH32 mixed stop=true predicted=1048 accepted=1048 image_bytes=1048160 labels=31445 first_oog_delta=1048100 branch=(8, 204) jal=(4, 1048100) step_bound=262040
+PUSH32 mixed stop=true rejected=1049: could not link guest program: RV64 assembly failed: BranchOutOfRange { label: "out_of_gas_exit", disp: 1049100, max: 1048574, span: Span { line: 7, col: 5, offset: 152, len: 3 } }
+PUSH32 mixed stop=true budget=22008 status=Normal code=0 depth=0 remaining=0 RV64=244185+9=244194
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 118 filtered out; finished in 60.23s
