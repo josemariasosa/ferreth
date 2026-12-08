@@ -1,0 +1,56 @@
+name: Ferreth CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    name: Workspace (Linux arm64)
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      RUSTUP_TOOLCHAIN: '1.98.1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal --component rustfmt --component clippy
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends device-tree-compiler
+
+      - name: Record revision and environment
+        run: |
+          git rev-parse HEAD
+          uname -sm
+          cat /etc/os-release
+          rustc -Vv
+          cargo -V
+          dtc --version
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Fetch locked dependencies
+        run: cargo fetch --locked
+
+      - name: Run Clippy
+        run: cargo clippy --frozen --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        # The native executor writes fixed rvemu.dts and rvemu.dtb filenames.
+        run: env -u FERRETH_AUD002_ENDURANCE cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null
+
+      - name: Check lockfile and record build size
+        run: |
+          git diff --exit-code HEAD -- Cargo.lock
+          du -sh target

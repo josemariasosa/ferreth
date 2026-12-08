@@ -260,3 +260,19 @@ The historical interactive constructor retains its UART worker limitation. The i
 backing, ROM and device-tree generation, external `dtc` invocation, and `rvemu.dts` and `rvemu.dtb`
 working-directory writes remain costs of native execution. AUD-008 remains pending as a separate
 raw-image fault finding. [AUD-008](findings.md#aud-008--rvemu-leniencies-and-an-inclusive-bound-dram-panic-could-mask-or-crash-on-a-bad-image-low-del--src)
+
+## 12. Follow-up — AUD-009 acceptance on 2026-12-07
+
+The maintainer accepted Phase 1 — The Anchor and marked **AUD-009 RESOLVED** for
+production dependency constraints and locked resolution. Commit
+`3f1d250ab357ff991f5e181ef05d4af7d7bf8d1f` requires `asm-rs =0.2.0`, excludes
+0.2.1, and preserves the locked dependency graph and byte-identical `Cargo.lock`.
+Production `rvemu` 0.0.11 uses the published immutable `ferrum-rv-v0.1.0` tag
+and the locked commit `c484893f501086c37c0a6ef6ca2441d49c944e76`.
+[Original AUD-009](findings.md#aud-009--dependency-posture-youngdeprecated-assembler-unmaintained-emulator-loosely-expressed-pins-low-del--src) · [Phase 1 evidence](../../../docs/bitacora/2026-12-07.md#a1-dependency-evidence-and-replay)
+
+The assembler's deprecation and encoding limitations remain qualifications.
+Executor replaceability, inherited DRAM and ROM costs, external `dtc` and fixed
+device-tree filenames remain separate concerns. AUD-002 retains its accepted
+native headless scope, and AUD-008 remains pending.
+[AUD-002 acceptance](#11-follow-up--aud-002-acceptance-on-2026-12-02)
