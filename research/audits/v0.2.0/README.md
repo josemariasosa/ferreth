@@ -377,3 +377,127 @@ AUD-005, AUD-006, AUD-007 and AUD-009 retain their previously accepted
 dispositions. AUD-011 remains mitigated and non-blocking. AUD-010 and
 AUD-004 remain open for subsequent sessions, followed by separate maintainer
 release acceptance and publication. [December 7 handoff](../../../docs/bitacora/2026-12-07.md)
+
+## 16. Follow-up — AUD-010, The Witness (2026-12-08)
+
+**RESOLVED for the current eight-opcode Cancun scope.** On 2026-12-08 the
+maintainer accepted The Witness's bounded four-way qualification and authorized
+AUD-010 closure subject to the final implementation and evidence review below.
+The maintainer also accepted The Sentinel within its documented routine Linux
+arm64 CI scope. [Sentinel hosted evidence](../../../docs/bitacora/2026-12-07.md#a5-the-sentinel--hosted-verification)
+
+The maintained [replay wrapper](probes/differential/replay.py) exports a named
+commit to a new scratch directory. It uses the archived Rust probe and Python
+oracle and applies The Judgment's candidate `rvemu` lock substitution only
+in the scratch probe. A local compiler version change can follow the candidate
+if its lock stanza's dependency edges match. Before building, the wrapper
+compares the compiler's native resolved package identities, sources, checksums
+or Git commits, edges and features, and checks the historical REVM pins.
+[The Judgment procedure](../../four-engines/judgment/README.md#independent-audit-replay)
+
+From the repository root, with Rust and Cargo 1.98.1, Python 3 and `dtc`:
+
+```sh
+python3 research/audits/v0.2.0/probes/differential/replay.py \
+  --commit 93bf73b1a55d69039eeeae440d1cd67c4b59647a \
+  --out /private/tmp/ferreth-witness-2026-12-08-qualified \
+  --seed 20261129 --generated 64
+```
+
+Use an unused scratch path for each invocation. The wrapper expects 63
+directed rows plus the requested generated count. `record.json` records
+command arguments, exit statuses, environment, candidate and wrapper identity,
+and capture hashes. The directory also retains the raw JSONL, coverage
+inventory, frozen metadata, compared graphs, scratch lock and oracle output,
+including the separate one-row negative control.
+
+### Bounded qualification
+
+Candidate `93bf73b1a55d69039eeeae440d1cd67c4b59647a`, tree
+`92b68e26547b6ab68794b2c68f7a3177d2d4ed2d`. At entry, `main`,
+`origin/main` and `fix/the-return` matched the candidate, with a clean
+index and worktree. The replay wrapper was added after that candidate.
+The run used macOS 27.2.1 arm64 (Darwin 27.2.0), Rust and Cargo 1.98.1,
+Python 3.9.6 and DTC 1.8.1.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| Candidate archive | `3d3ff0aaa5d311e993a70c4fb7fad2494751cb816f34226b611a77212eb7f52d` |
+| Candidate workspace lock | `f5f948e67942c2cbb1618daf296bdeaf47812d74b437eb3c3c0bf02484eb1466` |
+| Replay wrapper | `e8bf21a12c10204abe63863ec2932b951f3892c6749d7320de16b08ef8942f81` |
+| Prepared scratch probe lock | `14afefc0497a92b27fc27aab0e300888695eead0c361e644ca1f5fb048ff31e0` |
+| Each normalized compiler graph | `c8c2ba8f28c7810255ef3ed9681d6b667ccae8eb26b8df74817e4db59d790fa4` |
+| Positive JSONL | `2016499e8d9f27e275e4f4093720172532be3aa2d969edf407761c45d1aae694` |
+| Negative JSONL | `bb472e88bef6d167e1d10029db6f180f65633c5ae92eba2f2fbfa60e9f537f20` |
+| Scratch command and provenance record | `090f9ceda7e3c34617e4e3ec0ff55c6bf4ac815c4d637d7957cd80e1edea2fa2` |
+
+Locked fetch, frozen metadata and the frozen release build passed. The two
+compiler graphs matched across 216 packages including the compiler root and
+473 dependency edges, with identical resolved features. The candidate
+and scratch locks stayed byte-stable after preparation. The production pins
+include `asm-rs 0.2.0`, `alloy-primitives 1.7.3` and `rvemu 0.0.11`
+at `ferrum-rv-v0.1.1` commit `193d7acc25321b19d45fc742c1884beea698db50`.
+The standalone reference retained REVM `43.0.3` and interpreter `43.0.2`.
+
+The positive comparator exited 0 with 127 rows, 124 admitted and checked
+by the RV64 model, three agreed admission rejections and zero mismatches.
+Among admitted frames, 88 completed successfully, 23 ran out of gas, seven
+overflowed the stack and six underflowed. The one REVM empty-stack DUP1
+label difference was diagnostic. Fresh rows confirm zero, exact and one-short
+gas, plus `2^63` and `u64::MAX` (cases 18–24), stack capacity (10–12), and
+mixed programs starting at depths 1,022, 1,023 and 1,024 (83, 94 and 93).
+Cases 68 and 80 exercised compile rejection and case 110 decode rejection.
+The capture includes all eight admitted opcodes, every PUSH32 truncation
+length, the complete and embedded-opcode immediates, and PUSH1 at EOF.
+
+The separate negative input changed only Ferreth's successful stack word
+from 1 to 0 in case 18 (`600100`, gas 3). The comparator exited 1 with
+`MODEL-STACK`, `REVM-STACK` and `RV64-STACK` for that case. The first
+attempt used the same inputs and the scratch path without the
+`-qualified` suffix. The comparator rejected the altered stack, but the
+wrapper rejected its summary because it expected different indentation.
+The parser was corrected before the successful bounded replay recorded here.
+The initial scratch command record's SHA-256 is
+`5ba428e1a0e0973020c391513bdff247d6811d0a603c95fae0e8afaffeacef2d`.
+
+### Closure review
+
+The final review matched the wrapper hash to the accepted run and rechecked
+the candidate, the archived harness, the lock and graph artifacts, the
+command exits and the capture hashes. The positive JSONL matched byte for
+byte across both attempts. The negative input matched case 18 after restoring
+its one altered stack word. The comparator exited 1 on that input in both
+attempts. The accepted run's positive comparator exited 0.
+
+Source inspection confirmed that dependency drift, missing or incomplete
+capture evidence, invalid case counts and comparator failures prevent a pass.
+The batch loop supports 6,063 rows in four batches for each release seed
+without a wrapper change. Closure carried forward the bounded results.
+The production files, historical harness and historical evidence matched
+the committed baseline.
+
+### Evidence interpretation and release scope
+
+The Python EVM model and direct REVM compare admitted Cancun frame semantics,
+including termination, settled remaining gas and successful stack. The
+comparison retains raw reference observations and the existing diagnostics.
+The independent Python RV64 interpreter executes the emitted bytes and checks
+the guest ABI, memory and instruction observations. Final-image corruption
+checks establish structural coverage. The 63 frozen Ghost of RO observations
+detect drift in Ferreth artifacts and results. [Conformance policy](../../../AGENTS.md#6-evm-conformance-policy) ·
+[Frozen observations](../../ghost-of-ro/README.md)
+
+The M01–M06 capture establishes six historical suite kills. The mutation
+runner retains failure counts and only the first three failing test names
+per mutant. Those names include mixed-program and runtime tests, so the
+capture does not support attributing the kills exclusively to pinned-word
+assertions. The historical finding and raw results are preserved.
+[Original finding](findings.md#aud-010--test-evidence-quality-external-oracles-cover-a-minority-of-tests-several-baselines-are-self-observations-medium-evidence-validity) ·
+[Mutation capture](results/mutation.txt) · [Capture code](probes/mutation/run.py)
+
+The bounded qualification covers one seed on macOS arm64. Exact-candidate
+release qualification still requires both full differential campaigns, seeds
+`20261129` and `7`, each with 6,000 generated and 63 directed inputs, and all
+other release gates. AUD-004 stays open through release procedure approval,
+exact-candidate qualification and published-tag provenance verification.
+[Release procedure](../../../docs/releases/README.md#v021-gates)
