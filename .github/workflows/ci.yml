@@ -31,11 +31,19 @@ jobs:
       - name: Record revision and environment
         run: |
           git rev-parse HEAD
+          git rev-parse --verify 'HEAD^{tree}'
+          git status --porcelain=v1 --untracked-files=all
+          sha256sum Cargo.lock
           uname -sm
+          uname -r
           cat /etc/os-release
           rustc -Vv
           cargo -V
+          rustfmt --version
+          cargo clippy --version
+          rustdoc --version
           dtc --version
+          dpkg-query -W device-tree-compiler
 
       - name: Check formatting
         run: cargo fmt --all -- --check
@@ -54,3 +62,5 @@ jobs:
         run: |
           git diff --exit-code HEAD -- Cargo.lock
           du -sh target
+          sha256sum Cargo.lock
+          git status --porcelain=v1 --untracked-files=all
