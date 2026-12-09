@@ -1,4 +1,4 @@
-# Ferreth compiler v0.2.0
+# Ferreth compiler v0.2.1
 
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
 The compiler supports Cancun `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`,
