@@ -21,6 +21,7 @@ const LEAF_RETURN: u32 = 0x0000_8067; // jalr zero, 0(ra)
 
 #[derive(Clone, Copy)]
 pub(crate) enum Fragment {
+    MeteredPush0,
     MeteredPush1(u8),
     MeteredWidePush { width: usize, expected: [u8; 32] },
     Gas,
@@ -282,7 +283,8 @@ impl Fragment {
         oog: Option<u64>,
     ) -> Result<u64, String> {
         let (fragment, cost) = match self {
-            Self::MeteredPush1(expected) => (BodyLayout::Push1(expected), Some(3)),
+            Self::MeteredPush0 => (BodyLayout::SmallPush(0), Some(2)),
+            Self::MeteredPush1(expected) => (BodyLayout::SmallPush(expected), Some(3)),
             Self::MeteredWidePush { width, expected } => {
                 (BodyLayout::WidePush { width, expected }, Some(3))
             }
@@ -304,7 +306,7 @@ impl Fragment {
         // Word indices below are relative to the post-charge body. ADD/SUB each embed a
         // 34-word leaf core after the nine-word wrapper.
         let words = match fragment {
-            BodyLayout::Push1(_) | BodyLayout::Gas => 11,
+            BodyLayout::SmallPush(_) | BodyLayout::Gas => 11,
             BodyLayout::WidePush { .. } => 54,
             BodyLayout::Pop => 4,
             BodyLayout::Dup1 => 16,
@@ -315,7 +317,7 @@ impl Fragment {
         let overflow = || overflow.ok_or("fragment requires an overflow publisher");
         let underflow = || underflow.ok_or("fragment requires an underflow publisher");
         match fragment {
-            BodyLayout::Push1(expected) => image.verify_block(
+            BodyLayout::SmallPush(expected) => image.verify_block(
                 start,
                 words,
                 &[
@@ -441,7 +443,7 @@ impl Fragment {
 }
 
 enum BodyLayout {
-    Push1(u8),
+    SmallPush(u8),
     WidePush { width: usize, expected: [u8; 32] },
     Gas,
     Pop,

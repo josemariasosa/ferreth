@@ -69,6 +69,39 @@ fn assert_frame(code: &[u8], seed: &[U256], limit: u64, exception: u64, gas: u64
 }
 
 #[test]
+fn push0_pushes_zero_and_preserves_adjacent_instruction_boundaries() {
+    assert_frame(&[0x5f], &[], 2, 0, 0, &[U256::ZERO]);
+    assert_frame(&[0x50, 0x5f], &[U256::MAX], 4, 0, 0, &[U256::ZERO]);
+
+    let mut code = push(U256::MAX);
+    code.extend([0x5f, 0x60, 0x5f, 0x01, 0x5a, 0x00]);
+    assert_frame(
+        &code,
+        &[],
+        14,
+        0,
+        1,
+        &[U256::MAX, U256::from(0x5f), U256::ONE],
+    );
+}
+
+#[test]
+fn push0_charges_two_before_checking_stack_capacity() {
+    assert_frame(&[0x5f], &[], 0, 3, 0, &[]);
+    assert_frame(&[0x5f], &[], 1, 3, 0, &[]);
+
+    let full: Vec<_> = (1..=1024u64).map(U256::from).collect();
+    let seed = &full[..1023];
+    let mut filled = seed.to_vec();
+    filled.push(U256::ZERO);
+    assert_frame(&[0x5f], seed, 2, 0, 0, &filled);
+    assert_frame(&[0x5f], &full, 1, 3, 0, &full);
+    assert_frame(&[0x5f], &full, 2, 1, 0, &full);
+    assert_frame(&[0x5f, 0x5f], seed, 3, 3, 0, &filled);
+    assert_frame(&[0x5f, 0x5f], seed, 4, 1, 0, &filled);
+}
+
+#[test]
 fn intermediate_push_widths_compose_across_limb_boundaries() {
     let immediate = U256::from_limbs(LIMBS).to_be_bytes::<32>();
     let mut code = push(U256::MAX);

@@ -185,7 +185,7 @@ stderr. The RV64 limit is internal to the CLI.
 
 | Component | Supported opcodes |
 | --- | --- |
-| Canonical Cancun frame decoding and execution | `STOP`, `PUSH1`–`PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
+| Canonical Cancun frame decoding and execution | `STOP`, `PUSH0`–`PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
 | Isolated guest execution | `PUSH1`, `ADD`, `SUB`, `POP`, `DUP1` |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 

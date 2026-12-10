@@ -14,7 +14,7 @@ use crate::{
             dup::generate_symbolic_dup1,
             gas::generate_symbolic_gas,
             pop::generate_symbolic_pop,
-            push::{emit_symbolic_wide_push, generate_symbolic_push1},
+            push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
             sub::generate_symbolic_sub,
         },
         verify::{
@@ -122,6 +122,7 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
             };
             match instruction {
                 DecodedInstruction::Stop { .. } => stop_fragment(),
+                DecodedInstruction::Push { opcode: 0x5f, .. } => generate_symbolic_push0(index),
                 DecodedInstruction::Push {
                     value,
                     opcode: 0x60,

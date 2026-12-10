@@ -1,4 +1,4 @@
-//! Whole-program compilation for Cancun `STOP`, `PUSH1`–`PUSH32`, `ADD`,
+//! Whole-program compilation for Cancun `STOP`, `PUSH0`–`PUSH32`, `ADD`,
 //! `SUB`, `POP`, `DUP1`, and `GAS`.
 //!
 //! The bytecode entry point composes symbolic guest fragments into one verified

@@ -135,19 +135,6 @@ fn push32_steps_preserve_the_allocation_except_for_the_four_successful_stores() 
     }
 }
 
-#[test]
-fn push0_remains_outside_the_supported_subset() {
-    for (code, offset) in [(&[0x5f][..], 0), (&[0x61, 0, 1, 0x5f][..], 3)] {
-        assert_eq!(
-            compile(code),
-            Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
-                opcode: 0x5f,
-                offset,
-            }))
-        );
-    }
-}
-
 fn replace_instructions(fragment: &mut SymbolicFragment, start: usize, replacement: &[&str]) {
     let mut lines: Vec<_> = fragment.source.lines().collect();
     for (line, &instruction) in lines

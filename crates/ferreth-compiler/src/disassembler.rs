@@ -75,7 +75,7 @@ pub fn disassemble(bytecode: &[u8]) -> Vec<DisassembledInstruction> {
         pc += 1;
         let kind = match (mnemonic(opcode), push_width(opcode)) {
             (None, _) => DisassembledKind::Undefined,
-            (Some(mnemonic), None) => DisassembledKind::Known {
+            (Some(mnemonic), None | Some(0)) => DisassembledKind::Known {
                 mnemonic,
                 immediate: None,
             },

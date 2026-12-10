@@ -1,8 +1,7 @@
 //! Experimental compiler for bounded, straight-line Cancun EVM frames.
 //!
-//! The canonical compiler admits STOP, PUSH1–PUSH32, POP, DUP1, ADD, SUB
-//! and GAS. The decoder rejects PUSH0 and right-pads truncated PUSH
-//! immediates with zeros at EOF.
+//! The canonical compiler admits STOP, PUSH0–PUSH32, POP, DUP1, ADD, SUB
+//! and GAS. The decoder right-pads truncated PUSH immediates with zeros at EOF.
 //!
 //! Use [`compiler::compile_evm_bytecode`] for a verified RV64 image and
 //! [`orchestrator::execute_guest_evm_bytecode`] for fixed-cost frame
@@ -95,7 +94,7 @@ impl std::fmt::Display for DecodeError {
 
 impl std::error::Error for DecodeError {}
 
-/// Decodes the strict STOP, PUSH1-PUSH32, ADD, SUB, POP, DUP1, and GAS research subset.
+/// Decodes the strict STOP, PUSH0-PUSH32, ADD, SUB, POP, DUP1, and GAS research subset.
 ///
 /// Decoding ends at the first `STOP`, so bytes after it are unreachable and
 /// intentionally not interpreted as EVM instructions.
@@ -133,8 +132,8 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             0x50 => DecodedInstruction::Pop { offset },
             0x5a => DecodedInstruction::Gas { offset },
             0x80 => DecodedInstruction::Dup1 { offset },
-            0x60..=0x7f => {
-                let width = push_width(opcode).expect("0x60..=0x7f are PUSH opcodes");
+            0x5f..=0x7f => {
+                let width = push_width(opcode).expect("0x5f..=0x7f are PUSH opcodes");
                 let available = width.min(bytecode.len() - pc);
                 let mut bytes = [0; 32];
                 let immediate_start = bytes.len() - width;
@@ -158,10 +157,10 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
     Ok(instructions)
 }
 
-/// Immediate byte count for `PUSH1` (0x60) through `PUSH32` (0x7f).
+/// Immediate byte count for `PUSH0` (0x5f) through `PUSH32` (0x7f).
 pub(crate) const fn push_width(opcode: u8) -> Option<usize> {
     match opcode {
-        0x60..=0x7f => Some((opcode - 0x5f) as usize),
+        0x5f..=0x7f => Some((opcode - 0x5f) as usize),
         _ => None,
     }
 }
@@ -311,7 +310,7 @@ mod tests {
             decode(&[0x60, 0x03, 0x01]),
             Ok(vec![Instruction::Push(U256::from(3)), Instruction::Add])
         );
-        for width in 1..=32 {
+        for width in 0..=32 {
             let immediate: Vec<u8> = (0..width)
                 .map(|index| [0x01, 0x03, 0x60, 0x7f, 0x02][index % 5])
                 .collect();

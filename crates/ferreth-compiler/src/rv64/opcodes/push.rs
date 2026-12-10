@@ -12,18 +12,32 @@ use crate::{
 
 use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
 
+pub(crate) fn generate_symbolic_push0(index: usize) -> SymbolicFragment {
+    generate_symbolic_small_push(0, 0, index, 2, Fragment::MeteredPush0)
+}
+
 pub(crate) fn generate_symbolic_push1(
     immediate: u8,
     expected: u8,
     index: usize,
 ) -> SymbolicFragment {
-    let entry = format!("guest_push1_{index}");
-    let overflow = format!("push1_overflow_{index}");
-    let continuation = format!("push1_continue_{index}");
+    generate_symbolic_small_push(immediate, 1, index, 3, Fragment::MeteredPush1(expected))
+}
+
+fn generate_symbolic_small_push(
+    immediate: u8,
+    width: usize,
+    index: usize,
+    cost: u16,
+    layout: Fragment,
+) -> SymbolicFragment {
+    let entry = format!("guest_push{width}_{index}");
+    let overflow = format!("push{width}_overflow_{index}");
+    let continuation = format!("push{width}_continue_{index}");
     let mut assembly = String::new();
     writeln!(assembly, "{entry}:").unwrap();
-    let (gas_check, oog) = emit_static_charge(&mut assembly, &entry, 3);
-    emit_push1_body(&mut assembly, immediate, &overflow, &continuation);
+    let (gas_check, oog) = emit_static_charge(&mut assembly, &entry, cost);
+    emit_small_push_body(&mut assembly, immediate, &overflow, &continuation);
     writeln!(
         &mut assembly,
         "{overflow}:\n    jal zero, {}\n{continuation}:",
@@ -58,11 +72,11 @@ pub(crate) fn generate_symbolic_push1(
                 kind: Transfer::Jal { rd: 0 },
             },
         ],
-        Fragment::MeteredPush1(expected),
+        layout,
     )
 }
 
-fn emit_push1_body(assembly: &mut String, immediate: u8, overflow: &str, continuation: &str) {
+fn emit_small_push_body(assembly: &mut String, immediate: u8, overflow: &str, continuation: &str) {
     // Deriving the limit from s0 avoids materializing the 0x8010_9000 guest
     // address, whose 32-bit sign extension is inconvenient on RV64.
     writeln!(

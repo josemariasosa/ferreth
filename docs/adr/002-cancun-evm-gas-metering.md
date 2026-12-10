@@ -16,8 +16,8 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | Operation | Cost | Operation after charge |
 |---|---:|---|
 | STOP | 0 | Complete normally, including with zero remaining. Ignore trailing bytecode. Empty and implicit EOF also complete without charge. |
-| PUSH1 | 3 | Check capacity and push the immediate, zero-padding missing data. |
-| PUSH32 | 3 | Check stack capacity after debiting gas, then push the big-endian 32-byte immediate. Append zero bytes on the right if EOF truncates the immediate. |
+| PUSH0 | 2 | Check capacity and push a zero word. The instruction has no immediate bytes. |
+| PUSH1–PUSH32 | 3 | Check capacity and push the big-endian immediate. Append zero bytes on the right if EOF truncates the immediate. |
 | POP | 2 | Require one word and retire it. |
 | DUP1 | 3 | Require one word and space, then copy the top word. |
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |

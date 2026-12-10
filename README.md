@@ -42,7 +42,7 @@ Ferreth currently follows a single canonical pipeline:
            ▼
 ┌──────────────────────────────────────────┐
 │ Decode and admit supported instructions  │
-│ STOP, PUSH1–PUSH32, POP, DUP1,           │
+│ STOP, PUSH0–PUSH32, POP, DUP1,           │
 │ ADD, SUB, GAS                            │
 └──────────┬───────────────────────────────┘
            │
@@ -96,7 +96,7 @@ Ferreth is in early development.
 |---|---|
 | EVM bytecode decoding | Partial |
 | RV64 code generation | Experimental |
-| STOP, PUSH1–PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
+| STOP, PUSH0–PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
 | Guest stack and runtime ABI | Implemented |
 | Whole-program RV64 execution | Implemented for supported opcodes |
 | Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
@@ -107,8 +107,8 @@ Ferreth is in early development.
 Frames complete normally at the first `STOP` or EOF. Positive-cost opcodes
 check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
-PUSH1–PUSH32 use big-endian immediates padded on the right at EOF. The decoder
-rejects PUSH0. The experimental scope
+`PUSH0` pushes a zero word with no immediate for two gas. PUSH1–PUSH32 use
+big-endian immediates padded on the right at EOF. The experimental scope
 excludes transaction intrinsic gas, refunds, dynamic gas pricing, EVM control
 flow, memory, storage and calls. Current execution evidence uses rvemu.
 

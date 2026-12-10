@@ -642,7 +642,7 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
     let bytecode: Vec<_> = [0x60, 7, 0x7f]
         .into_iter()
         .chain(immediate)
-        .chain([0x80, 0x50, 0x5a, 0x01, 0x03, 0x00])
+        .chain([0x5f, 0x80, 0x50, 0x5a, 0x01, 0x03, 0x00])
         .collect();
     let fragments = [
         Fragment::MeteredPush1(7),
@@ -650,6 +650,7 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
             width: 32,
             expected: immediate,
         },
+        Fragment::MeteredPush0,
         Fragment::MeteredDup1,
         Fragment::MeteredPop,
         Fragment::Gas,
@@ -689,7 +690,7 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
         }
         replace_word(&mut bytes, index * 4, original);
     }
-    assert_eq!(attempted, 556);
+    assert_eq!(attempted, 594);
     assert!(
         accepted.is_empty(),
         "{} of {attempted} mutations accepted (word index, original, replacement): {accepted:#x?}",
