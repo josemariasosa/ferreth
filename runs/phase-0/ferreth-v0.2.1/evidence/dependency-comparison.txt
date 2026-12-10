@@ -1,0 +1,3 @@
+Baseline and committed Cargo.lock are byte-identical after the two local version substitutions.
+metadata.json: 336 packages, 883 named edges, normalized SHA-256 41bf9feb097a3a4660fea031c0c5ad082e9a89797923957a8b12caf0e3def35b
+metadata-native.json: 300 packages, 797 named edges, normalized SHA-256 e97209d76ae2ec423707da8954288360105eb78e78f7a1ea27aa5b0f1c19466e

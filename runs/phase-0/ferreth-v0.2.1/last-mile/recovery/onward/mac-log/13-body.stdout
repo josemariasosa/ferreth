@@ -1,0 +1,7 @@
+
+running 2 tests
+test orchestrator::tests::raw_program_enforces_multi_word_body_limit ... ok
+test orchestrator::tests::raw_program_enforces_one_instruction_limit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 125 filtered out; finished in 0.18s
+

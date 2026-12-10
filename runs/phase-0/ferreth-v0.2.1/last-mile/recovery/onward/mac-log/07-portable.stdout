@@ -1,0 +1,52 @@
+
+running 38 tests
+test every_corpus_id_runs_once ... ok
+test v01_stop ... ok
+test v02_stop_before_gas ... ok
+test v03_empty ... ok
+test v04_push_below_cost ... ok
+test v05_push_at_cost ... ok
+test v06_push_excess_at_eof ... ok
+test v07_truncated_push ... ok
+test v08_pop_below_cost ... ok
+test v09_pop_at_cost ... ok
+test v10_pop_excess ... ok
+test v11_pop_empty_below_cost ... ok
+test v12_dup1_below_cost ... ok
+test v13_dup1_at_cost ... ok
+test v14_dup1_excess ... ok
+test v15_dup1_empty_at_cost ... ok
+test v16_add_below_cost ... ok
+test v17_add_at_cost ... ok
+test v18_add_excess ... ok
+test v19_add_empty_zero_gas ... ok
+test v20_add_empty_below_cost ... ok
+test v21_add_empty_at_cost ... ok
+test v22_add_one_operand ... ok
+test v23_sub_below_cost ... ok
+test v24_sub_at_cost ... ok
+test v25_sub_excess ... ok
+test v26_gas_zero_budget ... ok
+test v27_gas_below_cost ... ok
+test v28_gas_at_cost ... ok
+test v29_repeated_gas ... ok
+test v30_gas_max_budget ... ok
+test v31_gas_unsigned_boundary ... ok
+test v32_full_stack_below_cost ... ok
+test v33_full_stack_at_cost ... ok
+test v34_full_stack_gas_below_cost ... ok
+test v35_full_stack_gas_at_cost ... ok
+test v36_full_stack_dup1 ... ok
+test v37_mixed_gas_at_eof ... ok
+
+test result: ok. 38 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.89s
+
+
+running 4 tests
+test directed_rc_programs_match_revm_cancun ... ok
+test revm_43_dup1_empty_stack_reports_stack_overflow_not_underflow ... ok
+test seeded_generator_is_deterministic_and_stack_aware ... ok
+test seeded_random_rc_programs_match_revm_cancun ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.83s
+

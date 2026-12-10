@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/valkyrie/eth/ferreth/runs/phase-0/local/ferreth-v0.2.1-candidate-A/trial/retry03/check-workspace.py", line 18, in <module>
+    assert observed == comparison
+AssertionError

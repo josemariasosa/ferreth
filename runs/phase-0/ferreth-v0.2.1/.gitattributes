@@ -1,0 +1,5 @@
+# Keep the byte layout of captured command outputs and tabular data.
+*.csv -text -whitespace
+*.diff -text -whitespace
+*.stdout -text -whitespace
+*.tsv -text -whitespace

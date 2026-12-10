@@ -1,0 +1,17 @@
+order	id	frames	successful_opcodes_per_frame	failing_opcode
+1	stop-zero	313	STOP:1	
+2	pop-prefix-underflow	313	PUSH1:46 POP:46	POP
+3	add-limb-carry	313	ADD:1 STOP:1	
+4	push1-seeded-overflow	313		PUSH1
+5	sub-limb-borrow	313	SUB:1 STOP:1	
+6	push1-prefix-oog	313	PUSH1:2	PUSH1
+7	push32-dup-pop-stop	313	PUSH32:1 DUP1:1 POP:1 STOP:1	
+8	gas-prefix-oog	313	GAS:2	GAS
+9	gas-pair-stop	312	GAS:2 STOP:1	
+10	pop-push-prefix-overflow	312	POP:1 PUSH1:1	PUSH1
+11	push32-truncated	312	PUSH32:1	
+12	add-prefix-oog	312	ADD:1	PUSH1
+13	sub-wrap	312	SUB:1	
+14	sub-prefix-underflow	312	SUB:1	ADD
+15	historical-mixed	312	PUSH1:4 ADD:2 SUB:1	
+16	zero-gas-priority	312		GAS

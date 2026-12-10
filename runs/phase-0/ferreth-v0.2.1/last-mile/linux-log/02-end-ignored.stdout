@@ -1,0 +1,6 @@
+!! crates/ferreth-compiler/rvemu.dtb
+!! crates/ferreth-compiler/rvemu.dts
+!! crates/ferreth-conformance/rvemu.dtb
+!! crates/ferreth-conformance/rvemu.dts
+!! research/guest-linking/phase-1/rvemu.dtb
+!! research/guest-linking/phase-1/rvemu.dts

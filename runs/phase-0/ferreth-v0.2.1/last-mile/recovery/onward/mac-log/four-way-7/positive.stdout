@@ -1,0 +1,12 @@
+input: /private/tmp/ferreth-trial-retry.aMhD83/four-way-7/frames.jsonl
+cases: 6063  admitted: 5920  rejected-by-model: 143 (agree 143)  rv64-model-checked: 5920
+case kinds: {'push1-fill': 5, 'gas-fill': 5, 'dup1-full': 1, 'dup1-almost-full': 1, 'push32-full': 1, 'pop-empty': 1, 'add-one': 1, 'sub-one': 1, 'oog-vs-underflow-pop': 1, 'oog-vs-underflow-add': 1, 'exact-gas-stop': 1, 'zero-gas-stop': 1, 'zero-gas-empty': 1, 'gas-exact-2': 1, 'gas-exact-1': 1, 'gas-high-bit': 1, 'gas-max': 1, 'push32-trunc': 34, 'push32-embedded': 1, 'push1-embedded-stop': 1, 'push1-eof': 1, 'push1-eof-gas0': 1, 'random': 5422, 'stop-tail': 367, 'inject-unsupported': 211}
+ferreth outcome classes among admitted:
+  ('success', None): 3952
+  ('halt', 'OutOfGas'): 1523
+  ('halt', 'StackUnderflow'): 381
+  ('halt', 'StackOverflow'): 64
+max final stack depth seen: 1024
+diagnostic-only observations:
+  REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 50
+MISMATCHES: 0

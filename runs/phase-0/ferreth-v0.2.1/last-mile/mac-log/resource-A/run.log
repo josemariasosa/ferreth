@@ -1,0 +1,25 @@
+checkpoint baseline 0 195 13344 16777216
+checkpoint drop 250 198 14464 25165824
+checkpoint drop 500 198 14464 25165824
+checkpoint drop 750 198 14464 25165824
+checkpoint drop 1000 198 14464 25165824
+checkpoint drop 1250 198 14464 25165824
+checkpoint drop 1500 198 14464 25165824
+checkpoint drop 1750 198 14464 25165824
+checkpoint drop 2000 198 14464 25165824
+checkpoint drop 2250 198 14464 25165824
+checkpoint drop 2500 198 14464 25165824
+checkpoint drop 2750 198 14464 25165824
+checkpoint drop 3000 198 14464 25165824
+checkpoint drop 3250 198 14464 25165824
+checkpoint drop 3500 198 14464 25165824
+checkpoint drop 3750 198 14464 25165824
+checkpoint drop 4000 198 14464 25165824
+checkpoint drop 4250 198 14464 25165824
+checkpoint drop 4500 198 14464 25165824
+checkpoint drop 4750 198 14464 25165824
+checkpoint drop 5000 198 14464 25165824
+summary attempted=5000 completed=5000 mismatches=0 caught_panics=0 host_errors=0 loop_elapsed_ns=61848434375
+checkpoint settled 5000 197 14432 25165824
+checkpoint extended 5000 197 14432 25165824
+done

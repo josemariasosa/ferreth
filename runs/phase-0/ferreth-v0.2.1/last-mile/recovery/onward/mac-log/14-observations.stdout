@@ -1,0 +1,5 @@
+14-capacity-opt-ins 4 0
+14-linking-opt-in 1 0
+14-capacity-ordinary 7 4
+Accepted PUSH32 counts, bounds, labels, relocations, gas, depth and instruction counts match fixed expectations.
+The historical and candidate image/PC inventories each contain nine pairs; matching comparison is recorded separately.

@@ -1,0 +1,30 @@
+
+running 25 tests
+test arithmetic_charges_before_depth_validation ... ok
+test arithmetic_charges_before_effects ... ok
+test canonical_admission_distinguishes_immediates_and_first_stop ... ok
+test cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input ... ok
+test cli_decode_and_execute_reject_malformed_hex ... ok
+test cli_distinguishes_valid_hex_with_decode_and_compilation_failures ... ok
+test cli_execute_rejects_signed_hex ... ok
+test cli_execute_rejects_utf8_hex_without_panicking ... ok
+test cli_passes_resolved_budget_to_guest ... ok
+test cli_reports_normal_and_exceptional_frame_results ... ok
+test cli_reports_overflow_and_preserves_the_full_stack ... ok
+test dup1_charges_before_depth_and_capacity_validation ... ok
+test dup1_charges_before_effects ... ok
+test every_new_charge_compares_unsigned_at_full_width ... ok
+test gas_decodes_with_offsets_and_first_stop ... ok
+test gas_image_and_cli_default_are_budget_independent ... ok
+test gas_preserves_successful_prefix_when_next_gas_is_unfunded ... ok
+test gas_pushes_post_charge_u64_as_u256 ... ok
+test mixed_program_charges_all_six_opcodes_in_one_budget_independent_image ... ok
+test pop_charges_before_depth_validation ... ok
+test pop_charges_before_effects ... ok
+test push1_boundaries_share_the_same_compiled_image ... ok
+test push1_charges_before_capacity_check ... ok
+test repeated_push1_preserves_successful_effects_on_later_oog ... ok
+test stop_and_eof_publish_the_entire_budget ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+

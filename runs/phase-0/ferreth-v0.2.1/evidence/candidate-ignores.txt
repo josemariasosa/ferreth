@@ -1,0 +1,8 @@
+compiler::symbolic::tests::gas::gas_capacity_boundary
+compiler::symbolic::tests::pop_dup1::pop_dup1_capacity_probe
+compiler::symbolic::tests::push1_capacity_boundary
+compiler::symbolic::tests::push32::push32_capacity_boundary
+run_laboratory
+specimen_child
+capture_canonical_observations
+measure_symbolic_guest_capacity

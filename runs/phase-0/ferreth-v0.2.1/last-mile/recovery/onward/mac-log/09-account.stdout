@@ -1,0 +1,3 @@
+seed=20261129 directed=63 generated=6000 admitted=5891 rejected=172 checked=5891
+REVM labels DUP1 underflow as StackOverflow (documented, diagnostic-only): 56
+MISMATCHES: 0

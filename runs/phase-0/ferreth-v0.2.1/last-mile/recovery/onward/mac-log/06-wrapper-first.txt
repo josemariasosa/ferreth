@@ -1,0 +1,1 @@
+First macOS command wrapper exited 1 before invoking the validator because LAB was unset. The next invocation supplied the existing pinned LAB path.

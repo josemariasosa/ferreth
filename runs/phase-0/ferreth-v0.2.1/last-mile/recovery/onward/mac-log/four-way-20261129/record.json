@@ -1,0 +1,3661 @@
+{
+  "argv": [
+    "research/audits/v0.2.0/probes/differential/replay.py",
+    "--commit",
+    "9f1ce58da6756f6837239604384436b64fc99e13",
+    "--out",
+    "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+    "--seed",
+    "20261129",
+    "--generated",
+    "6000"
+  ],
+  "candidate": {
+    "archive_sha256": "57b4a3a57e9f7a7c703bedf28c04f3bfbd4251e2719f0405a0e0144cef6ac182",
+    "commit": "9f1ce58da6756f6837239604384436b64fc99e13",
+    "lock_sha256": "5d91d4bc0422ef1425c2d2538b904f927478642279ea82b0657f8ac4dfc76cdc",
+    "tree": "3b5f0c99aac2fe66715f30caf8d1e76db5f1f337"
+  },
+  "cargo_target_dir": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/build",
+  "commands": [
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "--verify",
+        "9f1ce58da6756f6837239604384436b64fc99e13^{tree}"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "tree.stderr",
+      "stdin": "/dev/null",
+      "stdout": "tree.stdout"
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "--verify",
+        "9f1ce58da6756f6837239604384436b64fc99e13^{commit}"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "commit.stderr",
+      "stdin": "/dev/null",
+      "stdout": "commit.stdout"
+    },
+    {
+      "argv": [
+        "git",
+        "archive",
+        "--format=tar",
+        "--output=/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate.tar",
+        "9f1ce58da6756f6837239604384436b64fc99e13"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "archive.stderr",
+      "stdin": "/dev/null",
+      "stdout": "archive.stdout"
+    },
+    {
+      "argv": [
+        "tar",
+        "-xf",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate.tar",
+        "-C",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "extract.stderr",
+      "stdin": "/dev/null",
+      "stdout": "extract.stdout"
+    },
+    {
+      "argv": [
+        "rustc",
+        "-Vv"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "rustc.stderr",
+      "stdin": "/dev/null",
+      "stdout": "rustc.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "-V"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "cargo.stderr",
+      "stdin": "/dev/null",
+      "stdout": "cargo.stdout"
+    },
+    {
+      "argv": [
+        "dtc",
+        "--version"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/candidate",
+      "exit": 0,
+      "stderr": "dtc.stderr",
+      "stdin": "/dev/null",
+      "stdout": "dtc.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "fetch",
+        "--locked",
+        "--target",
+        "aarch64-apple-darwin"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate",
+      "exit": 0,
+      "stderr": "candidate-fetch.stderr",
+      "stdin": "/dev/null",
+      "stdout": "candidate-fetch.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "metadata",
+        "--frozen",
+        "--format-version",
+        "1",
+        "--filter-platform",
+        "aarch64-apple-darwin"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate",
+      "exit": 0,
+      "stderr": "candidate-metadata.stderr",
+      "stdin": "/dev/null",
+      "stdout": "candidate-metadata.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "fetch",
+        "--locked",
+        "--target",
+        "aarch64-apple-darwin"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate/research/audits/v0.2.0/probes/differential",
+      "exit": 0,
+      "stderr": "probe-fetch.stderr",
+      "stdin": "/dev/null",
+      "stdout": "probe-fetch.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "metadata",
+        "--frozen",
+        "--format-version",
+        "1",
+        "--filter-platform",
+        "aarch64-apple-darwin"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate/research/audits/v0.2.0/probes/differential",
+      "exit": 0,
+      "stderr": "probe-metadata.stderr",
+      "stdin": "/dev/null",
+      "stdout": "probe-metadata.stdout"
+    },
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--frozen",
+        "--release",
+        "--target",
+        "aarch64-apple-darwin"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate/research/audits/v0.2.0/probes/differential",
+      "exit": 0,
+      "stderr": "build.stderr",
+      "stdin": "/dev/null",
+      "stdout": "build.stdout"
+    },
+    {
+      "argv": [
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/build/aarch64-apple-darwin/release/ferreth-audit-differential",
+        "20261129",
+        "6000",
+        "0",
+        "2000"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 0,
+      "stderr": "frames-0.stderr",
+      "stdin": "/dev/null",
+      "stdout": "frames-0.stdout"
+    },
+    {
+      "argv": [
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/build/aarch64-apple-darwin/release/ferreth-audit-differential",
+        "20261129",
+        "6000",
+        "2000",
+        "4000"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 0,
+      "stderr": "frames-2000.stderr",
+      "stdin": "/dev/null",
+      "stdout": "frames-2000.stdout"
+    },
+    {
+      "argv": [
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/build/aarch64-apple-darwin/release/ferreth-audit-differential",
+        "20261129",
+        "6000",
+        "4000",
+        "6000"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 0,
+      "stderr": "frames-4000.stderr",
+      "stdin": "/dev/null",
+      "stdout": "frames-4000.stdout"
+    },
+    {
+      "argv": [
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/build/aarch64-apple-darwin/release/ferreth-audit-differential",
+        "20261129",
+        "6000",
+        "6000",
+        "6063"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 0,
+      "stderr": "frames-6000.stderr",
+      "stdin": "/dev/null",
+      "stdout": "frames-6000.stdout"
+    },
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate/research/audits/v0.2.0/probes/differential/oracle.py",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/frames.jsonl"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 0,
+      "stderr": "positive.stderr",
+      "stdin": "/dev/null",
+      "stdout": "positive.stdout"
+    },
+    {
+      "argv": [
+        "/Library/Developer/CommandLineTools/usr/bin/python3",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/candidate/research/audits/v0.2.0/probes/differential/oracle.py",
+        "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129/negative-case-18.jsonl"
+      ],
+      "cwd": "/private/tmp/ferreth-trial-retry.aMhD83/four-way-20261129",
+      "exit": 1,
+      "stderr": "negative.stderr",
+      "stdin": "/dev/null",
+      "stdout": "negative.stdout"
+    }
+  ],
+  "compiler_graph_edges": 473,
+  "compiler_graph_packages": 216,
+  "coverage": {
+    "directed": {
+      "add-one": [
+        14
+      ],
+      "dup1-almost-full": [
+        11
+      ],
+      "dup1-full": [
+        10
+      ],
+      "exact-gas-stop": [
+        18
+      ],
+      "gas-exact-1": [
+        22
+      ],
+      "gas-exact-2": [
+        21
+      ],
+      "gas-fill": [
+        1,
+        3,
+        5,
+        7,
+        9
+      ],
+      "gas-high-bit": [
+        23
+      ],
+      "gas-max": [
+        24
+      ],
+      "oog-vs-underflow-add": [
+        17
+      ],
+      "oog-vs-underflow-pop": [
+        16
+      ],
+      "pop-empty": [
+        13
+      ],
+      "push1-embedded-stop": [
+        60
+      ],
+      "push1-eof": [
+        61
+      ],
+      "push1-eof-gas0": [
+        62
+      ],
+      "push1-fill": [
+        0,
+        2,
+        4,
+        6,
+        8
+      ],
+      "push32-embedded": [
+        59
+      ],
+      "push32-full": [
+        12
+      ],
+      "push32-trunc": [
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "sub-one": [
+        15
+      ],
+      "zero-gas-empty": [
+        20
+      ],
+      "zero-gas-stop": [
+        19
+      ]
+    },
+    "mixed_near_capacity": {
+      "83": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "84": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "93": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "94": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "97": {
+        "depth": 1024,
+        "gas": 17,
+        "outcome": "OutOfGas"
+      },
+      "101": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "StackOverflow"
+      },
+      "117": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "122": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "136": {
+        "depth": 1024,
+        "gas": 9223372036854775872,
+        "outcome": "StackOverflow"
+      },
+      "160": {
+        "depth": 1022,
+        "gas": 3,
+        "outcome": "OutOfGas"
+      },
+      "162": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "163": {
+        "depth": 1023,
+        "gas": 15,
+        "outcome": "OutOfGas"
+      },
+      "171": {
+        "depth": 1024,
+        "gas": 39,
+        "outcome": "Normal"
+      },
+      "187": {
+        "depth": 1022,
+        "gas": 46,
+        "outcome": "Normal"
+      },
+      "195": {
+        "depth": 1024,
+        "gas": 53,
+        "outcome": "Normal"
+      },
+      "201": {
+        "depth": 1024,
+        "gas": 65,
+        "outcome": "StackOverflow"
+      },
+      "211": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "213": {
+        "depth": 1022,
+        "gas": 57,
+        "outcome": "Normal"
+      },
+      "224": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "251": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "278": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "292": {
+        "depth": 1024,
+        "gas": 3,
+        "outcome": "OutOfGas"
+      },
+      "298": {
+        "depth": 1022,
+        "gas": 22,
+        "outcome": "Normal"
+      },
+      "305": {
+        "depth": 1023,
+        "gas": 9223372036854775851,
+        "outcome": "Normal"
+      },
+      "310": {
+        "depth": 1023,
+        "gas": 17,
+        "outcome": "Normal"
+      },
+      "328": {
+        "depth": 1023,
+        "gas": 9223372036854775968,
+        "outcome": "Normal"
+      },
+      "337": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "341": {
+        "depth": 1023,
+        "gas": 9,
+        "outcome": "Normal"
+      },
+      "345": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "351": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "362": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "378": {
+        "depth": 1022,
+        "gas": 9223372036854775868,
+        "outcome": "Normal"
+      },
+      "379": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "388": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "409": {
+        "depth": 1023,
+        "gas": 21,
+        "outcome": "Normal"
+      },
+      "419": {
+        "depth": 1024,
+        "gas": 47,
+        "outcome": "Normal"
+      },
+      "420": {
+        "depth": 1022,
+        "gas": 18,
+        "outcome": "StackOverflow"
+      },
+      "423": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "444": {
+        "depth": 1023,
+        "gas": 35,
+        "outcome": "OutOfGas"
+      },
+      "460": {
+        "depth": 1023,
+        "gas": 8,
+        "outcome": "OutOfGas"
+      },
+      "474": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "StackOverflow"
+      },
+      "477": {
+        "depth": 1022,
+        "gas": 13,
+        "outcome": "Normal"
+      },
+      "491": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "502": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "528": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "565": {
+        "depth": 1023,
+        "gas": 48,
+        "outcome": "Normal"
+      },
+      "574": {
+        "depth": 1023,
+        "gas": 12,
+        "outcome": "Normal"
+      },
+      "587": {
+        "depth": 1023,
+        "gas": 40,
+        "outcome": "OutOfGas"
+      },
+      "599": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "613": {
+        "depth": 1024,
+        "gas": 45,
+        "outcome": "Normal"
+      },
+      "626": {
+        "depth": 1023,
+        "gas": 14,
+        "outcome": "StackOverflow"
+      },
+      "627": {
+        "depth": 1023,
+        "gas": 17,
+        "outcome": "StackOverflow"
+      },
+      "632": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "653": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "660": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "681": {
+        "depth": 1024,
+        "gas": 9223372036854775826,
+        "outcome": "Normal"
+      },
+      "685": {
+        "depth": 1022,
+        "gas": 9223372036854775846,
+        "outcome": "StackOverflow"
+      },
+      "700": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "702": {
+        "depth": 1024,
+        "gas": 33,
+        "outcome": "Normal"
+      },
+      "708": {
+        "depth": 1022,
+        "gas": 20,
+        "outcome": "Normal"
+      },
+      "718": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "726": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "736": {
+        "depth": 1023,
+        "gas": 35,
+        "outcome": "Normal"
+      },
+      "744": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "StackOverflow"
+      },
+      "798": {
+        "depth": 1022,
+        "gas": 25,
+        "outcome": "OutOfGas"
+      },
+      "829": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "832": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "834": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "835": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "836": {
+        "depth": 1024,
+        "gas": 20,
+        "outcome": "Normal"
+      },
+      "839": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "857": {
+        "depth": 1022,
+        "gas": 24,
+        "outcome": "OutOfGas"
+      },
+      "863": {
+        "depth": 1023,
+        "gas": 4,
+        "outcome": "OutOfGas"
+      },
+      "864": {
+        "depth": 1023,
+        "gas": 43,
+        "outcome": "Normal"
+      },
+      "877": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "StackOverflow"
+      },
+      "885": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "896": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "906": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "907": {
+        "depth": 1023,
+        "gas": 55,
+        "outcome": "Normal"
+      },
+      "912": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "930": {
+        "depth": 1024,
+        "gas": 28,
+        "outcome": "Normal"
+      },
+      "935": {
+        "depth": 1024,
+        "gas": 8,
+        "outcome": "OutOfGas"
+      },
+      "946": {
+        "depth": 1024,
+        "gas": 12,
+        "outcome": "Normal"
+      },
+      "956": {
+        "depth": 1023,
+        "gas": 43,
+        "outcome": "OutOfGas"
+      },
+      "968": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "989": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1035": {
+        "depth": 1022,
+        "gas": 11,
+        "outcome": "OutOfGas"
+      },
+      "1044": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "1052": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1053": {
+        "depth": 1024,
+        "gas": 9223372036854775841,
+        "outcome": "Normal"
+      },
+      "1090": {
+        "depth": 1022,
+        "gas": 31,
+        "outcome": "OutOfGas"
+      },
+      "1092": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1112": {
+        "depth": 1022,
+        "gas": 58,
+        "outcome": "Normal"
+      },
+      "1114": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1119": {
+        "depth": 1023,
+        "gas": 22,
+        "outcome": "Normal"
+      },
+      "1125": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1129": {
+        "depth": 1023,
+        "gas": 9223372036854775866,
+        "outcome": "Normal"
+      },
+      "1130": {
+        "depth": 1023,
+        "gas": 38,
+        "outcome": "OutOfGas"
+      },
+      "1150": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1152": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "1171": {
+        "depth": 1023,
+        "gas": 52,
+        "outcome": "OutOfGas"
+      },
+      "1196": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "StackOverflow"
+      },
+      "1221": {
+        "depth": 1022,
+        "gas": 37,
+        "outcome": "StackOverflow"
+      },
+      "1237": {
+        "depth": 1024,
+        "gas": 9223372036854775828,
+        "outcome": "Normal"
+      },
+      "1240": {
+        "depth": 1022,
+        "gas": 38,
+        "outcome": "Normal"
+      },
+      "1249": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "1274": {
+        "depth": 1024,
+        "gas": 17,
+        "outcome": "Normal"
+      },
+      "1314": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1319": {
+        "depth": 1022,
+        "gas": 89,
+        "outcome": "OutOfGas"
+      },
+      "1325": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1332": {
+        "depth": 1022,
+        "gas": 15,
+        "outcome": "Normal"
+      },
+      "1341": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1348": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1356": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1385": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "1465": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1474": {
+        "depth": 1024,
+        "gas": 9223372036854775874,
+        "outcome": "Normal"
+      },
+      "1480": {
+        "depth": 1023,
+        "gas": 24,
+        "outcome": "Normal"
+      },
+      "1494": {
+        "depth": 1024,
+        "gas": 36,
+        "outcome": "OutOfGas"
+      },
+      "1572": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1578": {
+        "depth": 1023,
+        "gas": 52,
+        "outcome": "OutOfGas"
+      },
+      "1581": {
+        "depth": 1024,
+        "gas": 9,
+        "outcome": "OutOfGas"
+      },
+      "1602": {
+        "depth": 1022,
+        "gas": 7,
+        "outcome": "OutOfGas"
+      },
+      "1632": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "1638": {
+        "depth": 1022,
+        "gas": 9223372036854775847,
+        "outcome": "Normal"
+      },
+      "1652": {
+        "depth": 1022,
+        "gas": 33,
+        "outcome": "Normal"
+      },
+      "1667": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1706": {
+        "depth": 1024,
+        "gas": 61,
+        "outcome": "Normal"
+      },
+      "1709": {
+        "depth": 1024,
+        "gas": 52,
+        "outcome": "OutOfGas"
+      },
+      "1721": {
+        "depth": 1022,
+        "gas": 229,
+        "outcome": "Normal"
+      },
+      "1726": {
+        "depth": 1024,
+        "gas": 31,
+        "outcome": "OutOfGas"
+      },
+      "1753": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "1766": {
+        "depth": 1023,
+        "gas": 15,
+        "outcome": "Normal"
+      },
+      "1783": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "1790": {
+        "depth": 1022,
+        "gas": 15,
+        "outcome": "Normal"
+      },
+      "1798": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1825": {
+        "depth": 1024,
+        "gas": 6,
+        "outcome": "OutOfGas"
+      },
+      "1834": {
+        "depth": 1023,
+        "gas": 49,
+        "outcome": "Normal"
+      },
+      "1843": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "1845": {
+        "depth": 1022,
+        "gas": 32,
+        "outcome": "StackOverflow"
+      },
+      "1867": {
+        "depth": 1023,
+        "gas": 34,
+        "outcome": "StackOverflow"
+      },
+      "1869": {
+        "depth": 1024,
+        "gas": 9223372036854775917,
+        "outcome": "Normal"
+      },
+      "1907": {
+        "depth": 1023,
+        "gas": 5,
+        "outcome": "OutOfGas"
+      },
+      "1954": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "1962": {
+        "depth": 1022,
+        "gas": 41,
+        "outcome": "OutOfGas"
+      },
+      "1969": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "1977": {
+        "depth": 1022,
+        "gas": 43,
+        "outcome": "Normal"
+      },
+      "1989": {
+        "depth": 1022,
+        "gas": 3,
+        "outcome": "OutOfGas"
+      },
+      "1994": {
+        "depth": 1022,
+        "gas": 218,
+        "outcome": "OutOfGas"
+      },
+      "2018": {
+        "depth": 1022,
+        "gas": 9223372036854775851,
+        "outcome": "Normal"
+      },
+      "2034": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2074": {
+        "depth": 1024,
+        "gas": 25,
+        "outcome": "OutOfGas"
+      },
+      "2079": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2087": {
+        "depth": 1023,
+        "gas": 12,
+        "outcome": "Normal"
+      },
+      "2090": {
+        "depth": 1024,
+        "gas": 15,
+        "outcome": "Normal"
+      },
+      "2131": {
+        "depth": 1023,
+        "gas": 28,
+        "outcome": "OutOfGas"
+      },
+      "2153": {
+        "depth": 1024,
+        "gas": 42,
+        "outcome": "StackOverflow"
+      },
+      "2177": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2194": {
+        "depth": 1023,
+        "gas": 45,
+        "outcome": "OutOfGas"
+      },
+      "2226": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "2227": {
+        "depth": 1022,
+        "gas": 285,
+        "outcome": "StackOverflow"
+      },
+      "2231": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2257": {
+        "depth": 1022,
+        "gas": 13,
+        "outcome": "OutOfGas"
+      },
+      "2272": {
+        "depth": 1022,
+        "gas": 11,
+        "outcome": "OutOfGas"
+      },
+      "2280": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2285": {
+        "depth": 1024,
+        "gas": 27,
+        "outcome": "Normal"
+      },
+      "2298": {
+        "depth": 1024,
+        "gas": 46,
+        "outcome": "OutOfGas"
+      },
+      "2299": {
+        "depth": 1023,
+        "gas": 49,
+        "outcome": "Normal"
+      },
+      "2305": {
+        "depth": 1022,
+        "gas": 9223372036854776059,
+        "outcome": "Normal"
+      },
+      "2315": {
+        "depth": 1024,
+        "gas": 45,
+        "outcome": "Normal"
+      },
+      "2321": {
+        "depth": 1023,
+        "gas": 55,
+        "outcome": "OutOfGas"
+      },
+      "2347": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2356": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2358": {
+        "depth": 1024,
+        "gas": 58,
+        "outcome": "Normal"
+      },
+      "2390": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2392": {
+        "depth": 1023,
+        "gas": 32,
+        "outcome": "OutOfGas"
+      },
+      "2412": {
+        "depth": 1024,
+        "gas": 18,
+        "outcome": "OutOfGas"
+      },
+      "2415": {
+        "depth": 1022,
+        "gas": 53,
+        "outcome": "Normal"
+      },
+      "2427": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "2458": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2475": {
+        "depth": 1022,
+        "gas": 40,
+        "outcome": "Normal"
+      },
+      "2480": {
+        "depth": 1022,
+        "gas": 38,
+        "outcome": "OutOfGas"
+      },
+      "2490": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "2502": {
+        "depth": 1023,
+        "gas": 1,
+        "outcome": "OutOfGas"
+      },
+      "2505": {
+        "depth": 1023,
+        "gas": 4,
+        "outcome": "OutOfGas"
+      },
+      "2510": {
+        "depth": 1024,
+        "gas": 53,
+        "outcome": "Normal"
+      },
+      "2522": {
+        "depth": 1023,
+        "gas": 25,
+        "outcome": "OutOfGas"
+      },
+      "2530": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2561": {
+        "depth": 1024,
+        "gas": 37,
+        "outcome": "OutOfGas"
+      },
+      "2584": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "2596": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "2602": {
+        "depth": 1022,
+        "gas": 7,
+        "outcome": "Normal"
+      },
+      "2605": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2606": {
+        "depth": 1022,
+        "gas": 9223372036854775827,
+        "outcome": "StackOverflow"
+      },
+      "2614": {
+        "depth": 1024,
+        "gas": 33,
+        "outcome": "StackOverflow"
+      },
+      "2637": {
+        "depth": 1023,
+        "gas": 26,
+        "outcome": "OutOfGas"
+      },
+      "2674": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2677": {
+        "depth": 1023,
+        "gas": 8,
+        "outcome": "OutOfGas"
+      },
+      "2694": {
+        "depth": 1023,
+        "gas": 44,
+        "outcome": "OutOfGas"
+      },
+      "2700": {
+        "depth": 1022,
+        "gas": 42,
+        "outcome": "Normal"
+      },
+      "2712": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2715": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "2732": {
+        "depth": 1023,
+        "gas": 9223372036854775842,
+        "outcome": "Normal"
+      },
+      "2740": {
+        "depth": 1022,
+        "gas": 36,
+        "outcome": "OutOfGas"
+      },
+      "2758": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "StackOverflow"
+      },
+      "2760": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2772": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2776": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "2795": {
+        "depth": 1024,
+        "gas": 49,
+        "outcome": "Normal"
+      },
+      "2825": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "2837": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "2853": {
+        "depth": 1024,
+        "gas": 23,
+        "outcome": "Normal"
+      },
+      "2859": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "2862": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "2888": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "2890": {
+        "depth": 1022,
+        "gas": 28,
+        "outcome": "OutOfGas"
+      },
+      "2898": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "2909": {
+        "depth": 1022,
+        "gas": 12,
+        "outcome": "Normal"
+      },
+      "2930": {
+        "depth": 1024,
+        "gas": 16,
+        "outcome": "OutOfGas"
+      },
+      "2945": {
+        "depth": 1022,
+        "gas": 21,
+        "outcome": "Normal"
+      },
+      "2958": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "2961": {
+        "depth": 1023,
+        "gas": 9223372036854775840,
+        "outcome": "Normal"
+      },
+      "2969": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "2984": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3003": {
+        "depth": 1022,
+        "gas": 11,
+        "outcome": "Normal"
+      },
+      "3005": {
+        "depth": 1023,
+        "gas": 1,
+        "outcome": "OutOfGas"
+      },
+      "3028": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "3031": {
+        "depth": 1023,
+        "gas": 50,
+        "outcome": "Normal"
+      },
+      "3035": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3093": {
+        "depth": 1022,
+        "gas": 42,
+        "outcome": "OutOfGas"
+      },
+      "3100": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3111": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3122": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "3163": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3164": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "3172": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3186": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3190": {
+        "depth": 1023,
+        "gas": 14,
+        "outcome": "Normal"
+      },
+      "3191": {
+        "depth": 1023,
+        "gas": 6,
+        "outcome": "StackOverflow"
+      },
+      "3193": {
+        "depth": 1023,
+        "gas": 9223372036854775817,
+        "outcome": "StackOverflow"
+      },
+      "3205": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3213": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3236": {
+        "depth": 1024,
+        "gas": 36,
+        "outcome": "OutOfGas"
+      },
+      "3250": {
+        "depth": 1024,
+        "gas": 54,
+        "outcome": "OutOfGas"
+      },
+      "3269": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "3277": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "3279": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3300": {
+        "depth": 1024,
+        "gas": 7,
+        "outcome": "OutOfGas"
+      },
+      "3314": {
+        "depth": 1022,
+        "gas": 21,
+        "outcome": "OutOfGas"
+      },
+      "3331": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3359": {
+        "depth": 1024,
+        "gas": 4,
+        "outcome": "OutOfGas"
+      },
+      "3368": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "3385": {
+        "depth": 1024,
+        "gas": 36,
+        "outcome": "Normal"
+      },
+      "3411": {
+        "depth": 1024,
+        "gas": 3,
+        "outcome": "OutOfGas"
+      },
+      "3413": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3427": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3437": {
+        "depth": 1022,
+        "gas": 13,
+        "outcome": "Normal"
+      },
+      "3445": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "3458": {
+        "depth": 1024,
+        "gas": 64,
+        "outcome": "Normal"
+      },
+      "3485": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "3499": {
+        "depth": 1024,
+        "gas": 24,
+        "outcome": "Normal"
+      },
+      "3528": {
+        "depth": 1024,
+        "gas": 41,
+        "outcome": "Normal"
+      },
+      "3545": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3551": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "3579": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3581": {
+        "depth": 1023,
+        "gas": 9223372036854775835,
+        "outcome": "Normal"
+      },
+      "3585": {
+        "depth": 1023,
+        "gas": 39,
+        "outcome": "Normal"
+      },
+      "3587": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3618": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3623": {
+        "depth": 1023,
+        "gas": 68,
+        "outcome": "Normal"
+      },
+      "3643": {
+        "depth": 1022,
+        "gas": 14,
+        "outcome": "OutOfGas"
+      },
+      "3649": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3650": {
+        "depth": 1022,
+        "gas": 29,
+        "outcome": "Normal"
+      },
+      "3660": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3684": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "3688": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3705": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3718": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "StackOverflow"
+      },
+      "3719": {
+        "depth": 1023,
+        "gas": 9223372036854775833,
+        "outcome": "Normal"
+      },
+      "3728": {
+        "depth": 1022,
+        "gas": 60,
+        "outcome": "Normal"
+      },
+      "3736": {
+        "depth": 1023,
+        "gas": 23,
+        "outcome": "OutOfGas"
+      },
+      "3748": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "3754": {
+        "depth": 1022,
+        "gas": 35,
+        "outcome": "StackOverflow"
+      },
+      "3756": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3784": {
+        "depth": 1024,
+        "gas": 30,
+        "outcome": "Normal"
+      },
+      "3793": {
+        "depth": 1022,
+        "gas": 3,
+        "outcome": "OutOfGas"
+      },
+      "3799": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3812": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "3820": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3842": {
+        "depth": 1023,
+        "gas": 13,
+        "outcome": "OutOfGas"
+      },
+      "3849": {
+        "depth": 1022,
+        "gas": 13,
+        "outcome": "Normal"
+      },
+      "3874": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3889": {
+        "depth": 1024,
+        "gas": 49,
+        "outcome": "OutOfGas"
+      },
+      "3899": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "3938": {
+        "depth": 1023,
+        "gas": 10,
+        "outcome": "Normal"
+      },
+      "3950": {
+        "depth": 1023,
+        "gas": 39,
+        "outcome": "OutOfGas"
+      },
+      "3971": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "3975": {
+        "depth": 1022,
+        "gas": 9223372036854775951,
+        "outcome": "Normal"
+      },
+      "3981": {
+        "depth": 1024,
+        "gas": 40,
+        "outcome": "StackOverflow"
+      },
+      "3992": {
+        "depth": 1023,
+        "gas": 7,
+        "outcome": "Normal"
+      },
+      "4013": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4014": {
+        "depth": 1024,
+        "gas": 65,
+        "outcome": "Normal"
+      },
+      "4024": {
+        "depth": 1023,
+        "gas": 52,
+        "outcome": "Normal"
+      },
+      "4046": {
+        "depth": 1024,
+        "gas": 5,
+        "outcome": "OutOfGas"
+      },
+      "4057": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4062": {
+        "depth": 1022,
+        "gas": 32,
+        "outcome": "StackOverflow"
+      },
+      "4066": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "4069": {
+        "depth": 1024,
+        "gas": 26,
+        "outcome": "OutOfGas"
+      },
+      "4096": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4118": {
+        "depth": 1023,
+        "gas": 9223372036854775819,
+        "outcome": "Normal"
+      },
+      "4121": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4124": {
+        "depth": 1024,
+        "gas": 44,
+        "outcome": "OutOfGas"
+      },
+      "4127": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "StackOverflow"
+      },
+      "4128": {
+        "depth": 1023,
+        "gas": 11,
+        "outcome": "Normal"
+      },
+      "4154": {
+        "depth": 1023,
+        "gas": 11,
+        "outcome": "OutOfGas"
+      },
+      "4156": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "4161": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4176": {
+        "depth": 1022,
+        "gas": 67,
+        "outcome": "OutOfGas"
+      },
+      "4193": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "StackOverflow"
+      },
+      "4202": {
+        "depth": 1023,
+        "gas": 8,
+        "outcome": "StackOverflow"
+      },
+      "4206": {
+        "depth": 1023,
+        "gas": 36,
+        "outcome": "StackOverflow"
+      },
+      "4208": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "4213": {
+        "depth": 1024,
+        "gas": 49,
+        "outcome": "Normal"
+      },
+      "4218": {
+        "depth": 1024,
+        "gas": 66,
+        "outcome": "Normal"
+      },
+      "4221": {
+        "depth": 1023,
+        "gas": 9223372036854775856,
+        "outcome": "Normal"
+      },
+      "4225": {
+        "depth": 1024,
+        "gas": 9223372036854775864,
+        "outcome": "StackOverflow"
+      },
+      "4232": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "StackOverflow"
+      },
+      "4235": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "4244": {
+        "depth": 1022,
+        "gas": 9,
+        "outcome": "Normal"
+      },
+      "4260": {
+        "depth": 1023,
+        "gas": 36,
+        "outcome": "Normal"
+      },
+      "4276": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "4293": {
+        "depth": 1024,
+        "gas": 11,
+        "outcome": "OutOfGas"
+      },
+      "4295": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4328": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4338": {
+        "depth": 1023,
+        "gas": 67,
+        "outcome": "Normal"
+      },
+      "4372": {
+        "depth": 1024,
+        "gas": 20,
+        "outcome": "Normal"
+      },
+      "4379": {
+        "depth": 1024,
+        "gas": 38,
+        "outcome": "Normal"
+      },
+      "4383": {
+        "depth": 1023,
+        "gas": 11,
+        "outcome": "Normal"
+      },
+      "4411": {
+        "depth": 1022,
+        "gas": 37,
+        "outcome": "OutOfGas"
+      },
+      "4422": {
+        "depth": 1023,
+        "gas": 1,
+        "outcome": "OutOfGas"
+      },
+      "4433": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "4434": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4436": {
+        "depth": 1023,
+        "gas": 49,
+        "outcome": "Normal"
+      },
+      "4438": {
+        "depth": 1024,
+        "gas": 9223372036854775832,
+        "outcome": "Normal"
+      },
+      "4440": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4485": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "4504": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4507": {
+        "depth": 1022,
+        "gas": 27,
+        "outcome": "StackOverflow"
+      },
+      "4514": {
+        "depth": 1023,
+        "gas": 44,
+        "outcome": "Normal"
+      },
+      "4544": {
+        "depth": 1024,
+        "gas": 58,
+        "outcome": "Normal"
+      },
+      "4582": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4586": {
+        "depth": 1024,
+        "gas": 22,
+        "outcome": "OutOfGas"
+      },
+      "4588": {
+        "depth": 1022,
+        "gas": 15,
+        "outcome": "OutOfGas"
+      },
+      "4610": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "4624": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "4641": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4650": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4692": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "4698": {
+        "depth": 1022,
+        "gas": 69,
+        "outcome": "Normal"
+      },
+      "4706": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "4709": {
+        "depth": 1024,
+        "gas": 9223372036854775817,
+        "outcome": "StackOverflow"
+      },
+      "4725": {
+        "depth": 1023,
+        "gas": 43,
+        "outcome": "Normal"
+      },
+      "4749": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "4760": {
+        "depth": 1022,
+        "gas": 17,
+        "outcome": "OutOfGas"
+      },
+      "4761": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4764": {
+        "depth": 1022,
+        "gas": 52,
+        "outcome": "OutOfGas"
+      },
+      "4784": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "4793": {
+        "depth": 1023,
+        "gas": 56,
+        "outcome": "Normal"
+      },
+      "4795": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "4799": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4803": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4811": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4822": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4830": {
+        "depth": 1022,
+        "gas": 9223372036854775859,
+        "outcome": "Normal"
+      },
+      "4841": {
+        "depth": 1022,
+        "gas": 26,
+        "outcome": "Normal"
+      },
+      "4844": {
+        "depth": 1022,
+        "gas": 63,
+        "outcome": "StackOverflow"
+      },
+      "4846": {
+        "depth": 1024,
+        "gas": 14,
+        "outcome": "Normal"
+      },
+      "4853": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "4894": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4918": {
+        "depth": 1023,
+        "gas": 23,
+        "outcome": "StackOverflow"
+      },
+      "4923": {
+        "depth": 1022,
+        "gas": 6,
+        "outcome": "Normal"
+      },
+      "4942": {
+        "depth": 1022,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "4966": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "StackOverflow"
+      },
+      "4972": {
+        "depth": 1023,
+        "gas": 58,
+        "outcome": "OutOfGas"
+      },
+      "4974": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "4982": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "4986": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5001": {
+        "depth": 1022,
+        "gas": 17,
+        "outcome": "OutOfGas"
+      },
+      "5025": {
+        "depth": 1023,
+        "gas": 9223372036854775859,
+        "outcome": "Normal"
+      },
+      "5031": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5047": {
+        "depth": 1024,
+        "gas": 53,
+        "outcome": "OutOfGas"
+      },
+      "5053": {
+        "depth": 1022,
+        "gas": 5,
+        "outcome": "OutOfGas"
+      },
+      "5061": {
+        "depth": 1022,
+        "gas": 21,
+        "outcome": "Normal"
+      },
+      "5064": {
+        "depth": 1022,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "5076": {
+        "depth": 1023,
+        "gas": 48,
+        "outcome": "OutOfGas"
+      },
+      "5100": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5115": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5124": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5131": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5144": {
+        "depth": 1023,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "5192": {
+        "depth": 1024,
+        "gas": 40,
+        "outcome": "OutOfGas"
+      },
+      "5249": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5258": {
+        "depth": 1023,
+        "gas": 20,
+        "outcome": "OutOfGas"
+      },
+      "5261": {
+        "depth": 1024,
+        "gas": 1,
+        "outcome": "OutOfGas"
+      },
+      "5278": {
+        "depth": 1024,
+        "gas": 10,
+        "outcome": "Normal"
+      },
+      "5280": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "StackOverflow"
+      },
+      "5300": {
+        "depth": 1022,
+        "gas": 9223372036854775825,
+        "outcome": "Normal"
+      },
+      "5308": {
+        "depth": 1024,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5310": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5312": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5363": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5384": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5399": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5419": {
+        "depth": 1022,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "5426": {
+        "depth": 1023,
+        "gas": 27,
+        "outcome": "StackOverflow"
+      },
+      "5428": {
+        "depth": 1024,
+        "gas": 0,
+        "outcome": "OutOfGas"
+      },
+      "5443": {
+        "depth": 1023,
+        "gas": 18,
+        "outcome": "StackOverflow"
+      },
+      "5461": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "5471": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5474": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5499": {
+        "depth": 1023,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5502": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5504": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5537": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "5555": {
+        "depth": 1024,
+        "gas": 44,
+        "outcome": "OutOfGas"
+      },
+      "5569": {
+        "depth": 1024,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "5583": {
+        "depth": 1023,
+        "gas": 51,
+        "outcome": "Normal"
+      },
+      "5585": {
+        "depth": 1022,
+        "gas": 160,
+        "outcome": "OutOfGas"
+      },
+      "5588": {
+        "depth": 1023,
+        "gas": 37,
+        "outcome": "OutOfGas"
+      },
+      "5601": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5606": {
+        "depth": 1023,
+        "gas": 1000000,
+        "outcome": "StackOverflow"
+      },
+      "5636": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5644": {
+        "depth": 1023,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "5648": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5688": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5689": {
+        "depth": 1024,
+        "gas": 51,
+        "outcome": "Normal"
+      },
+      "5701": {
+        "depth": 1024,
+        "gas": 9223372036854775808,
+        "outcome": "Normal"
+      },
+      "5710": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5724": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5746": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5810": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "5818": {
+        "depth": 1024,
+        "gas": 11,
+        "outcome": "Normal"
+      },
+      "5821": {
+        "depth": 1024,
+        "gas": 21,
+        "outcome": "OutOfGas"
+      },
+      "5828": {
+        "depth": 1024,
+        "gas": 64,
+        "outcome": "OutOfGas"
+      },
+      "5833": {
+        "depth": 1023,
+        "gas": 18,
+        "outcome": "StackOverflow"
+      },
+      "5835": {
+        "depth": 1022,
+        "gas": 34,
+        "outcome": "OutOfGas"
+      },
+      "5836": {
+        "depth": 1023,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5851": {
+        "depth": 1022,
+        "gas": 16,
+        "outcome": "OutOfGas"
+      },
+      "5855": {
+        "depth": 1024,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5862": {
+        "depth": 1022,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5864": {
+        "depth": 1022,
+        "gas": 65,
+        "outcome": "Normal"
+      },
+      "5893": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5898": {
+        "depth": 1023,
+        "gas": 18446744073709551615,
+        "outcome": "Normal"
+      },
+      "5899": {
+        "depth": 1023,
+        "gas": 11,
+        "outcome": "OutOfGas"
+      },
+      "5903": {
+        "depth": 1022,
+        "gas": 18446744073709551614,
+        "outcome": "Normal"
+      },
+      "5915": {
+        "depth": 1023,
+        "gas": 55,
+        "outcome": "Normal"
+      },
+      "5926": {
+        "depth": 1024,
+        "gas": 56,
+        "outcome": "Normal"
+      },
+      "5934": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      },
+      "5937": {
+        "depth": 1023,
+        "gas": 43,
+        "outcome": "OutOfGas"
+      },
+      "5949": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "5973": {
+        "depth": 1023,
+        "gas": 26,
+        "outcome": "Normal"
+      },
+      "5998": {
+        "depth": 1024,
+        "gas": 54,
+        "outcome": "Normal"
+      },
+      "6031": {
+        "depth": 1024,
+        "gas": 7,
+        "outcome": "Normal"
+      },
+      "6032": {
+        "depth": 1024,
+        "gas": 9223372036854775807,
+        "outcome": "Normal"
+      },
+      "6042": {
+        "depth": 1024,
+        "gas": 52,
+        "outcome": "OutOfGas"
+      },
+      "6058": {
+        "depth": 1022,
+        "gas": 1000000,
+        "outcome": "Normal"
+      }
+    },
+    "opcodes": [
+      0,
+      1,
+      3,
+      80,
+      90,
+      96,
+      127,
+      128
+    ],
+    "outcomes": {
+      "Normal": 3964,
+      "OutOfGas": 1509,
+      "StackOverflow": 53,
+      "StackUnderflow": 365,
+      "rejected": 172
+    },
+    "push32_immediate_lengths": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32
+    ],
+    "rejections": {
+      "68": [
+        3,
+        126,
+        "compile"
+      ],
+      "80": [
+        4,
+        97,
+        "compile"
+      ],
+      "110": [
+        33,
+        255,
+        "decode"
+      ],
+      "146": [
+        48,
+        255,
+        "decode"
+      ],
+      "218": [
+        36,
+        95,
+        "decode"
+      ],
+      "273": [
+        35,
+        255,
+        "decode"
+      ],
+      "277": [
+        36,
+        255,
+        "decode"
+      ],
+      "284": [
+        38,
+        48,
+        "decode"
+      ],
+      "309": [
+        36,
+        255,
+        "decode"
+      ],
+      "358": [
+        2,
+        243,
+        "decode"
+      ],
+      "368": [
+        75,
+        255,
+        "decode"
+      ],
+      "421": [
+        0,
+        129,
+        "decode"
+      ],
+      "448": [
+        33,
+        255,
+        "decode"
+      ],
+      "451": [
+        14,
+        91,
+        "decode"
+      ],
+      "463": [
+        6,
+        243,
+        "decode"
+      ],
+      "469": [
+        8,
+        243,
+        "decode"
+      ],
+      "541": [
+        33,
+        199,
+        "decode"
+      ],
+      "561": [
+        47,
+        255,
+        "decode"
+      ],
+      "570": [
+        34,
+        229,
+        "decode"
+      ],
+      "615": [
+        111,
+        255,
+        "decode"
+      ],
+      "618": [
+        7,
+        95,
+        "decode"
+      ],
+      "690": [
+        78,
+        72,
+        "decode"
+      ],
+      "710": [
+        39,
+        255,
+        "decode"
+      ],
+      "794": [
+        109,
+        255,
+        "decode"
+      ],
+      "964": [
+        2,
+        51,
+        "decode"
+      ],
+      "965": [
+        114,
+        255,
+        "decode"
+      ],
+      "972": [
+        146,
+        190,
+        "decode"
+      ],
+      "975": [
+        4,
+        2,
+        "decode"
+      ],
+      "997": [
+        142,
+        255,
+        "decode"
+      ],
+      "1003": [
+        42,
+        255,
+        "decode"
+      ],
+      "1017": [
+        2,
+        129,
+        "decode"
+      ],
+      "1061": [
+        0,
+        91,
+        "decode"
+      ],
+      "1081": [
+        42,
+        129,
+        "decode"
+      ],
+      "1094": [
+        77,
+        255,
+        "decode"
+      ],
+      "1111": [
+        2,
+        97,
+        "compile"
+      ],
+      "1131": [
+        244,
+        195,
+        "decode"
+      ],
+      "1207": [
+        11,
+        243,
+        "decode"
+      ],
+      "1228": [
+        42,
+        159,
+        "decode"
+      ],
+      "1256": [
+        7,
+        97,
+        "compile"
+      ],
+      "1290": [
+        16,
+        255,
+        "decode"
+      ],
+      "1295": [
+        582,
+        255,
+        "decode"
+      ],
+      "1318": [
+        160,
+        2,
+        "decode"
+      ],
+      "1324": [
+        107,
+        255,
+        "decode"
+      ],
+      "1336": [
+        37,
+        255,
+        "decode"
+      ],
+      "1366": [
+        35,
+        255,
+        "decode"
+      ],
+      "1390": [
+        33,
+        255,
+        "decode"
+      ],
+      "1429": [
+        78,
+        95,
+        "decode"
+      ],
+      "1440": [
+        45,
+        95,
+        "decode"
+      ],
+      "1477": [
+        1,
+        91,
+        "decode"
+      ],
+      "1571": [
+        35,
+        83,
+        "decode"
+      ],
+      "1589": [
+        35,
+        143,
+        "decode"
+      ],
+      "1630": [
+        5,
+        97,
+        "compile"
+      ],
+      "1642": [
+        105,
+        255,
+        "decode"
+      ],
+      "1661": [
+        10,
+        95,
+        "decode"
+      ],
+      "1674": [
+        34,
+        255,
+        "decode"
+      ],
+      "1684": [
+        5,
+        97,
+        "compile"
+      ],
+      "1747": [
+        44,
+        255,
+        "decode"
+      ],
+      "1759": [
+        80,
+        255,
+        "decode"
+      ],
+      "1784": [
+        2,
+        17,
+        "decode"
+      ],
+      "1852": [
+        5,
+        161,
+        "decode"
+      ],
+      "1916": [
+        236,
+        255,
+        "decode"
+      ],
+      "1947": [
+        33,
+        255,
+        "decode"
+      ],
+      "2001": [
+        9,
+        255,
+        "decode"
+      ],
+      "2016": [
+        87,
+        2,
+        "decode"
+      ],
+      "2059": [
+        74,
+        255,
+        "decode"
+      ],
+      "2094": [
+        5,
+        129,
+        "decode"
+      ],
+      "2107": [
+        5,
+        95,
+        "decode"
+      ],
+      "2147": [
+        38,
+        255,
+        "decode"
+      ],
+      "2163": [
+        33,
+        170,
+        "decode"
+      ],
+      "2219": [
+        491,
+        177,
+        "decode"
+      ],
+      "2232": [
+        66,
+        255,
+        "decode"
+      ],
+      "2293": [
+        2,
+        254,
+        "decode"
+      ],
+      "2311": [
+        145,
+        86,
+        "decode"
+      ],
+      "2333": [
+        85,
+        57,
+        "decode"
+      ],
+      "2354": [
+        36,
+        255,
+        "decode"
+      ],
+      "2379": [
+        110,
+        254,
+        "decode"
+      ],
+      "2444": [
+        77,
+        255,
+        "decode"
+      ],
+      "2474": [
+        67,
+        255,
+        "decode"
+      ],
+      "2479": [
+        38,
+        161,
+        "decode"
+      ],
+      "2503": [
+        84,
+        160,
+        "decode"
+      ],
+      "2520": [
+        70,
+        120,
+        "compile"
+      ],
+      "2601": [
+        18,
+        91,
+        "decode"
+      ],
+      "2615": [
+        80,
+        255,
+        "decode"
+      ],
+      "2635": [
+        150,
+        255,
+        "decode"
+      ],
+      "2645": [
+        70,
+        86,
+        "decode"
+      ],
+      "2667": [
+        50,
+        28,
+        "decode"
+      ],
+      "2738": [
+        34,
+        255,
+        "decode"
+      ],
+      "2743": [
+        0,
+        91,
+        "decode"
+      ],
+      "2747": [
+        0,
+        97,
+        "compile"
+      ],
+      "2749": [
+        122,
+        255,
+        "decode"
+      ],
+      "2763": [
+        48,
+        255,
+        "decode"
+      ],
+      "2828": [
+        35,
+        111,
+        "compile"
+      ],
+      "2966": [
+        2,
+        254,
+        "decode"
+      ],
+      "2988": [
+        300,
+        255,
+        "decode"
+      ],
+      "3012": [
+        77,
+        86,
+        "decode"
+      ],
+      "3108": [
+        66,
+        255,
+        "decode"
+      ],
+      "3112": [
+        42,
+        91,
+        "decode"
+      ],
+      "3151": [
+        37,
+        255,
+        "decode"
+      ],
+      "3215": [
+        70,
+        255,
+        "decode"
+      ],
+      "3228": [
+        2,
+        97,
+        "compile"
+      ],
+      "3464": [
+        37,
+        126,
+        "compile"
+      ],
+      "3479": [
+        2,
+        32,
+        "decode"
+      ],
+      "3527": [
+        42,
+        166,
+        "decode"
+      ],
+      "3537": [
+        35,
+        255,
+        "decode"
+      ],
+      "3610": [
+        36,
+        255,
+        "decode"
+      ],
+      "3626": [
+        73,
+        255,
+        "decode"
+      ],
+      "3659": [
+        37,
+        255,
+        "decode"
+      ],
+      "3706": [
+        0,
+        2,
+        "decode"
+      ],
+      "3709": [
+        33,
+        255,
+        "decode"
+      ],
+      "3716": [
+        178,
+        255,
+        "decode"
+      ],
+      "3722": [
+        35,
+        255,
+        "decode"
+      ],
+      "3755": [
+        34,
+        164,
+        "decode"
+      ],
+      "3789": [
+        157,
+        88,
+        "decode"
+      ],
+      "3827": [
+        115,
+        86,
+        "decode"
+      ],
+      "3871": [
+        108,
+        255,
+        "decode"
+      ],
+      "3886": [
+        5,
+        129,
+        "decode"
+      ],
+      "3953": [
+        72,
+        255,
+        "decode"
+      ],
+      "3954": [
+        76,
+        129,
+        "decode"
+      ],
+      "3974": [
+        0,
+        243,
+        "decode"
+      ],
+      "3976": [
+        69,
+        97,
+        "compile"
+      ],
+      "4067": [
+        86,
+        147,
+        "decode"
+      ],
+      "4116": [
+        3,
+        182,
+        "decode"
+      ],
+      "4146": [
+        5,
+        97,
+        "compile"
+      ],
+      "4215": [
+        33,
+        6,
+        "decode"
+      ],
+      "4217": [
+        9,
+        97,
+        "compile"
+      ],
+      "4287": [
+        0,
+        255,
+        "decode"
+      ],
+      "4364": [
+        0,
+        95,
+        "decode"
+      ],
+      "4389": [
+        3,
+        86,
+        "decode"
+      ],
+      "4464": [
+        75,
+        255,
+        "decode"
+      ],
+      "4506": [
+        120,
+        254,
+        "decode"
+      ],
+      "4524": [
+        33,
+        255,
+        "decode"
+      ],
+      "4529": [
+        109,
+        255,
+        "decode"
+      ],
+      "4537": [
+        81,
+        255,
+        "decode"
+      ],
+      "4549": [
+        105,
+        255,
+        "decode"
+      ],
+      "4552": [
+        1,
+        86,
+        "decode"
+      ],
+      "4798": [
+        117,
+        254,
+        "decode"
+      ],
+      "4861": [
+        37,
+        255,
+        "decode"
+      ],
+      "4881": [
+        1,
+        86,
+        "decode"
+      ],
+      "4988": [
+        107,
+        255,
+        "decode"
+      ],
+      "5016": [
+        2,
+        2,
+        "decode"
+      ],
+      "5054": [
+        111,
+        255,
+        "decode"
+      ],
+      "5055": [
+        2,
+        91,
+        "decode"
+      ],
+      "5135": [
+        1,
+        243,
+        "decode"
+      ],
+      "5165": [
+        73,
+        255,
+        "decode"
+      ],
+      "5172": [
+        107,
+        255,
+        "decode"
+      ],
+      "5196": [
+        141,
+        255,
+        "decode"
+      ],
+      "5218": [
+        3,
+        254,
+        "decode"
+      ],
+      "5231": [
+        2,
+        243,
+        "decode"
+      ],
+      "5245": [
+        70,
+        17,
+        "decode"
+      ],
+      "5289": [
+        73,
+        255,
+        "decode"
+      ],
+      "5335": [
+        57,
+        255,
+        "decode"
+      ],
+      "5342": [
+        68,
+        81,
+        "decode"
+      ],
+      "5383": [
+        72,
+        255,
+        "decode"
+      ],
+      "5385": [
+        33,
+        255,
+        "decode"
+      ],
+      "5396": [
+        106,
+        255,
+        "decode"
+      ],
+      "5447": [
+        39,
+        255,
+        "decode"
+      ],
+      "5463": [
+        40,
+        77,
+        "decode"
+      ],
+      "5480": [
+        7,
+        243,
+        "decode"
+      ],
+      "5492": [
+        39,
+        255,
+        "decode"
+      ],
+      "5612": [
+        33,
+        255,
+        "decode"
+      ],
+      "5694": [
+        41,
+        255,
+        "decode"
+      ],
+      "5706": [
+        50,
+        255,
+        "decode"
+      ],
+      "5847": [
+        3,
+        24,
+        "decode"
+      ],
+      "5887": [
+        138,
+        181,
+        "decode"
+      ],
+      "5914": [
+        108,
+        255,
+        "decode"
+      ],
+      "5940": [
+        85,
+        205,
+        "decode"
+      ],
+      "5967": [
+        85,
+        129,
+        "decode"
+      ],
+      "5997": [
+        38,
+        243,
+        "decode"
+      ],
+      "6020": [
+        36,
+        83,
+        "decode"
+      ],
+      "6037": [
+        38,
+        147,
+        "decode"
+      ],
+      "6045": [
+        5,
+        30,
+        "decode"
+      ],
+      "6056": [
+        3,
+        254,
+        "decode"
+      ]
+    }
+  },
+  "directed": 63,
+  "generated": 6000,
+  "harness": {
+    "Cargo.lock": "975127d178b211d926a086419fb7e4b29080a055d1e115a41f52d0a0f4d5eb63",
+    "Cargo.toml": "f4f0de16e71cbce983810ed0345e8bc2667737ccc985964bcac3e8924e555459",
+    "oracle.py": "f38b1ff53d25ff3612044fdbc9420fc095add0cf1dfb49885c443d80669fbdc6",
+    "src/main.rs": "757f2c68d4565311ca123e0583f47f5a63c6aa967e20d0e7f62b473f8191d514"
+  },
+  "negative": {
+    "case": 18,
+    "diagnostics": [
+      "MODEL-STACK",
+      "REVM-STACK",
+      "RV64-STACK"
+    ],
+    "original": "0000000000000000000000000000000000000000000000000000000000000001",
+    "replacement": "0000000000000000000000000000000000000000000000000000000000000000",
+    "sha256": "bb472e88bef6d167e1d10029db6f180f65633c5ae92eba2f2fbfa60e9f537f20"
+  },
+  "platform": "macOS-27.2.1-arm64-arm-64bit",
+  "positive": {
+    "admitted": 5891,
+    "mismatches": 0,
+    "rejected": 172,
+    "rows": 6063,
+    "rv64_checked": 5891,
+    "sha256": "5ca3b343295dd663128231c19a62f7d3ee4f8769ef8fb899f84a231861878bda"
+  },
+  "probe_binary_sha256": "686b4388de72607873d0477be1c1833e339872b7641e0bffe21b198d466d5597",
+  "probe_lock_sha256": "5d7f2737f7a55ca141a0749cf366a0bad66ee9fe973032082f3a3291bc2ea420",
+  "python": "3.9.6 (default, Oct 19 2026, 19:18:13) \n[Clang 21.0.0 (clang-2100.4.1.1)]",
+  "reference": {
+    "revm": "43.0.3",
+    "revm-interpreter": "43.0.2"
+  },
+  "seed": 20261129,
+  "target": "aarch64-apple-darwin",
+  "wrapper_sha256": "e8bf21a12c10204abe63863ec2932b951f3892c6749d7320de16b08ef8942f81"
+}

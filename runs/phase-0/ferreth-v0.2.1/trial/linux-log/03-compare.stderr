@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/trial/compare-metadata.py", line 56, in <module>
+    assert f'name = "rvemu"\nversion = "0.0.11"\nsource = "git+https://github.com/josemariasosa/ferrum-rv?tag=ferrum-rv-v0.1.1#{locked}"' in candidate
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

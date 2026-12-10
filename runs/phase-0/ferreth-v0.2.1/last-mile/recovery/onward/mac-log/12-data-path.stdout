@@ -1,0 +1,11 @@
+
+running 6 tests
+test compiler::symbolic::tests::verifier_data_path::rejects_equivalent_noncanonical_capacity_adds ... ok
+test compiler::symbolic::tests::verifier_data_path::rejects_missing_dup1_stack_advance ... ok
+test compiler::symbolic::tests::verifier_data_path::rejects_missing_push1_stack_advance ... ok
+test compiler::symbolic::tests::verifier_data_path::rejects_nonzero_truncated_push1_immediate ... ok
+test compiler::symbolic::tests::verifier_data_path::rejects_wrong_dup1_source_limb ... ok
+test compiler::symbolic::tests::verifier_data_path::rejects_wrong_push1_immediate ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 121 filtered out; finished in 0.01s
+

@@ -1,0 +1,92 @@
+--- check-workspace.py	2026-12-09 17:37:28
++++ onward/check-workspace.py	2026-12-09 17:43:13
+@@ -1,24 +1,77 @@
+ from collections import Counter
++import csv
+ from pathlib import Path
+ import re
+ import sys
+ 
+ log = Path(sys.argv[1])
+-baseline = log / "hosted-inventory.tsv"
++with (log / "hosted-inventory.tsv").open() as stream:
++    inventory = list(csv.DictReader(stream, delimiter="\t"))
++with (Path(__file__).with_name("candidate-summaries.tsv")).open() as stream:
++    hosted_summaries = list(csv.DictReader(stream, delimiter="\t"))
++suffix = " - should panic"
+ expected, expected_ignored = Counter(), Counter()
+-for line in baseline.read_text().splitlines()[1:]:
+-    target, name, disposition, reason = line.split("\t")
++names = {}
++annotated = []
++for row in inventory:
++    target, label = row["target"], row["test"]
++    name = label.removesuffix(suffix)
++    assert names.setdefault((target, name), label) == label
++    if label != name:
++        assert row["disposition"] == "passed"
++        annotated.append((target, name))
+     expected[name] += 1
+-    if disposition == "ignored":
++    if row["disposition"] == "ignored":
+         expected_ignored[name] += 1
++assert len(inventory) == len(names) == 325
++assert len(annotated) == 10 and len(set(annotated)) == 10
++with open(log / "exits.tsv") as stream:
++    exits = {name: code for name, code, _ in (line.rstrip().split("\t") for line in stream)}
++assert all(exits[name] == "0" for name in ("06-list", "06-ignored", "06-workspace"))
+ 
++def targets(artifact):
++    data = (log / f"06-{artifact}.stderr").read_text()
++    selected = re.findall(r"(?m)^ *(Running [^\n]+|Doc-tests [^\n]+)$", data)
++    return [re.sub(r"\([^\n]*?/target/debug/deps/(.+)-[0-9a-f]+\)$", r"(target/debug/deps/\1)", target) for target in selected]
++
+ for command, comparison in (("list", expected), ("ignored", expected_ignored)):
+-    observed = Counter(re.findall(r"^(.+): test$", log.joinpath(f"06-{command}.stdout").read_text(), re.M))
+-    print(command, sum(observed.values()), "missing", comparison - observed, "extra", observed - comparison)
+-    assert observed == comparison
++    text = (log / f"06-{command}.stdout").read_text()
++    listed = re.findall(r"(?m)^(.+): test$", text)
++    observed = Counter(listed)
++    assert observed == comparison, (comparison - observed, observed - comparison)
++    sections = re.findall(r"(?m)^(\d+) tests?, 0 benchmarks?$", text)
++    labels = targets(command)
++    assert len(sections) == len(labels) == 38
++    by_target = Counter()
++    last = 0
++    for target, count in zip(labels, map(int, sections)):
++        by_target.update((target, name) for name in listed[last:last + count])
++        last += count
++    reference = Counter((row["target"], row["test"].removesuffix(suffix)) for row in inventory
++                        if command == "list" or row["disposition"] == "ignored")
++    assert last == len(listed) and by_target == reference
++    print(command, len(listed), "entries across 38 targets; exact multiplicity and membership")
+ 
+-stdout = log.joinpath("06-workspace.stdout").read_text()
+-results = re.findall(r"^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; \d+ measured; (\d+) filtered out;", stdout, re.M)
+-totals = tuple(map(sum, zip(*[tuple(map(int, row)) for row in results])))
+-print("passed/failed/ignored/filtered", totals, "summaries", len(results))
+-assert totals == (317, 0, 8, 0) and len(results) == 38
++stdout = (log / "06-workspace.stdout").read_text()
++results = list(re.finditer(
++    r"(?m)^test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored; (\d+) measured; (\d+) filtered out;[^\n]*$",
++    stdout))
++assert len(results) == len(targets("workspace")) == 38
++runtime = Counter()
++previous = 0
++summaries = []
++keys = ("target", "passed", "failed", "ignored", "measured", "filtered")
++for target, result in zip(targets("workspace"), results):
++    summaries.append((target, *result.groups()))
++    for label, status, reason in re.findall(r"(?m)^test (.+?) \.\.\. (ok|ignored)(?:, ([^\n]+))?$",
++                                           stdout[previous:result.start()]):
++        runtime[target, label, "passed" if status == "ok" else status, reason] += 1
++    previous = result.end()
++assert Counter(summaries) == Counter(tuple(row[key] for key in keys) for row in hosted_summaries)
++assert runtime == Counter((row["target"], row["test"], row["disposition"], row["ignore_reason"]) for row in inventory)
++totals = tuple(map(sum, zip(*[tuple(map(int, result.groups())) for result in results])))
++assert totals == (317, 0, 8, 0, 0)
++print("passed/failed/ignored/measured/filtered", totals, "summaries", len(results))
++print("runtime test identity, target, annotations, outcomes, reason and multiplicity match hosted")
++for target, name in annotated:
++    print(target, name + suffix)

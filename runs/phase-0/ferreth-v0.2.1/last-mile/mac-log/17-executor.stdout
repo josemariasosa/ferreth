@@ -1,0 +1,21 @@
+
+running 16 tests
+test arithmetic_runner_retains_its_ebreak_return_sentinel_behavior ... ok
+test canonical_verified_guest_publishes_expected_result ... ok
+test execute_until_stops_at_a_measured_publisher_boundary_before_fetching_it ... ok
+test executes_loaded_program_and_stops_before_exit_sentinel ... ok
+test execution_fault_is_not_normal_completion ... ok
+test fetch_at_dram_end_returns_instruction_access_fault ... ok
+test generated_code_cannot_overlap_the_reserved_exit_slot ... ok
+test guest_accesses_to_last_dram_byte_and_doubleword_succeed ... ok
+test guest_jumps_to_the_reserved_exit_pc_before_it_is_fetched ... ok
+test instruction_limit_is_distinct_from_normal_completion ... ok
+test load_at_dram_end_returns_load_access_fault ... ok
+test load_crossing_dram_end_returns_load_access_fault ... ok
+test registers_and_guest_memory_round_trip ... ok
+test rejects_out_of_range_host_memory_accesses_including_crossing_width ... ok
+test store_at_dram_end_returns_store_access_fault ... ok
+test store_crossing_dram_end_returns_store_access_fault_without_partial_write ... ok
+
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
+

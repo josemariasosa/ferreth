@@ -1,0 +1,14 @@
+--- /private/tmp/ferreth-candidate-2026-12-09.xpsWTS/sentinel-environment.txt	2026-12-09 17:19:18
++++ /private/tmp/ferreth-candidate-2026-12-09.xpsWTS/candidate-environment.txt	2026-12-09 17:22:32
+@@ -1,8 +1,8 @@
+ Current runner version: '2.338.2'
+ Image: ubuntu-24.04-arm
+-Version: 20261129.199.1
+-Included Software: https://github.com/actions/runner-images/blob/ubuntu24-arm64/20261129.199/images/ubuntu/Ubuntu2404-Arm64-Readme.md
+-Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24-arm64%2F20261129.199
++Version: 20261207.207.1
++Included Software: https://github.com/actions/runner-images/blob/ubuntu24-arm64/20261207.207/images/ubuntu/Ubuntu2404-Arm64-Readme.md
++Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24-arm64%2F20261207.207
+ Linux aarch64
+ 7.0.0-1020-azure
+ PRETTY_NAME="Ubuntu 24.04.5 LTS"

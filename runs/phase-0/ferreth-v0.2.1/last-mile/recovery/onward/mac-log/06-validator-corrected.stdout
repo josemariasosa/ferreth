@@ -1,0 +1,14 @@
+list 325 entries across 38 targets; exact multiplicity and membership
+ignored 8 entries across 38 targets; exact multiplicity and membership
+passed/failed/ignored/measured/filtered (317, 0, 8, 0, 0) summaries 38
+runtime test identity, target, annotations, outcomes, reason and multiplicity match hosted
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler) compiler::symbolic::tests::words::pinned_push_body_rejects_wrong_stack_store - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_an_incorrect_terminal_jalr - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_duplicate_metadata - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_omitted_gas_store - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_reordered_metadata - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_status_before_gas - should panic
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image) publisher_check_rejects_swapped_exception_bodies_with_unchanged_pcs - should panic
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest) experimental_layout_rejects_a_wrong_unreachable_publisher_body - should panic
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest) label_inventory_rejects_duplicate_names - should panic
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest) production_layout_rejects_an_unexpected_label_alias - should panic

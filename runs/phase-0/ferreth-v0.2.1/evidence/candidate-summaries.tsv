@@ -1,0 +1,39 @@
+target	passed	failed	ignored	measured	filtered
+Running unittests src/lib.rs (target/debug/deps/ferreth_compiler)	123	0	4	0	0
+Running unittests src/main.rs (target/debug/deps/ferreth_compiler)	0	0	0	0	0
+Running tests/aud008_abyss.rs (target/debug/deps/aud008_abyss)	0	0	2	0	0
+Running tests/cli_translate.rs (target/debug/deps/cli_translate)	1	0	0	0	0
+Running tests/rv64_dup1.rs (target/debug/deps/rv64_dup1)	5	0	0	0	0
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution)	3	0	0	0	0
+Running tests/rv64_executor.rs (target/debug/deps/rv64_executor)	16	0	0	0	0
+Running tests/rv64_final_image.rs (target/debug/deps/rv64_final_image)	9	0	0	0	0
+Running tests/rv64_frame_gas.rs (target/debug/deps/rv64_frame_gas)	25	0	0	0	0
+Running tests/rv64_guest_add_orchestrator.rs (target/debug/deps/rv64_guest_add_orchestrator)	3	0	0	0	0
+Running tests/rv64_guest_initialization.rs (target/debug/deps/rv64_guest_initialization)	4	0	0	0	0
+Running tests/rv64_guest_memory.rs (target/debug/deps/rv64_guest_memory)	7	0	0	0	0
+Running tests/rv64_guest_result.rs (target/debug/deps/rv64_guest_result)	8	0	0	0	0
+Running tests/rv64_guest_sub_orchestrator.rs (target/debug/deps/rv64_guest_sub_orchestrator)	3	0	0	0	0
+Running tests/rv64_lifecycle.rs (target/debug/deps/rv64_lifecycle)	1	0	0	0	0
+Running tests/rv64_pop.rs (target/debug/deps/rv64_pop)	3	0	0	0	0
+Running tests/rv64_push1_program.rs (target/debug/deps/rv64_push1_program)	21	0	0	0	0
+Running unittests src/lib.rs (target/debug/deps/ferreth_conformance)	2	0	0	0	0
+Running unittests src/main.rs (target/debug/deps/ferreth_conformance)	0	0	0	0	0
+Running tests/adr002_frame_gas.rs (target/debug/deps/adr002_frame_gas)	38	0	0	0	0
+Running tests/ghost_of_ro_baseline.rs (target/debug/deps/ghost_of_ro_baseline)	0	0	1	0	0
+Running tests/push32_boundaries.rs (target/debug/deps/push32_boundaries)	4	0	0	0	0
+Running tests/push32_conformance.rs (target/debug/deps/push32_conformance)	3	0	0	0	0
+Running tests/rc_revm_conformance.rs (target/debug/deps/rc_revm_conformance)	4	0	0	0	0
+Running tests/rv64_execution.rs (target/debug/deps/rv64_execution)	7	0	0	0	0
+Running tests/rv64_guest_sub.rs (target/debug/deps/rv64_guest_sub)	1	0	0	0	0
+Running unittests src/lib.rs (target/debug/deps/ferreth_linking_spike)	0	0	0	0	0
+Running tests/assembler_api.rs (target/debug/deps/assembler_api)	1	0	0	0	0
+Running tests/capacity_probe.rs (target/debug/deps/capacity_probe)	0	0	1	0	0
+Running tests/independent_verification.rs (target/debug/deps/independent_verification)	6	0	0	0	0
+Running tests/long_range_guest.rs (target/debug/deps/long_range_guest)	2	0	0	0	0
+Running tests/mixed_symbolic_guest.rs (target/debug/deps/mixed_symbolic_guest)	8	0	0	0	0
+Running tests/symbolic_control_flow.rs (target/debug/deps/symbolic_control_flow)	6	0	0	0	0
+Running tests/symbolic_push1.rs (target/debug/deps/symbolic_push1)	3	0	0	0	0
+Running unittests src/main.rs (target/debug/deps/revm_frame)	0	0	0	0	0
+Doc-tests ferreth_compiler	0	0	0	0	0
+Doc-tests ferreth_conformance	0	0	0	0	0
+Doc-tests ferreth_linking_spike	0	0	0	0	0

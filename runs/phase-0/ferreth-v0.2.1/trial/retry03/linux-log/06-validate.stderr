@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/trial/check-workspace.py", line 18, in <module>
+    assert observed == comparison
+           ^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
