@@ -501,3 +501,20 @@ release qualification still requires both full differential campaigns, seeds
 other release gates. AUD-004 stays open through release procedure approval,
 exact-candidate qualification and published-tag provenance verification.
 [Release procedure](../../../docs/releases/README.md#v021-gates)
+
+## 17. Final disposition — AUD-004 and The Reckoning (2026-12-09)
+
+**AUD-004 is RESOLVED. The Reckoning is CLOSED.** The maintainer accepted
+Candidate A, `9f1ce58da6756f6837239604384436b64fc99e13`, for v0.2.1.
+Post-publication verification confirmed that the annotated remote tag peels
+to A, GitHub reports the accepted tree, and the stable release and
+annotation both link to the immutable acceptance record. The original
+v0.2.0 provenance finding remains part of the audit record.
+[Publication verification](../../../docs/releases/v0.2.1-publication.md)
+
+The maintainer accepted the Gate 7 and Gate 16 capture limitations and
+carried forward the qualification on pre-recovery integrity. AUD-001
+through AUD-003 and AUD-005 through AUD-010 retain their accepted resolved
+scopes. AUD-000 and AUD-012 remain informational. **AUD-011 remains
+MITIGATED and non-blocking.**
+[Accepted findings and limitations](../../../docs/releases/v0.2.1-acceptance.md)

@@ -1,6 +1,6 @@
 # Ferreth release acceptance
 
-Status — The Sentinel final amendment, 2026-12-09. The maintainer approved the procedure and all 20 gates. Hosted provenance qualification and candidate selection remain separate checkpoints. AUD-004 is **OPEN**. AUD-011 is **MITIGATED** and non-blocking.
+Status — v0.2.1 was published and verified on 2026-12-09. The maintainer approved the procedure and all 20 gates and recorded release-specific evidence exceptions at acceptance. AUD-004 is **RESOLVED**. AUD-011 remains **MITIGATED** and non-blocking. [v0.2.1 acceptance](v0.2.1-acceptance.md) · [Publication verification](v0.2.1-publication.md)
 
 The versioned [v0.2.0 acceptance record](v0.2.0-acceptance.md) established the review and publication sequence. It records a pre-documentation worktree tree, `6eb28553d0726472f56946b247c10c050496763e`. The release tag peels to commit `b10666d8167e8882862c2faaca6cddb3c6b7f16c`, tree `1f384d440f1fbc1c944c4dece6850866428a8b0c`. The audit replayed the ordinary suite on that tag with 294 passes and six ignores. A durable record of the full gate on that exact committed revision is missing. Whether additional validation ran off-record remains unknown. This procedure addresses future releases and preserves the historical record. [AUD-004 finding](../../research/audits/v0.2.0/findings.md#aud-004--the-release-tag-points-at-a-tree-that-the-acceptance-record-did-not-validate-low-process)
 
