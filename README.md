@@ -32,7 +32,8 @@ v0.2.1 release hardened the original
 
 ## How It Works
 
-Ferreth currently follows a single canonical pipeline:
+Ferreth uses a single canonical pipeline for supported opcodes. The
+[Cancun coverage matrix](docs/opcodes-cancun.md) identifies those opcodes.
 
 ```text
 ┌──────────────────────┐
@@ -42,8 +43,6 @@ Ferreth currently follows a single canonical pipeline:
            ▼
 ┌──────────────────────────────────────────┐
 │ Decode and admit supported instructions  │
-│ STOP, PUSH0–PUSH32, POP, DUP1,           │
-│ ADD, SUB, GAS                            │
 └──────────┬───────────────────────────────┘
            │
            ▼
@@ -96,9 +95,8 @@ Ferreth is in early development.
 |---|---|
 | EVM bytecode decoding | Partial |
 | RV64 code generation | Experimental |
-| STOP, PUSH0–PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
 | Guest stack and runtime ABI | Implemented |
-| Whole-program RV64 execution | Implemented for supported opcodes |
+| Whole-program RV64 execution | [Cancun coverage matrix](docs/opcodes-cancun.md) |
 | Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
 | Additional EVM opcodes | Planned |
 | Alternative RISC-V backends | Future research |

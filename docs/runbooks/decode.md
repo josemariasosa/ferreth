@@ -97,9 +97,8 @@ PC      BYTES       OPCODE
   compiler does not support (for example, `02` is `MUL`). Undefined opcode
   bytes are displayed as `UNKNOWN (0xNN)`; for example, `0c` is
   `UNKNOWN (0x0c)`. Neither case prevents static disassembly.
-- The disassembler names opcodes and reports byte spans only. It does not
-  analyze control flow, gas, stack effects, or compiler support. The separate
-  EVM-to-RV64 bytecode compiler supports `STOP`, `PUSH1`, `PUSH32`,
-  `ADD`, `SUB`, `POP`, `DUP1`, and `GAS`. The execution decoder right-pads
-  missing bytes for `PUSH1`–`PUSH32` at EOF and rejects `PUSH0`. Canonical
-  compilation rejects `PUSH2`–`PUSH31` with the opcode and byte offset.
+- The disassembler names opcodes and reports byte spans. Control flow, gas,
+  and stack effects are outside its scope. The execution decoder right-pads
+  missing immediate bytes for `PUSH1`–`PUSH32` at EOF. `PUSH0` occupies one
+  byte and consumes no immediate. For compiler support, see the
+  [Cancun coverage matrix](../opcodes-cancun.md).

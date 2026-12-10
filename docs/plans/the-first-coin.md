@@ -8,7 +8,7 @@ Compile, deploy, and execute FerrumToken, the pinned vanilla OpenZeppelin ERC-20
 
 ## Starting point
 
-v0.2.1 is published and The Reckoning is closed. The canonical RV64 path covers eight straight-line opcodes with guest gas metering and final-image checks. RF-036 found that all four FerrumToken profiles first fail admission at `MSTORE`. Profile D has the smallest creation and runtime objects and is the first reference profile. [Release notes](../releases/v0.2.1.md) · [RF-036](../research/the-first-coin.md)
+v0.2.1 is published and The Reckoning is closed. That release covers eight straight-line opcodes with guest gas metering and final-image checks. RF-036 found that all four FerrumToken profiles first fail admission at `MSTORE`. Profile D has the smallest creation and runtime objects and is the first reference profile. [Release notes](../releases/v0.2.1.md) · [Current Cancun coverage](../opcodes-cancun.md) · [RF-036](../research/the-first-coin.md)
 
 ## Roadmap
 

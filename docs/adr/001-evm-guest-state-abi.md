@@ -24,7 +24,7 @@ The canonical compiler and metered singleton adapters share one guest execution 
 | Shared RV64 arithmetic cores | Implemented | The metered wrappers embed the pointer-based leaves exposed through `Opcode::assembly`. |
 | Metered singleton adapters | Implemented | `orchestrator.rs` compiles and runs isolated PUSH1, POP, DUP1, ADD, and SUB through the canonical route. |
 | Rust Compiler (RC) whole-program execution path | Implemented | `compiler::compile_evm_bytecode` produces one verified RV64 executable through the symbolic composer. `orchestrator::execute_guest_evm_bytecode` runs it and validates the published guest result. |
-| Supported EVM opcodes | Implemented for the bounded subset | The compiler supports `STOP`, `PUSH0`–`PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, and `GAS`. |
+| Supported EVM opcodes | Implemented for the bounded subset | [Cancun coverage matrix](../opcodes-cancun.md) |
 | REVM differential validation | Covered for the supported subset | Directed and seeded randomized whole-program RC tests compare generated RV64 execution with REVM 43.0.3 configured for `CANCUN`; broader opcode coverage remains future work. |
 | Benchmark scopes (`opcode_core`, `opcode_guest`, `program_guest`) | Implemented | `benchmark.rs` produces the arithmetic baseline and deterministic guest/program measurements with split body and termination counts. |
 | Native RV64 execution or alternative executor backends | Not in initial scope | The native stack is reserved but unused; rvemu is the only backend. ADR-001 explicitly leaves Unicorn/other backend work optional. |

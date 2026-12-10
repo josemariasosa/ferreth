@@ -1,7 +1,8 @@
 //! Experimental compiler for bounded, straight-line Cancun EVM frames.
 //!
-//! The canonical compiler admits STOP, PUSH0–PUSH32, POP, DUP1, ADD, SUB
-//! and GAS. The decoder right-pads truncated PUSH immediates with zeros at EOF.
+//! The [Cancun coverage matrix](https://github.com/josemariasosa/ferreth/blob/main/docs/opcodes-cancun.md)
+//! lists the opcodes supported by the canonical compiler. The decoder
+//! right-pads truncated PUSH immediates with zeros at EOF.
 //!
 //! Use [`compiler::compile_evm_bytecode`] for a verified RV64 image and
 //! [`orchestrator::execute_guest_evm_bytecode`] for fixed-cost frame
@@ -94,7 +95,8 @@ impl std::fmt::Display for DecodeError {
 
 impl std::error::Error for DecodeError {}
 
-/// Decodes the strict STOP, PUSH0-PUSH32, ADD, SUB, POP, DUP1, and GAS research subset.
+/// Projects the execution decoder's Cancun subset into [`Instruction`] values.
+/// Use [`decode_detailed`] to retain opcodes and byte offsets.
 ///
 /// Decoding ends at the first `STOP`, so bytes after it are unreachable and
 /// intentionally not interpreted as EVM instructions.

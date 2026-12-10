@@ -47,6 +47,8 @@ Rust source records actual behavior. Accepted ADRs define intended contracts. Te
 
 Research the unknown. Reuse the known. Verify the result. Choose the approach that fits the question. Each can stand on its own.
 
+When canonical Cancun opcode support changes, update `docs/opcodes-cancun.md` in the same increment and avoid duplicating living support inventories elsewhere.
+
 - **Routine engineering.** When the problem and contract are established, reuse existing evidence, implement, and verify with regression tests and applicable validation. Use existing artifacts and the current bitácora.
 - **Exploratory experiment.** When a bounded experiment can answer an unresolved question, preserve the relevant observations and a reproducible procedure at a scale appropriate to the question. An existing artifact can carry the record.
 - **Formal research.** When a significant unresolved question affects an engineering decision, record it in an official research document under `docs/research/` and link supporting reproducible evidence under `research/`. Reuse an applicable live document when it can carry the question.

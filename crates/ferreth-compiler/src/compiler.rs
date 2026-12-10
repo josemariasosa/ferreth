@@ -1,5 +1,7 @@
-//! Whole-program compilation for Cancun `STOP`, `PUSH0`–`PUSH32`, `ADD`,
-//! `SUB`, `POP`, `DUP1`, and `GAS`.
+//! Whole-program compilation for bounded, straight-line Cancun frames.
+//!
+//! The [Cancun coverage matrix](https://github.com/josemariasosa/ferreth/blob/main/docs/opcodes-cancun.md)
+//! lists the supported opcodes.
 //!
 //! The bytecode entry point composes symbolic guest fragments into one verified
 //! RV64 image with guest-side frame metering and shared terminal publishers.

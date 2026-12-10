@@ -1,8 +1,8 @@
 # Ferreth compiler v0.2.1
 
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
-The compiler supports Cancun `STOP`, `PUSH0`–`PUSH32`, `POP`, `DUP1`,
-`ADD`, `SUB`, and `GAS`.
+See the [Cancun coverage matrix](../../docs/opcodes-cancun.md) for canonical
+execution support.
 The decoder reads through the first `STOP` or EOF and right-pads truncated
 push immediates with zeros. `PUSH0` pushes a zero word and consumes no immediate.
 The guest has finite stack and image capacity, and fitting the
