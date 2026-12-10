@@ -81,7 +81,7 @@ fn emit_push1_body(assembly: &mut String, immediate: u8, overflow: &str, continu
     .unwrap();
 }
 
-pub(crate) fn emit_symbolic_push32(
+pub(crate) fn emit_symbolic_wide_push(
     value: U256,
     entry: &str,
     continuation: &str,

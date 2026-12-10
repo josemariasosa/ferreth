@@ -175,7 +175,7 @@ details.
 Invalid flags and numeric values print usage to stderr. Malformed bytecode
 text prints `invalid bytecode hex` with an explanation. `execute` also prints
 usage. Valid hex `02` and `5f` fail execution decoding with the offending byte
-and offset. Valid hex `610001` decodes as PUSH2 and fails at compilation.
+and offset. Executing `610001` with `--gas 3` completes with stack `[1]`.
 `7f01` disassembles as truncated PUSH32. Executing it with `--gas 3`
 completes at EOF with stack `[2^248]` and zero gas remaining.
 Executor faults and RV64 instruction-limit failures report an error on
@@ -185,8 +185,7 @@ stderr. The RV64 limit is internal to the CLI.
 
 | Component | Supported opcodes |
 | --- | --- |
-| Canonical Cancun frame execution | `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
-| Decoder used by canonical execution | Canonical set plus `PUSH2`–`PUSH31` |
+| Canonical Cancun frame decoding and execution | `STOP`, `PUSH1`–`PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, `GAS` |
 | Isolated guest execution | `PUSH1`, `ADD`, `SUB`, `POP`, `DUP1` |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 

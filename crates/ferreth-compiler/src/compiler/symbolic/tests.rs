@@ -317,13 +317,6 @@ fn frontend_preserves_truncated_push_and_first_stop() {
     }
     assert_eq!(compile(&[0, 0xfe, 0x60]), compile(&[0]));
     assert_eq!(
-        compile(&[0x60, 0, 0x61, 2]),
-        Err(CompileError::UnsupportedInstruction {
-            opcode: 0x61,
-            offset: 2
-        })
-    );
-    assert_eq!(
         compile(&[0x60, 0, 0xfe]),
         Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
             opcode: 0xfe,
@@ -739,18 +732,6 @@ fn capacity_check_preserves_decode_error() {
             opcode: 0xfe,
         }))
     );
-}
-
-#[test]
-fn unsupported_push_diagnostics_follow_decoded_order() {
-    for input in [&[0x61, 0, 1, 0x62][..], &[0x50, 0x61, 0, 1, 0x62]] {
-        let expected = CompileError::UnsupportedInstruction {
-            opcode: 0x61,
-            offset: input.len() - 4,
-        };
-        assert_eq!(compile_evm_bytecode(input), Err(expected.clone()));
-        assert_eq!(compile(input), Err(expected));
-    }
 }
 
 #[test]

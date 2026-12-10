@@ -2,8 +2,7 @@ use alloy_primitives::U256;
 use asm_rs::{assemble, Arch};
 use ferreth_compiler::{
     compiler::{
-        compile_evm_bytecode, CompileError, CompiledRv64Program,
-        PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
+        compile_evm_bytecode, CompiledRv64Program, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
     },
     execution::random_u256,
     orchestrator::{execute_guest_evm_bytecode, execute_guest_evm_bytecode_with_initial_stack},
@@ -297,14 +296,16 @@ fn push1_execution_uses_the_compiled_bytecode_image() {
 }
 
 #[test]
-fn bytecode_compilation_rejects_complete_and_truncated_push2() {
-    for bytecode in [&[0x60, 0, 0x61, 0, 1][..], &[0x60, 0, 0x61, 0x05][..]] {
+fn complete_and_truncated_push2_share_the_push32_image_layout() {
+    for (bytecode, value) in [
+        (&[0x60, 0, 0x61, 0, 1][..], 1u16),
+        (&[0x60, 0, 0x61, 0x05][..], 0x0500),
+    ] {
+        let mut push32 = vec![0x60, 0, 0x7f];
+        push32.extend(U256::from(value).to_be_bytes::<32>());
         assert_eq!(
-            compile_evm_bytecode(bytecode),
-            Err(CompileError::UnsupportedInstruction {
-                opcode: 0x61,
-                offset: 2,
-            })
+            compile_evm_bytecode(bytecode).unwrap().machine_code(),
+            compile_evm_bytecode(&push32).unwrap().machine_code(),
         );
     }
 }

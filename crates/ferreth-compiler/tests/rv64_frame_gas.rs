@@ -90,19 +90,25 @@ fn cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input() {
 }
 
 #[test]
-fn cli_distinguishes_valid_hex_with_decode_and_compilation_failures() {
-    for (bytecode, diagnostic) in [
-        ("02", "bytecode decoding failed: unsupported opcode 0x02 at byte offset 0"),
-        ("610001", "bytecode execution failed: could not compile EVM bytecode: EVM opcode 0x61 at byte offset 0 is decoded but not supported by the RV64 compiler"),
-    ] {
-        let output = Command::new(env!("CARGO_BIN_EXE_ferreth-compiler"))
-            .args(["execute", "--bytecode", bytecode])
-            .output()
-            .unwrap();
-        assert_eq!(output.status.code(), Some(1), "{output:?}");
-        assert!(output.stdout.is_empty(), "{output:?}");
-        assert_eq!(String::from_utf8(output.stderr).unwrap(), format!("{diagnostic}\n"));
-    }
+fn cli_rejects_unsupported_opcodes_in_valid_hex() {
+    let output = Command::new(env!("CARGO_BIN_EXE_ferreth-compiler"))
+        .args(["execute", "--bytecode", "02"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    assert!(output.stdout.is_empty(), "{output:?}");
+    assert_eq!(
+        String::from_utf8(output.stderr).unwrap(),
+        "bytecode decoding failed: unsupported opcode 0x02 at byte offset 0\n"
+    );
+}
+
+#[test]
+fn cli_executes_push2() {
+    let output = cli_stdout("execute", "610102", &["--gas", "3"]);
+    assert!(output.contains("Final status: Normal\n"), "{output}");
+    assert!(output.contains("Remaining frame gas: 0\n"), "{output}");
+    assert!(output.contains("Final stack: [258]\n"), "{output}");
 }
 
 #[test]

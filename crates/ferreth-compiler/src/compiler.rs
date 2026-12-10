@@ -1,5 +1,5 @@
-//! Whole-program compilation for Cancun `STOP`, `PUSH1`, `ADD`, `SUB`, `POP`,
-//! `DUP1`, and `GAS`.
+//! Whole-program compilation for Cancun `STOP`, `PUSH1`–`PUSH32`, `ADD`,
+//! `SUB`, `POP`, `DUP1`, and `GAS`.
 //!
 //! The bytecode entry point composes symbolic guest fragments into one verified
 //! RV64 image with guest-side frame metering and shared terminal publishers.

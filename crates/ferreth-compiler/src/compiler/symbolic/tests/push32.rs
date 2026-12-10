@@ -136,31 +136,15 @@ fn push32_steps_preserve_the_allocation_except_for_the_four_successful_stores() 
 }
 
 #[test]
-fn push32_preserves_unsupported_width_diagnostics() {
-    for prefix in [&[][..], &[0x60, 1][..]] {
-        let mut code = prefix.to_vec();
-        code.push(0x5f);
+fn push0_remains_outside_the_supported_subset() {
+    for (code, offset) in [(&[0x5f][..], 0), (&[0x61, 0, 1, 0x5f][..], 3)] {
         assert_eq!(
-            compile(&code),
+            compile(code),
             Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
                 opcode: 0x5f,
-                offset: prefix.len(),
+                offset,
             }))
         );
-        for opcode in 0x61..=0x7e {
-            code[prefix.len()] = opcode;
-            let width = usize::from(opcode - 0x5f);
-            for supplied in [width - 1, width] {
-                code.resize(prefix.len() + 1 + supplied, 0);
-                assert_eq!(
-                    compile(&code),
-                    Err(CompileError::UnsupportedInstruction {
-                        opcode,
-                        offset: prefix.len(),
-                    })
-                );
-            }
-        }
     }
 }
 
@@ -237,6 +221,21 @@ fn lower_pair() -> Vec<SymbolicFragment> {
     code.extend_from_within(..);
     code.push(0);
     lower(&code).unwrap()
+}
+
+#[test]
+fn intermediate_push_rejects_corrupted_wide_constants() {
+    for (width, word) in [(2, 21), (9, 33), (17, 45), (25, 57), (31, 57)] {
+        let mut fragments = lower(&[0x5f + width, 0xab]).unwrap();
+        let publishers = publisher_inventory(&fragments);
+        replace_instructions(&mut fragments[0], word, &["    addi t0, t0, 1"]);
+        assert_corruption(
+            &fragments,
+            emit(&fragments, &publishers),
+            None,
+            &format!("incorrect PUSH{width} value"),
+        );
+    }
 }
 
 #[test]

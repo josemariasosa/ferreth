@@ -27,7 +27,7 @@ Our long-term ambition is to investigate a universal EVM-to-RISC-V compilation a
 By combining the EVM's execution model with RISC-V's open instruction set architecture, we hope to make Ethereum-oriented execution more accessible to researchers, compiler engineers, and hardware enthusiasts.
 
 Ferreth compiles bounded, straight-line Cancun EVM bytecode to RV64. The
-v0.2.1 candidate is an audit-driven hardening release for the existing
+v0.2.1 release hardened the original
 `STOP`, `PUSH1`, `PUSH32`, `POP`, `DUP1`, `ADD`, `SUB`, and `GAS` subset.
 
 ## How It Works
@@ -42,7 +42,7 @@ Ferreth currently follows a single canonical pipeline:
            ▼
 ┌──────────────────────────────────────────┐
 │ Decode and admit supported instructions  │
-│ STOP, PUSH1, PUSH32, POP, DUP1,          │
+│ STOP, PUSH1–PUSH32, POP, DUP1,           │
 │ ADD, SUB, GAS                            │
 └──────────┬───────────────────────────────┘
            │
@@ -96,7 +96,7 @@ Ferreth is in early development.
 |---|---|
 | EVM bytecode decoding | Partial |
 | RV64 code generation | Experimental |
-| STOP, PUSH1, PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
+| STOP, PUSH1–PUSH32, POP, DUP1, ADD, SUB, GAS | Implemented |
 | Guest stack and runtime ABI | Implemented |
 | Whole-program RV64 execution | Implemented for supported opcodes |
 | Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
@@ -107,8 +107,8 @@ Ferreth is in early development.
 Frames complete normally at the first `STOP` or EOF. Positive-cost opcodes
 check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
-PUSH32 uses big-endian immediates padded on the right at EOF. The decoder
-rejects PUSH0 and the compiler rejects PUSH2–PUSH31. The experimental scope
+PUSH1–PUSH32 use big-endian immediates padded on the right at EOF. The decoder
+rejects PUSH0. The experimental scope
 excludes transaction intrinsic gas, refunds, dynamic gas pricing, EVM control
 flow, memory, storage and calls. Current execution evidence uses rvemu.
 

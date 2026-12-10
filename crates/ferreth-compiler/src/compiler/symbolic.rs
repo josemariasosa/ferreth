@@ -6,7 +6,7 @@ use asm_rs::{Arch, Assembler, AssemblyResult};
 
 use super::{assembly_error, verification_error, CompileError, CompiledRv64Program, Publisher};
 use crate::{
-    decode_detailed,
+    decode_detailed, push_width,
     rv64::{
         memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
         opcodes::{
@@ -14,7 +14,7 @@ use crate::{
             dup::generate_symbolic_dup1,
             gas::generate_symbolic_gas,
             pop::generate_symbolic_pop,
-            push::{emit_symbolic_push32, generate_symbolic_push1},
+            push::{emit_symbolic_wide_push, generate_symbolic_push1},
             sub::generate_symbolic_sub,
         },
         verify::{
@@ -101,39 +101,27 @@ pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileErr
 
 fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
     let instructions = decode_detailed(bytecode)?;
-    instructions
+    Ok(instructions
         .iter()
         .enumerate()
         .map(|(index, instruction)| {
-            let continuation = || {
-                Ok(if index + 1 < instructions.len() {
-                    match &instructions[index + 1] {
-                        DecodedInstruction::Stop { .. } => "guest_stop".to_owned(),
-                        DecodedInstruction::Push { opcode: 0x60, .. } => {
-                            format!("guest_push1_{}", index + 1)
-                        }
-                        DecodedInstruction::Push { opcode: 0x7f, .. } => {
-                            format!("guest_push32_{}", index + 1)
-                        }
-                        DecodedInstruction::Gas { .. } => format!("guest_gas_{}", index + 1),
-                        DecodedInstruction::Pop { .. } => format!("guest_pop_{}", index + 1),
-                        DecodedInstruction::Dup1 { .. } => format!("guest_dup1_{}", index + 1),
-                        DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => {
-                            format!("guest_arithmetic_{}", index + 1)
-                        }
-                        DecodedInstruction::Push { opcode, offset, .. } => {
-                            return Err(CompileError::UnsupportedInstruction {
-                                opcode: *opcode,
-                                offset: *offset,
-                            })
-                        }
-                    }
-                } else {
-                    PublisherRole::Normal.label().to_owned()
-                })
+            let next = index + 1;
+            let continuation = || match instructions.get(next) {
+                Some(DecodedInstruction::Stop { .. }) => "guest_stop".to_owned(),
+                Some(DecodedInstruction::Push { opcode, .. }) => {
+                    let width = push_width(*opcode).expect("decoded PUSH opcode");
+                    format!("guest_push{width}_{next}")
+                }
+                Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
+                Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
+                Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
+                Some(DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. }) => {
+                    format!("guest_arithmetic_{next}")
+                }
+                None => PublisherRole::Normal.label().to_owned(),
             };
             match instruction {
-                DecodedInstruction::Stop { .. } => Ok(stop_fragment()),
+                DecodedInstruction::Stop { .. } => stop_fragment(),
                 DecodedInstruction::Push {
                     value,
                     opcode: 0x60,
@@ -141,46 +129,40 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
                 } => {
                     // Read the verification byte independently of the decoded value.
                     let expected = bytecode.get(offset + 1).copied().unwrap_or(0);
-                    Ok(generate_symbolic_push1(value.to::<u8>(), expected, index))
+                    generate_symbolic_push1(value.to::<u8>(), expected, index)
                 }
                 DecodedInstruction::Push {
                     value,
-                    opcode: 0x7f,
+                    opcode,
                     offset,
                 } => {
-                    // Derive the verification value from the input bytes independently
-                    // of the decoder's U256 and the emitter's limb decomposition.
+                    // Place the supplied bytes at the start of the nominal
+                    // immediate, leaving missing trailing bytes zero.
+                    let width = push_width(*opcode).expect("decoded PUSH opcode");
                     let tail = &bytecode[offset + 1..];
                     let mut expected = [0; 32];
-                    let supplied = tail.len().min(expected.len());
-                    expected[..supplied].copy_from_slice(&tail[..supplied]);
-                    let entry = format!("guest_push32_{index}");
+                    let supplied = tail.len().min(width);
+                    let start = expected.len() - width;
+                    expected[start..start + supplied].copy_from_slice(&tail[..supplied]);
+                    let entry = format!("guest_push{width}_{index}");
                     let (source, external, local) =
-                        emit_symbolic_push32(*value, &entry, &continuation()?);
-                    Ok(SymbolicFragment::new(
+                        emit_symbolic_wide_push(*value, &entry, &continuation());
+                    SymbolicFragment::new(
                         source,
                         entry,
                         external,
                         local,
-                        Fragment::MeteredPush32(expected),
-                    ))
+                        Fragment::MeteredWidePush { width, expected },
+                    )
                 }
-                DecodedInstruction::Push { opcode, offset, .. } => {
-                    Err(CompileError::UnsupportedInstruction {
-                        opcode: *opcode,
-                        offset: *offset,
-                    })
-                }
-                DecodedInstruction::Add { .. } => Ok(generate_symbolic_add(index, continuation()?)),
-                DecodedInstruction::Sub { .. } => Ok(generate_symbolic_sub(index, continuation()?)),
-                DecodedInstruction::Gas { .. } => Ok(generate_symbolic_gas(index, continuation()?)),
-                DecodedInstruction::Pop { .. } => Ok(generate_symbolic_pop(index, continuation()?)),
-                DecodedInstruction::Dup1 { .. } => {
-                    Ok(generate_symbolic_dup1(index, continuation()?))
-                }
+                DecodedInstruction::Add { .. } => generate_symbolic_add(index, continuation()),
+                DecodedInstruction::Sub { .. } => generate_symbolic_sub(index, continuation()),
+                DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
+                DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
+                DecodedInstruction::Dup1 { .. } => generate_symbolic_dup1(index, continuation()),
             }
         })
-        .collect()
+        .collect())
 }
 
 fn stop_fragment() -> SymbolicFragment {

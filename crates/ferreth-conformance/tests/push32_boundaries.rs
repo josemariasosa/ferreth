@@ -69,6 +69,52 @@ fn assert_frame(code: &[u8], seed: &[U256], limit: u64, exception: u64, gas: u64
 }
 
 #[test]
+fn intermediate_push_widths_compose_across_limb_boundaries() {
+    let immediate = U256::from_limbs(LIMBS).to_be_bytes::<32>();
+    let mut code = push(U256::MAX);
+    let mut stack = vec![U256::MAX];
+    for width in 2..=31 {
+        let bytes = &immediate[32 - width..];
+        code.push(0x5f + width as u8);
+        code.extend_from_slice(bytes);
+        stack.push(U256::from_be_slice(bytes));
+    }
+    code.extend([0x60, 0x80, 0x5a, 0x00]);
+    stack.extend([U256::from(0x80), U256::from(4)]);
+    assert_frame(&code, &[], 102, 0, 4, &stack);
+}
+
+#[test]
+fn intermediate_push_truncations_right_pad_at_eof() {
+    let immediate = U256::from_limbs(LIMBS).to_be_bytes::<32>();
+    for width in 2..=31 {
+        let start = 32 - width;
+        for supplied in [0, width - 1] {
+            let bytes = &immediate[start..start + supplied];
+            let mut code = vec![0x5f + width as u8];
+            code.extend_from_slice(bytes);
+            let mut padded = [0; 32];
+            padded[start..start + supplied].copy_from_slice(bytes);
+            assert_frame(&code, &[], 3, 0, 0, &[U256::from_be_bytes(padded)]);
+        }
+    }
+}
+
+#[test]
+fn intermediate_push_charges_before_checking_stack_capacity() {
+    let full: Vec<_> = (1..=1024u64).map(U256::from).collect();
+    for width in 2..=31 {
+        let mut code = vec![0xff; 1 + width];
+        code[0] = 0x5f + width as u8;
+        let mut pushed = full.clone();
+        pushed[1023] = U256::from_be_slice(&code[1..]);
+        assert_frame(&code, &full[..1023], 3, 0, 0, &pushed);
+        assert_frame(&code, &full, 4, 1, 0, &full);
+        assert_frame(&code, &full, 2, 3, 0, &full);
+    }
+}
+
+#[test]
 fn all_push32_truncations_right_pad_at_eof() {
     let code = push(U256::from_limbs(LIMBS));
     for supplied in 0..32 {

@@ -646,7 +646,10 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
         .collect();
     let fragments = [
         Fragment::MeteredPush1(7),
-        Fragment::MeteredPush32(immediate),
+        Fragment::MeteredWidePush {
+            width: 32,
+            expected: immediate,
+        },
         Fragment::MeteredDup1,
         Fragment::MeteredPop,
         Fragment::Gas,
