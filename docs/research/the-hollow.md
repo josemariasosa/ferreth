@@ -1,7 +1,7 @@
 # The Hollow — Phase 0 sparse DRAM reconnaissance
 
 Status and baseline — 2026-12-15. The maintainer accepted Phase 0 and the
-bounded Phase 1 capability, subject to final PR review before integration.
+bounded Phase 1 capability. PR #1 is integrated and the release is pending.
 Ferreth `main`
 started clean at `d00dc026607ed2240b50953d146867246177d23a`. The production
 backend is `rvemu` 0.0.11 from ferrum-rv tag `ferrum-rv-v0.1.1`, commit
@@ -395,8 +395,8 @@ Ferrum-rv commit `d9c5e3d07701b754482a13ede0b2995c0d4afbe2` contains the
 implementation, tests, release notes and both raw sampling sets. The branch
 `experiment/the-hollow` is pushed to `josemariasosa/ferrum-rv` for review
 against that fork's `ferrum-rv` branch at
-`bfcb5a13ee8eab37f629178d18e26663688f7db3`. The primary checkout remains
-clean on the integration branch. The PR is open for independent review.
+`bfcb5a13ee8eab37f629178d18e26663688f7db3`. At PR submission, the primary
+checkout was clean on the integration branch and independent review was pending.
 [Pull request #1](https://github.com/josemariasosa/ferrum-rv/pull/1) · [Proposed release notes](https://github.com/josemariasosa/ferrum-rv/blob/d9c5e3d07701b754482a13ede0b2995c0d4afbe2/docs/RELEASE-NOTES-v0.2.0.md)
 
 The review traced the existing constructors to the contiguous Vec and the new
@@ -420,6 +420,56 @@ and 11.970 ms respectively. The fork retains all 72 raw stage observations.
 After PR approval, integration and separate release approval, the proposed
 disposition is an annotated Git tag `ferrum-rv-v0.2.0` on the accepted
 integration revision. The inherited Cargo package stays `rvemu` `0.0.11`,
-consistent with the existing fork tags. No merge or release has occurred.
-Ferreth's existing `ferrum-rv-v0.1.1` pin remains unchanged and First Coin
-Phase 2B remains unauthorized.
+consistent with the existing fork tags. Ferreth's existing
+`ferrum-rv-v0.1.1` pin remains unchanged and First Coin Phase 2B remains
+unauthorized.
+
+## Independent approval and integration
+
+On 2026-12-15, the maintainer recorded the independent **APPROVE** verdict for
+PR #1 and authorized integration of head
+`d9c5e3d07701b754482a13ede0b2995c0d4afbe2` onto `ferrum-rv` base
+`bfcb5a13ee8eab37f629178d18e26663688f7db3`. The reviewer inspected the full
+diff, reproduced all 100 native test items, verified native CLI and Wasm core
+compilation, and confirmed the inherited Clippy diagnostics on the base.
+The verdict was supplied in the maintainer handoff. The pre-merge GitHub
+check reported the approved revisions, a clean merge state and a mergeable
+PR. Its review decision and check rollup were empty at that check.
+[Pull request #1](https://github.com/josemariasosa/ferrum-rv/pull/1)
+
+The independent review deferred three non-blocking maintenance findings:
+
+- The ISA test harness does not explicitly distinguish successful termination
+  from its 10,000-cycle cutoff.
+- Public DRAM method documentation could clarify process-abort behavior.
+- The inherited Clippy diagnostics remain in the UART and Virtio code.
+
+### Merge and post-merge qualification
+
+GitHub merged PR #1 at `2026-12-15T17:48:12Z` as
+`552f7f9ca0894bedaa683d220bb20a0ce3606c41`. The ordered parents are the
+approved base `bfcb5a13ee8eab37f629178d18e26663688f7db3` and the approved
+head `d9c5e3d07701b754482a13ede0b2995c0d4afbe2`. The merge and approved
+head both have tree `e56f22761d78b03a18afb7c40ec6a1c73bbbab56`, and
+`git diff --exit-code <approved-head> <merge>` returned zero. The primary
+checkout fast-forwarded to the GitHub merge commit and matches `origin/ferrum-rv`.
+The experimental branch and reviewed commit were retained.
+[Merged PR #1](https://github.com/josemariasosa/ferrum-rv/pull/1) · [Merge commit](https://github.com/josemariasosa/ferrum-rv/commit/552f7f9ca0894bedaa683d220bb20a0ce3606c41)
+
+The post-merge run used a temporary `git archive` of the merge commit on
+macOS arm64 with Rust and Cargo 1.98.1 and the same frozen ferrum-rv lockfile
+recorded above. The archive isolated generated ROM files from the checkout.
+
+| Check | Result |
+| --- | --- |
+| `cargo test --frozen -p rvemu -- --test-threads=1` | 100 passed: 3 sparse DRAM unit tests, 7 boundary tests, 84 RV64 ISA tests on both backings, 5 differential tests and 1 doctest. The release-only resource probe was ignored by this invocation. |
+| `cargo fmt --all -- --check` | Passed. |
+| `git diff --check` and `git diff --cached --check` | Passed. The base-to-merge diff passed `git diff --check` as well. |
+| `cargo check --frozen -p rvemu-cli` | Passed with inherited `VirtqAvail::flags` warning. |
+| `cargo check --frozen -p rvemu --target wasm32-unknown-unknown --lib` | Passed with the same warning. Browser execution remains unqualified. |
+
+The release checkpoint is maintainer review of an annotated
+`ferrum-rv-v0.2.0` Git tag on the verified merge commit, with the inherited
+Cargo package `rvemu` still at `0.0.11`. The tag and GitHub release await
+authorization. Ferreth remains pinned to the existing v0.1.1 backend, and
+First Coin Phase 2B remains unauthorized.
