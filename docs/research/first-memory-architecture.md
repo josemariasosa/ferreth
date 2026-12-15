@@ -1,33 +1,38 @@
 # The First Coin — Phase 2A memory architecture alternatives
 
-Status and baseline — 2026-12-10. Independent architectural investigation,
-pending maintainer decision. Cancun. Production baseline is Ferreth
+Status and baseline — Phase 2A formally accepted on December 15, 2026.
+Phase 2B remains unauthorized. The December 10 Cancun investigation used Ferreth
 `6dc45a02fa0da96f60af672a62150b0262c541d6`, tree
 `049a597c1646f016379c9cc800537a41e0cd2bf4`, shared by local `main`
 and local `origin/main`. The starting index was clean. The worktree
 already included the roadmap edit, December 10 bitácora, and accepted Phase 1
-report and test. Phase 2A is research only.
+report and test. The maintainer accepted the complete architecture,
+including the physical-PC nonrepetition proof and preservation of the
+existing image-word budget. The memory lowering, ABI implementation and
+qualification remain future work. [Final disposition](#final-phase-2a-disposition)
 
 ## Executive summary
 
-Recommend a fixed, initially zero guest memory window, an explicit
-frame-gas admission limit for memory-bearing images, inline guest
-expansion charging, and guest publication of a return range. These choices
-give a single canonical compiler/guest path and make every affordable range
-fit in admitted frames. A fixed 32-byte store and a terminal range
-publication permit a proof using the present RV64 image-word budget.
-Host extraction remains a separately bounded linear operation.
+Candidate 2 preserves the full `u64` frame-gas domain with a fixed,
+initially zero guest memory window. The guest determines exact affordability
+before comparing the rounded active extent with the window. An unaffordable
+request is an EVM exception. An affordable request beyond capacity is a host
+resource failure. The accepted transport combines the observed resource
+publisher entry, a single publication word and successful sentinel
+completion. The accepted layout uses the full unassigned DRAM interval
+for EVM memory and an 88-byte metadata record.
+[Maintainer disposition on gas admission](the-hollow.md#maintainer-disposition)
 
-The capacity policy is the main trade-off. An illustrative 100,000,000
-frame-gas ceiling requires at most 7,216,224 active bytes, which fits in
-an 8 MiB logical reservation. The existing `u64::MAX` budget can
-mathematically fund 3,109,888,487,392 bytes, far beyond even the largest
-available guest window. Keeping the full budget interface for memory
-images is feasible with a typed resource failure on *affordable* accesses
-outside the window, at the cost of wider arithmetic and a new boundary
-outcome. Neither policy resolves allocation failure during construction of
-the existing emulator's 1 GiB DRAM. Select the admitted profile, result
-contract and allocation-failure expectations together.
+The maintainer accepted inline, acyclic charging with `MUL` and `MULHU`
+as the two additional encodings to qualify, a zero-expansion reuse
+path, a single active word count and an independent exact-integer oracle.
+The maximum budget can mathematically fund 3,109,888,487,392 active bytes.
+The existing aperture and 1 GiB DRAM construction are separate resource
+constraints. RETURN publishes a byte range and the host extracts owned
+bytes. Extraction is bounded by the validated range and host
+representation limits, with distinct allocation and read failures.
+The accepted image-word budget relies on physical-PC nonrepetition.
+Phase 2B must verify that property on every new linked memory image.
 
 ## Research question
 
@@ -41,6 +46,7 @@ and ends at the current sentinel.
 
 ## Hypotheses
 
+The December 10 investigation started with these hypotheses.
 Fresh zeroed backing should allow logical expansion with no guest clearing.
 An inline range publisher should avoid repeated guest work. Explicit admission
 may make capacity fitting provable with simpler arithmetic than a request-time
@@ -68,16 +74,22 @@ all address calculations and the actual linked CFG.
   general frame or output limit. [Phase 1 vectors](first-memory-reference.md#results) ·
   [Test and harness](../../crates/ferreth-conformance/tests/first_memory_reference.rs) ·
   [Profile D result](../plans/the-first-coin.md#first-reference-result)
-- The [lockfile](../../Cargo.lock) SHA-256 is
+- The December 10 lockfile SHA-256 was
   `5d91d4bc0422ef1425c2d2538b904f927478642279ea82b0657f8ac4dfc76cdc`.
   It pins crates.io `asm-rs` 0.2.0 and `alloy-primitives` 1.7.3.
   REVM and its handler are 43.0.3, its interpreter and context interface
-  43.0.2. The production executor is the Git build of `rvemu` 0.0.11,
+  43.0.2. The investigation used the Git build of `rvemu` 0.0.11,
   ferrum-rv tag `ferrum-rv-v0.1.1`, commit
   `193d7acc25321b19d45fc742c1884beea698db50`. The Cargo Git checkout
   matched that commit with no tracked changes. Source and integer checks
   ran on Darwin arm64 with rustc 1.98.1 (`48a229ceaefd4985c50990b14116b6d856af0985`),
   Cargo 1.98.1 and Python 3.9.6.
+- The December 15 leaf trace used Ferreth revision `504b383` and the
+  adopted `ferrum-rv-v0.2.0` pin at
+  `552f7f9ca0894bedaa683d220bb20a0ce3606c41`. The adopted
+  [lockfile](../../Cargo.lock) continues to pin the same reference
+  engine and assembler. [Adoption evidence](the-hollow.md#maintainer-acceptance-and-closure) ·
+  [Leaf trace](#physical-pc-nonrepetition-in-the-existing-image)
 - Inspected the decoder, symbolic linker, final-image checks, publishers,
   orchestration, terminal reader and pinned assembler, executor and REVM
   source. Compared against Cancun execution-specification source for
@@ -133,11 +145,12 @@ The canonical orchestrator creates a fresh executor per run.
 a fresh bus/DRAM. `Dram::new` constructs a Vec initialized to zero,
 and `initialize` replaces only the binary-length prefix. Setup writes
 the sentinel, metadata and stack in separate regions. Therefore untouched
-bytes in the proposed window start zero. If all writers stay within the
-activated range and later growth is monotone, no instruction has written
-future active bytes. Reusing an executor, sharing backing between frames,
-or loading data into that window would require a fresh-zero guarantee
-through clearing, remapping or an equivalent mechanism. A logical
+bytes in the accepted window start zero. Verified writes stay within
+the paid target extent, and successful growth commits that extent
+before the next EVM instruction. Reusing an executor, sharing backing
+between frames, or loading data into that window would require a
+fresh-zero guarantee through clearing, remapping or an equivalent
+mechanism. A logical
 reservation within current DRAM leaves the existing allocation size
 at 1 GiB. The constructor uses infallible `vec!` allocation despite
 the adapter's `Result` signature. Process-level OOM is a current
@@ -201,13 +214,14 @@ have 3/2 at MSTORE, M05/M06 have 3/2 at RETURN. M09 pays 66 for
 | 18,446,744,073,709,551,615 | 97,184,015,231 | 3,109,888,487,392 | 18,446,744,073,620,873,785 | 18,446,744,074,000,498,848 |
 
 For backing of `B` bytes the usable word count is `K=floor(B/32)`.
-Filling it costs `C(K)`; the largest sufficient general gas ceiling
-is `C(K+1)-1`. For example, a prepared `RETURN` with length 1
-and offset `32K` needs word `K+1`. At `C(K+1)` expansion gas
-this request is affordable and crosses the physical boundary by one
-byte. PUSH preparation can be included separately, or a test can supply
-the operands through the existing initial-stack entry point. These
-budgets are analytical and make no network-limit assumption.
+Filling it costs `C(K)`. The last budget that guarantees fit,
+`C(K+1)-1`, describes the historical admission alternative and provides
+an analytical boundary for Candidate 2. A prepared `RETURN` of length 1
+at offset `32K` needs word `K+1`. At `C(K+1)` expansion gas from
+empty memory, it is affordable and crosses the usable extent by one byte.
+PUSH preparation can be included separately, or a test can supply the
+operands through the existing initial-stack entry point. These budgets
+are analytical and make no network-limit assumption.
 
 | Backing | Bytes | Words | Gas to fill | Last budget guaranteeing fit |
 |---|---:|---:|---:|---:|
@@ -222,13 +236,12 @@ budgets are analytical and make no network-limit assumption.
 | 128 MiB | 134,217,728 | 4,194,304 | 34,372,321,280 | 34,372,337,666 |
 | Entire unassigned window | 1,072,590,848 | 33,518,464 | 2,194,411,940,000 | 2,194,412,070,933 |
 
-The last window's first unavailable word costs 2,194,412,070,934
-gas from zero. Using the complete theoretical fit ceiling for a large
-window would allow similarly large host output copies. Choose a resource
-profile with an acceptable extraction ceiling as well as sufficient
-address space. A smaller virtual reservation helps control possible
-output and preserves room for future frame resources. Its effect on
-emulator allocation remains zero under the pinned constructor.
+The canonical window's first unavailable word costs 2,194,412,070,934
+gas from zero. The window also bounds the largest possible return copy.
+The accepted contract uses the validated range and host representation
+limits for extraction. It adds no fixed extraction ceiling. A smaller
+window remains configurable for directed tests and changes neither
+the admitted budget domain nor the backend's DRAM reservation.
 
 At `u64::MAX`, `W < 2^37`, the largest affordable exclusive end is
 below `2^42`, and the largest affordable word count has a 73-bit
@@ -244,7 +257,7 @@ formula, and no large REVM execution was performed.
 
 ### Frontier B — Guest-authoritative dynamic metering
 
-Recommended sequencing for both fixed-window variants:
+Candidate 2 uses the following guest preflight and commit order.
 
 1. At entry debit the static 3 for `MSTORE` using the existing unsigned
    charge-first guard. RETURN has static cost zero. Validate depth two
@@ -255,9 +268,8 @@ Recommended sequencing for both fixed-window variants:
    consume both operands, and preserve active size and remaining gas.
    Otherwise inspect every upper limb of each *used* offset/length before
    narrowing. The MSTORE value retains all 256 bits.
-3. Use a proven affordable end bound. For cap `Gmax` use
-   `T = 32*W(Gmax)`, and for the full-budget option use
-   `T = 32*W(u64::MAX)`. After narrowing with checked upper limbs,
+3. Use the global affordable end bound `T = 32*W(u64::MAX)`.
+   After narrowing with checked upper limbs,
    require `n <= T` and `o <= T-n` before computing `end=o+n`.
    A failing range is semantically unaffordable by the telescoping
    invariant, including ranges whose mathematical sum exceeds U256.
@@ -269,18 +281,17 @@ Recommended sequencing for both fixed-window variants:
 4. With `w'=max(w,ceil(end/32))`, no growth means an exact zero
    charge. Otherwise compute the difference of the two floored total
    costs, compare unsigned with live remaining after base charge, and
-   accept equality. Under the bounded profile both totals and squares
-   fit in 64 bits for the illustrative capacities. Under the full API,
-   use a two-limb square. After shifting the product by nine, the
-   guarded total fits in 64 bits by the exact `W(u64::MAX)` bound.
-   Compare the resulting delta against remaining gas. If an alternative
-   uses a looser range guard and allows larger totals, it must compare
-   wide with `C(w)+remaining` before narrowing. For an affordable
-   request, classify any oversized physical range before effect commits.
+   accept equality. Use a two-limb square. After shifting the product by
+   nine, the guarded total fits in 64 bits by the exact `W(u64::MAX)`
+   bound. For an affordable request, require `w' <= floor(B/32)` for
+   backing size `B` before effect commits. This covers the entire
+   rounded active extent. A partial trailing word is outside the usable
+   extent. The physical base follows the alignment required by the
+   emitted accesses.
 5. After preflight debit the dynamic charge once. For MSTORE write exactly
    32 increasing-address bytes in big-endian order, publish the new
    active size to live guest state and retire both operands. For RETURN
-    commit growth and retirement, then transfer the validated range to
+   commit growth and retirement, then transfer the validated range to
    its terminal publisher. A guest exception preserves the failing
    instruction's input stack and prior byte effects and publishes zero
    remaining gas through the existing exception discipline. An executor
@@ -288,40 +299,48 @@ Recommended sequencing for both fixed-window variants:
    no valid partial frame result. There is no rollback claim for the
    failed emulator instance.
 
-A compact representation is one live word-count slot in metadata, with
-capacity/base fixed by the image/profile. The live gas fields already
-reside in metadata. Keeping total memory cost in a second slot could
-remove one square on growth at the cost of an additional invariant;
-recomputing both costs needs only one authoritative size. A host-side
-oracle for actual dynamic gas would duplicate guest semantics. A combined
-guest charge after preflight would need separate proof of static-charge
-precedence, while duplicating the existing charging logic. Keep the
-existing guard and share a semantic expansion definition across
-emitters, independent verification and tests. Inline the emitted sequence
-per occurrence initially. This shares the rule without introducing a
-runtime dispatcher, shared mutable accounting framework, or helper ABI.
+The accepted metering design keeps the active word count as its sole
+live memory accounting field. Growth recomputes both totals inline.
+The reuse path has zero expansion charge. The arithmetic is acyclic
+and the existing static charge guard remains separate. Execution uses
+guest-calculated gas. Independent exact-integer arithmetic supplies
+the verification oracle across the full `u64` frame-gas domain.
 [Static guard emitter](../../crates/ferreth-compiler/src/rv64/opcodes/gas.rs) ·
 [Independent charge check](../../crates/ferreth-compiler/src/rv64/verify.rs) ·
 [ADR-002 charging and settlement](../adr/002-cancun-evm-gas-metering.md#execution-semantics)
 
-The present generated subset is RV64I, with fixed 32-bit words. Pinned
+The present generated subset is RV64I, with fixed 32-bit words. The review
+accepts qualifying just the additional `MUL` and `MULHU` encodings for
+this arithmetic. Pinned
 `asm-rs` `riscv.rs` can encode `mul`, `mulhu`, `divu`,
 `sb`, and `srli`. The pinned CPU implements them in `execute_general`.
-Canonical verification and qualification would have to approve newly
-emitted encodings. Division by 512 needs a logical shift, and
-`3w` needs a shift and addition. One bounded-profile square can use
-`mul` with a checked bound, or a fixed unrolled shift-and-add over the
-proved bit width (18 bits for `W(100,000,000)`). The latter uses only
-base instructions and costs more code and verification. Full-budget
-arithmetic can use `mul`/`mulhu` and an exact cross-limb shift by
-9 plus carry-aware addition. No reliance on `rev8`: the inspected
-assembler has no such mnemonic and the pinned CPU's shift-immediate
-decode has no matching case. Four aligned limb loads in reverse limb
+The selected arithmetic uses `MULHU` and `MUL` to produce `hi:lo`,
+then computes `(hi << 55) | (lo >> 9)` and adds `(w << 1) + w`.
+The guarded cost bound makes the final addition exact. The review also
+considered a fixed unrolled RV64I shift-and-add square. That alternative
+preserves the base ISA with a larger block and more intermediate states
+to verify. The December 10 assembler and CPU inspection found no
+`rev8` support. Four aligned limb loads in reverse limb
 order, logical shifts, and 32 byte stores express every byte explicitly,
 including at arbitrary destination alignment.
 [Current emitted subset](the-four-engines.md#phase-0--the-wound) ·
 [Assembler source](https://docs.rs/crate/asm-rs/0.2.0/source/src/riscv.rs) ·
-[Pinned CPU](https://github.com/josemariasosa/ferrum-rv/blob/193d7acc25321b19d45fc742c1884beea698db50/src/cpu.rs)
+[Investigation CPU pin](https://github.com/josemariasosa/ferrum-rv/blob/193d7acc25321b19d45fc742c1884beea698db50/src/cpu.rs)
+
+The review checked Python register-operation models of both square
+sequences against `3*w + w*w//512` on 4,105 counts. Those were 0, 1,
+22, 23, `2^32-1`, `2^32`, `2^32+1`, `W-1`, `W`, and 4,096
+counts from Python `Random(0).randrange(W+1)` with `W=W(u64::MAX)`.
+Both models agreed. At `2^32` the exact total is
+36,028,809,903,865,856, one above the pinned REVM saturated result.
+Future oracle coverage must exercise guard, cost and unsigned
+affordability boundaries across the full domain. The review evidence
+is modeled arithmetic. Phase 1 remains the executed Cancun reference
+evidence, and The Hollow's native multiply fixtures establish existing
+instruction-level backend evidence. Ferreth's emitted memory sequence
+and its final-image verifier still require qualification.
+[Phase 1 limits](first-memory-reference.md#conclusions-and-limitations) ·
+[Adopted backend evidence](the-hollow.md#maintainer-acceptance-and-closure)
 
 Extend final-image verification from exact structural checks. Derive
 the expected memory instruction and terminal kind from canonical
@@ -331,9 +350,10 @@ metadata offsets, memory address derivations, guards and branch
 destinations. Use exact encodings or equivalent decoded-instruction
 predicates, with a separately checked arithmetic argument over the
 guarded domain. Verify that depth checks dominate stack reads, full
-range checks dominate narrowing/addressing, the dynamic debit dominates
-all EVM mutations and every failure edge goes only to its intended
-publisher or resource boundary. Check that big-endian extraction covers
+range checks dominate narrowing/addressing, the dynamic debit or
+verified zero-delta edge precedes memory effects and operand retirement
+on nonempty success, and failure edges reach their designated publisher
+or resource boundary. Check that big-endian extraction covers
 each target byte once. Verify the full image and its transfers, including
 absence of extra instructions, alternate paths bypassing guards,
 unexpected instructions in output fields, or unauthorized stores.
@@ -348,11 +368,193 @@ validation, gas publication, gas metric separation and single path
 still apply. Its fixed-cost scope, all-budget contract for supported
 opcodes, exact current fragment inventory and compatibility with the
 image-word argument require an explicit extension or clarification.
-Leaving the public gas parameter as `u64` alone does not define the
-admitted domain. No new architecture decision is assumed here.
+The review decision preserves every `u64` entry budget and places
+capacity classification at request time. The ADR extensions are
+deliverables of separately authorized Phase 2B work.
 [ADR-002 execution, interfaces and exclusions](../adr/002-cancun-evm-gas-metering.md)
 
+### Request-time capacity and host resource failure
+
+Candidate 2 classifies a nonempty request using the exact expansion delta
+and the live gas after static charging. Only the affordable edge tests
+the rounded target extent against the image's usable capacity.
+
+With 64 bytes of capacity and two words already active, `MSTORE` at
+offset 33 ends at 65 and needs three words. Its expansion debit is
+`C(3)-C(2)=3`. Starting the opcode with 5 gas leaves 2 after the base
+charge and takes the EVM OOG route. Starting with 6 leaves 3 and takes
+the host resource route. In both cases the earlier bytes, two active
+words and both input operands are preserved up to termination.
+
+| Outcome | State at the boundary | Host interpretation |
+|---|---|---|
+| EVM exception | Static gas is debited if its guard succeeded. The failing instruction has no dynamic debit, memory writes, growth, stack retirement or return payload. The exception publisher settles gas to zero. Earlier guest effects are retained. | Validated EVM exceptional frame result. |
+| Affordable capacity failure | Earlier guest effects and any static debit stand in the abandoned instance. The resource publisher records the cause before any dynamic debit, memory writes, growth, stack retirement or return descriptor. Live gas remains at its post-static value as internal state. | Typed host resource error with no completed frame result or EVM gas settlement. |
+| Unexpected executor fault | The fault may occur during setup, preflight, effects or publication. A fault during effects may interrupt a sequence of stores. The instance is abandoned. | Executor error if reported by the backend. Completion, rollback and EVM gas settlement are unavailable. |
+
+**Accepted transport.** Retain the verified resource publisher entry
+address in compiled program metadata. The existing first execution stage
+reports the publisher entry actually reached before its first fetch. The
+second stage executes that publisher to the pre-fetch `EXIT_PC`
+sentinel. Acceptance requires a successful report at that sentinel.
+The existing execution reports supply both PCs.
+
+The host initializes a single aligned little-endian `u64` resource
+publication word to zero. The resource publisher's last store writes the
+capacity tag in bit 63, clears reserved bits 62–37 and supplies the
+requested rounded word count in bits 36–0. The tag and count are one
+publication store at metadata offset `0x30`.
+EVM status remains `RUNNING` on this route. EVM publishers leave the
+resource word zero and retain their existing status-last discipline.
+
+After sentinel completion, require the observed resource publisher role,
+a supported tag with zero reserved bits, no completed EVM result, and
+`available_words < requested_words <= W(u64::MAX)`. Derive available
+words from the verified host configuration. Validate the resource route
+before ordinary frame-result decoding or output reads. A missing marker,
+unknown encoding, route/status mismatch or impossible count is a
+publication-validation error. An executor fault or cutoff takes precedence
+over any apparent record. A failed metadata read remains a distinct
+read error. The resource word carries terminal diagnostics. The active
+word count remains the sole live memory accounting field.
+
+The public Rust entry point can retain
+`Result<OrchestratorResult, OrchestratorError>`. A validated capacity
+stop calls for a typed `OrchestratorError` variant with requested and
+available words, while a guest exception remains a validated result and
+an unexpected executor fault uses the existing executor error route.
+Adding a public enum variant affects downstream exhaustive matches.
+The CLI can surface the capacity error on stderr with a failure exit
+and suppress final stack, output and settled-gas reporting for that
+run. Today a validated EVM exception is printed through the result path
+and the CLI exits successfully. The omitted-budget default remains
+`u64::MAX` under Candidate 2.
+[ADR-002 publication](../adr/002-cancun-evm-gas-metering.md#guest-state-and-publication) ·
+[Current result reader](../../crates/ferreth-compiler/src/rv64/guest.rs) ·
+[Two-stage execution](../../crates/ferreth-compiler/src/orchestrator.rs) ·
+[CLI](../../crates/ferreth-compiler/src/main.rs)
+
+The final-image verifier must derive the memory opcode and capacity from
+canonical inputs and verify the linked instruction bytes and branch
+targets. For a nonempty access, the full-width and depth checks must
+precede their dependent reads, conversions and arithmetic. The verified
+unsigned comparison must send insufficiency to OOG and equality to the
+affordable path. The rounded capacity predicate is reachable only on
+that affordable path. Its failure edge reaches only the resource
+publisher. Its success edge and the dynamic charge or verified zero-delta
+path precede every memory write, active-size update, stack retirement
+and nonempty return descriptor.
+The empty RETURN edge separately proves zero length and consumes operands
+without a range check or dynamic debit. Check all predecessors, publisher
+stores, marker-last order, sentinel transfers and nonrepetition. A
+metadata consistency check at runtime complements this proof. The
+verified branch and store sequence establishes how the record was reached.
+
 ### Frontier C — Frame publication and return-byte ownership
+
+#### Accepted memory layout
+
+Keep the existing code, metadata and stack reservations. Use the entire
+currently unassigned interval for canonical EVM memory. Smaller test
+windows keep the same base. The host configuration bound to the verified
+image supplies the window size `B` and usable capacity
+`K=floor(B/32)` words.
+
+| Physical guest interval, end exclusive | Ownership |
+|---|---|
+| `[0x80000000,0x80100000)` | Existing generated code and exit slot. Entry is `0x80000000`, and `EXIT_PC` is `0x800ffffc`, observed before fetch. |
+| `[0x80100000,0x80101000)` | Existing metadata page. The accepted record uses its first 88 bytes. |
+| `[0x80101000,0x80109000)` | Existing 1,024-slot EVM operand stack. `s0` holds the base and `s1` the next-free pointer. |
+| `[0x80109000,0x80109000+B)` | Linear memory window. For canonical execution, the exclusive end is `0xbfff0000`. Logical offset zero maps to the base. The usable extent is `32*K` bytes. |
+| `[0x80109000+B,0xbfff0000)` | Unassigned tail for smaller test windows. |
+| `[0xbfff0000,0xc0000000)` | Existing native RV64 stack reservation. |
+
+The checked difference `0xbfff0000 - 0x80109000` gives 1,072,590,848
+bytes, or 33,518,464 words. The current stack end, window start, window
+end and native stack base match at their respective boundaries. The
+canonical first and last accessible byte addresses are `0x80109000`
+and `0xbffeffff`. A 32-byte MSTORE at offset `B-32` ends exactly at
+`0xbfff0000`. These checks use the current source reservations and
+adopted 1 GiB aperture, with no executed boundary claim for the new
+memory instructions. The guest holds an aligned little-endian `u64` active word
+count, initialized explicitly to zero on frame setup. After affordability
+and rounded capacity pass, successful growth advances the count
+monotonically. At completion, the frozen live count serves as the final
+extent. The active byte interval is `[0,32*w)` relative to the window.
+The available capacity is bound to the image and verified guest guards.
+It has no guest publication slot. The memory verifier must enforce logical
+isolation within the backend's broader DRAM aperture.
+[Existing layout](../../crates/ferreth-compiler/src/rv64/memory.rs) ·
+[Existing host initialization](../../crates/ferreth-compiler/src/rv64/guest.rs)
+
+All fields below are aligned little-endian `u64` words relative to
+`0x80100000`. Offsets through `0x28` are the existing ABI. The
+accepted extension occupies offsets `0x30` through `0x50`.
+
+| Offset | Field | Initialization and publication |
+|---|---|---|
+| `0x00` | EVM status | Host initializes `RUNNING=0`. A completed EVM publisher stores `NORMAL=1` or `GUEST_EXCEPTION=2` last. Resource termination preserves `RUNNING`. |
+| `0x08` | Exception code | Host initializes zero. Existing EVM publishers write zero for normal completion or the existing exception code. |
+| `0x10` | Final `s1` | Host initializes to the stack base. An EVM publisher writes the final stack pointer. |
+| `0x18` | Initial gas limit | Host writes the caller's limit. Guest reads it. |
+| `0x20` | Live remaining gas | Host initializes to the limit. Guest charges live gas and settles exceptions to zero. |
+| `0x28` | Published remaining gas | Host initializes zero. An EVM publisher writes remaining gas on success or zero on exception. |
+| `0x30` | Resource publication | Host initializes zero. The resource publisher writes its accepted tag and requested rounded count in one final store. |
+| `0x38` | Active memory words | Host initializes zero. Guest updates on successful growth. The value freezes at termination. |
+| `0x40` | Success reason | Host initializes zero. Value 1 denotes STOP/EOF and 2 denotes RETURN. Zero accompanies exceptions and resource stops. |
+| `0x48` | Return offset in bytes | Host initializes zero. RETURN publishes an offset relative to the EVM memory base. Empty payloads use zero. |
+| `0x50` | Return length in bytes | Host initializes zero. RETURN publishes the exact requested length. |
+
+#### Zeroing and exact byte writes
+
+The current canonical executor constructs fresh contiguous DRAM for each
+run. The adopted backend zero-initializes the Vec and copies the image
+into its prefix. Ferreth setup places code, the sentinel, metadata and
+initial stack outside the accepted memory window. With verified stores
+confined to their paid, activated spans, every unwritten byte remains
+zero, including a gap below a distant write and the padding at the end
+of a newly activated word. Growth can therefore update the count without
+an explicit clearing loop. Executor reuse or preload into the window
+would require a fresh zeroing argument.
+
+EVM stack slots already contain four little-endian `u64` limbs,
+least-significant limb first. Accepted MSTORE lowering reads the limbs
+most-significant first and emits each limb's bytes most-significant
+first, in increasing destination address order. Byte stores permit every
+offset and preserve bytes outside the exact 32-byte span. A later
+overlapping write replaces every byte in its own span, including zeros.
+The verifier must establish all 32 byte values and destinations, plus
+the isolation of metadata, stack, code and untouched EVM memory.
+
+Starting from empty memory and assuming sufficient gas and capacity:
+
+- MSTORE of the value with big-endian bytes `01 02 … 20` at offset 31
+  writes those bytes at offsets 31–62 and activates 64 bytes. Offset
+  30 and offset 63 read as zero. Its stack slot held `20 1f … 01`
+  in increasing-address order under the existing limb representation.
+- MSTORE of 42 at offset 33 writes 31 zero bytes followed by `2a` at
+  offset 64. This overlaps the first store, preserves `01 02` at
+  31–32 and activates 96 bytes. Offsets 65–95 remain zero.
+  RETURN of offset 30 and length 6 would yield `00 01 02 00 00 00`.
+  As a separate termination of the same prefix, RETURN of offset 95
+  and length 2 would yield `00 00` and activate 128 bytes.
+
+The adopted ferrum-rv v0.2.0 also has experimental sparse DRAM at the
+same aperture. An absent 4 KiB page reads as zero and newly allocated
+pages start zero. On a sufficiently large window, a store beginning
+at logical offset 4095 crosses a page boundary with one byte in the
+first page and 31 in the next. The EVM charge and active extent depend
+on the requested byte end. Page materialization remains a backing
+operation. A process abort on sparse page allocation failure is a
+documented backend limitation, separate from the verified capacity
+stop. Contiguous DRAM remains canonical. Ferreth owns frame gas, active
+size and output semantics. ferrum-rv supplies ordinary RV64-addressed
+storage and execution.
+[Adopted DRAM implementation](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/dram.rs) ·
+[The Hollow closure](the-hollow.md#maintainer-acceptance-and-closure) ·
+[Phase 1 byte and gas evidence](first-memory-reference.md#findings)
+
+#### Return range and extraction
 
 | Publication option | Validation and lifetime | Cost and reason to choose |
 |---|---|---|
@@ -379,48 +581,56 @@ policy. Presence or length of output cannot encode these classes.
 [Termination specimens M18–M23](first-memory-reference.md#specimens-and-outcomes) ·
 [Cancun REVERT](https://ethereum.github.io/execution-specs/src/ethereum/forks/cancun/vm/instructions/system.py.html#revert)
 
-For range publication, keep the 48-byte prefix semantics and extend the
-internal record with an explicit reason and the active-size and output
-fields, subject to ABI approval. One proposal uses the live active count
-as its final value once frozen by terminal execution. It can be
-validated for range and contract consistency without duplicating it
-unless a separate snapshot is useful. Initialize fields deterministically.
-STOP/EOF and every exception explicitly publish empty range fields
-with their own reason/code and ordinary final gas/stack state. RETURN
-writes its canonical range/reason before the publisher sets status last
-and jumps to `EXIT_PC`. The verifier binds the return predecessor's
-validated values to the publisher's stores and checks all publisher
+Under the accepted layout, STOP/EOF publishes `(0,0)` with the Stop
+reason. An exception publishes `(0,0)` with its existing exception
+code and zero settled gas. RETURN publishes its range and Return reason
+before the normal status store and sentinel transfer. With zero length,
+the guest still validates stack depth and retires both operands. It
+ignores the offset, including `2^256-1`, preserves gas and active size,
+and publishes `(0,0)` with the Return reason. The verifier binds each
+return predecessor's validated values to the publisher's stores and checks all publisher
 entry boundaries, permitted stores, reason encoding, gas/stack stores,
 status-last order and sole terminal sentinel transfer, including rejection
 of any body edge to the sentinel. For a dedicated copy it also verifies
 copy completion and its source/destination access proof before status.
 
-The host validates the actual sentinel report and status/code/reason
-combination, gas, live stack pointers, bounded active words, and the
-complete relative range with checked end, checked base addition,
-capacity and `usize` conversion. Read nothing for empty payloads.
-After validation reserve the output storage fallibly and read into an
-owned, initialized buffer. A failed reserve or read returns a typed
-host error, and any partial buffer is discarded. The current
+After sentinel completion and resource-route handling, the host checks
+the publisher and status/code/reason combination, gas and live stack
+pointers. Check `w <= K`, compute active bytes with checked
+multiplication, and require canonical `(0,0)` on empty payloads. For
+nonempty RETURN check the complete relative range with checked end,
+require that it lies within the active and usable extents, check physical
+base addition and validate length against `usize` and the host byte
+buffer's representation limits before allocating. Empty payloads require
+no memory read. The validated range and host limits govern extraction.
+
+The host reserves storage fallibly, initializes the buffer and copies the
+exact bytes into an owned `Vec<u8>` while the executor is still alive.
+After a successful copy the result owns the bytes independently of the
+executor. Failed output allocation and failed byte reads are distinct
+host extraction errors. Discard any partially filled buffer. The current
 `read_memory` calls the bus once per byte and reports access errors.
+The output allocation contract is separate from executor construction
+and its existing DRAM allocation behavior.
 Terminal validation establishes consistency under the verified-image
 and fresh-frame assumptions. It cannot prove runtime metering from
 metadata alone. [Current metadata decoder and reader](../../crates/ferreth-compiler/src/rv64/guest.rs) ·
 [Current publisher](../../crates/ferreth-compiler/src/compiler/publisher.rs) ·
 [Adapter reads](../../crates/ferreth-compiler/src/rv64/executor/rvemu.rs)
 
-`GuestResult` is the natural owner of bytes and the reason accessor,
-alongside existing status, stack and gas. `OrchestratorResult` can
+`GuestResult` owns the bytes and exposes a typed success reason
+distinguishing STOP/EOF from RETURN, alongside existing status, stack and
+gas. `OrchestratorResult` can
 continue to carry it with the image and metrics. Its derived Clone,
 Debug and Eq contracts merit review because a large payload adds linear
 copy/format/compare work. The public bytecode signature can retain
-`u64` and expose typed admission, validation and extraction errors
+`u64` and expose typed capacity, validation and extraction errors
 under `OrchestratorError`. Define how the CLI displays completion
 reason and exact output bytes. A streamed hex rendering needs two
 characters per byte and should avoid a second full hex allocation.
 Current CLI reports a retrieved guest exception in a successful result
-and host or compile errors with failure exit status. A new CLI default,
-exit-policy change or public EOF distinction requires a decision.
+and host or compile errors with failure exit status. Capacity diagnostic
+format and output rendering details remain open.
 [Public orchestration types](../../crates/ferreth-compiler/src/orchestrator.rs) ·
 [CLI execute path](../../crates/ferreth-compiler/src/main.rs)
 
@@ -439,6 +649,73 @@ all displacement signs to be positive. [Layout and code limit](../../crates/ferr
 [Orchestrator budget](../../crates/ferreth-compiler/src/orchestrator.rs) ·
 [Adapter exit loop](../../crates/ferreth-compiler/src/rv64/executor/rvemu.rs) ·
 [Leaf-return verification](../../crates/ferreth-compiler/src/rv64/verify.rs)
+
+#### Physical-PC nonrepetition in the existing image
+
+ADD and SUB share a Rust emitter. Each decoded occurrence has a distinct
+index and emits its own 34-word leaf after that occurrence's wrapper.
+The fixed-layout verifier requires the call to land nine words into
+the post-charge body, checks the complete leaf bytes, and binds its
+return to that call's `PC+4` stack update. The declaration verifier
+also checks the encoded transfer and the return anchor. A call into
+another fragment's leaf fails the fixed-layout check. The decoder and
+linker give ordinary continuations only the next fragment entry or
+normal publication. The failure edges lead to publishers.
+[Indexed lowering](../../crates/ferreth-compiler/src/compiler/symbolic.rs) ·
+[Per-occurrence leaf emission](../../crates/ferreth-compiler/src/rv64/opcodes/arithmetic.rs) ·
+[Independent image verifier](../../crates/ferreth-compiler/src/rv64/verify.rs)
+
+The successful path through one arithmetic fragment executes the
+charge and wrapper prefix, its private leaf, then the two as-yet
+unexecuted wrapper instructions for stack update and continuation.
+The leaf return goes backward in address but enters that unexecuted
+suffix. The suffix then leaves the fragment. A failure exits through a
+publisher. No path re-enters a completed fragment or enters another
+fragment's private leaf. Thus each fragment's visited addresses are
+distinct, different fragments occupy disjoint physical addresses, and
+one terminal publisher executes once before the sentinel. This proves
+physical-PC nonrepetition across the linked image. Acyclicity over
+`(PC, return address)` alone would allow the same leaf address to be
+visited under two different return addresses.
+
+**Executed witness.** At compiler HEAD `504b383` with the adopted
+ferrum-rv v0.2.0 pin, compiled and ran the two-byte programs below with
+initial stack `[2,3,6]` bottom-to-top, budget 6 and implicit EOF.
+For each image, the call edges were `0x80000034 -> 0x80000044` and
+`0x80000100 -> 0x80000110`. The return edges were
+`0x800000c8 -> 0x80000038` and `0x80000194 -> 0x80000104`.
+The leaves occupied disjoint half-open intervals
+`[0x80000044,0x800000cc)` and `[0x80000110,0x80000198)`.
+The normal publisher was reached at `0x80000198`.
+
+| EVM bytecode | Final stack | Image words | Body | Publisher | Distinct executed physical PCs |
+|---|---:|---:|---:|---:|---:|
+| `0101` | `[11]` | 131 | 98 | 9 | 107 |
+| `0303` | `[1]` | 131 | 98 | 9 | 107 |
+| `0103` | `[7]` | 131 | 98 | 9 | 107 |
+
+The trace used the existing executor without backend instrumentation.
+To reproduce, build the compiler library with
+`cargo build --frozen -p ferreth-compiler --lib` and compile each
+vector with `compile_evm_bytecode`. Initialize a fresh executor with
+that image, the sentinel, budget and stack. For each current PC call
+`execute_until` with one step and every other encoded word address
+plus the sentinel as stops. Record the current address before each
+step and assert that it is new, that the report counts one instruction,
+and that the returned address is in the stop set. Record the publisher
+entry separately and compare the counts and stack with
+`execute_guest_evm_bytecode_with_initial_stack`. All eight tests in
+`cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::arithmetic`
+passed, including the repeated-call and colliding-leaf tests. The
+one-step traces are bounded witnesses. The disjoint-fragment argument
+establishes the general bound for currently accepted images.
+
+**Budget disposition.** Retain `image_bytes/4`. The current path
+model already satisfies it. If a future image shares physical leaf
+addresses, the verifier must instead count the instructions of each
+reachable call at its verified continuation, for example by taking
+the longest path in a call-expanded graph with one unit per executed
+instruction. Such a graph counts visits rather than unique addresses.
 
 For straight-line memory with inline arithmetic, skip paths, fixed byte
 stores, no clearing and range publication, verify a finite acyclic graph
@@ -478,16 +755,17 @@ executor budget. Cancun gas measures frame work by the protocol cost
 schedule. Backing capacity limits addressability. Host costs include the
 existing 1 GiB DRAM allocation, setup, up to 1,024 live stack words read
 at completion, and a separate output allocation and O(output length)
-read. For the illustrative admitted profile, the maximum successful
-payload bound is 7,216,224 bytes even if the logical reservation is
-8 MiB. Actual RSS, allocation success and latency depend on the host.
+read. Under Candidate 2 the usable backing extent bounds a successful
+return range, subject to host representation and successful allocation.
+There is no additional fixed extraction ceiling. Actual RSS, allocation
+success and latency depend on the host.
 Neither the RV64 instruction budget nor EVM gas reports host extraction
 work. [Guest result reader](../../crates/ferreth-compiler/src/rv64/guest.rs) ·
 [Executor address and length validation](../../crates/ferreth-compiler/src/rv64/executor/rvemu.rs)
 
 ### Coherent candidates and decision matrix
 
-**1. Gas-bounded window, inline charging, range publication.** Admit
+**1. Gas-bounded window, inline charging, range publication (historical alternative).** Admit
 memory-bearing images over a published frame-gas domain with a proved
 fit bound. Keep legacy admitted fixed-cost images on the same pipeline
 with their current `u64` budget contract. Mark memory capability from
@@ -502,22 +780,14 @@ memory still complete with an empty range. A later control-flow design
 must revisit how the image's memory capability is certified.
 
 **2. Full budget interface, fixed window, inline wide charging and
-range publication.** Admit the full budget range. Guest uses the
-global mathematical bound and widened cost comparison before deciding
-capacity. On affordable overflow, take an independently verified
-resource-stop route before changing stack, active size or bytes.
-One compatible shape is a verified resource publisher that records
-a typed host resource cause under a transport outcome distinct from
-EVM terminal statuses, writes its marker last and jumps to the same
-sentinel. The host validates this route and returns a typed error with
-no frame result. The normal and guest-error paths share Candidate 1's
-publication and bounds. Verification must prove affordability-before-
-capacity precedence, exact wide arithmetic, correct classification and
-non-repeating paths including the resource publisher. This candidate
-offers more useful high-budget executions with small memory. It cannot
-promise an EVM result for every gas-affordable program on current DRAM.
+range publication (selected direction).** Admit the full
+budget range. Apply the exact global bound and live gas comparison before
+capacity. A gas-affordable request may still exceed the usable window.
+The [accepted resource-stop route](#request-time-capacity-and-host-resource-failure)
+terminates with a typed host error before the dynamic debit and
+instruction effects. Include that route in the final-image path proof.
 
-**3. Growing backing, inline wide charging and range publication.**
+**3. Growing backing, inline wide charging and range publication (deferred alternative).**
 Use a backend exposing a larger zero-on-demand aperture, per-frame
 ownership and typed mapping failures, with a guest-visible logical
 count and the full-budget arithmetic from Candidate 2. If mapping
@@ -552,12 +822,13 @@ publication, capacity and copy-bound obligations described above.
   `C(w)`. The inequality `C(w)+remaining <= initial gas` proves
   a sufficient domain for all gas-affordable ranges. Phase 1 validates
   selected small deltas. The full-interface capacity counterexample is
-  analytical. Regression needs admission boundaries, both sides of the
-  capacity edge, and a case with affordable memory past physical capacity.
+  analytical. Regression needs full-domain affordability boundaries,
+  both sides of the rounded capacity edge, and a case with affordable
+  memory past usable capacity.
 - **RF-046 — Fresh contiguous DRAM can implement logical zero expansion.**
   Pinned source establishes zero-filled construction and source-derived
   isolation of initialization writes. Given verified stores confined to
-  current active bytes, unwritten newly active bytes need no guest clear.
+  the paid target extent, unwritten newly active bytes need no guest clear.
   Regression needs two successive independent frames, unaligned and
   overlapping byte vectors and failed growth after earlier writes.
 - **RF-047 — Range publication admits a nonrepeating guest path.**
@@ -576,49 +847,128 @@ publication, capacity and copy-bound obligations described above.
 
 ## Conclusions and limitations
 
-Recommend Candidate 1 with guest-published ranges for the first increment.
-It gives the strongest resource claim inside a declared profile and
-requires the smallest change to guest arithmetic and execution accounting.
-The core semantic commitments are guest ownership of memory and gas,
-byte-addressed active memory with fresh zero state, independently checked
-preflight and publication, and typed host failures. Capacity, address
-constant, narrow multiplication sequence, exact metadata offsets and
-whether to cache total cost are choices that can be revised within those
-commitments. Admission behavior and result reason are public contracts
-and need deliberate compatibility decisions even if internally simple.
-
-**Counterarguments.** Admission can reject a high-budget program whose
-actual memory use would be tiny, including empty RETURN at enormous
-offset. Candidate 2 would run it and preserves the current meaning of
-the CLI's omitted `u64::MAX` budget. Candidate 1 consumes more image
-words per occurrence than a shared helper and may reach the image-size
-ceiling earlier. Its fresh-backing argument ties the initial scope to
-one-frame lifecycle. It also leaves the existing 1 GiB allocation and
-process-level OOM exposure in place. If the maintainer prioritizes
-default API compatibility over guaranteed fit for admitted frames,
-Candidate 2 is the stronger choice. If every affordable full-budget
-operation must complete subject to ordinary host allocation success, a
-backend/layout investigation is the next necessary decision.
+The December 10 investigation originally recommended Candidate 1 because
+its admission ceiling guarantees backing fit and simplifies arithmetic.
+The maintainer subsequently selected Candidate 2 so every `u64` budget,
+including the CLI default, can reach execution. An empty RETURN with an
+enormous offset illustrates why an entry ceiling can reject a frame with
+minimal memory use. Candidate 2 distinguishes affordable requests beyond
+the usable window from EVM OOG. The maintainer accepted the full
+unassigned window, metadata and resource fields, range publication and
+owned extraction. Contiguous DRAM remains canonical after The Hollow.
+[December 15 handoff](../bitacora/2026-12-15.md#decisions-and-lessons)
 
 The numerical fit and overflow arguments are exact integer analysis.
-Instruction and lifecycle findings come from source inspection. No
-new memory code, bound, large allocation experiment, runtime benchmark
-or extended ISA conformance result exists. The Phase 1 reference ceiling
-does not measure throughput, allocator behavior, boundary success
-at MiB-scale or compatibility of a new image with the emulator.
+Source inspection and executed leaf traces support the existing image
+bound. The memory lowering and verification are unimplemented. No linked
+memory image, large allocation experiment, new runtime benchmark or
+Ferreth memory arithmetic qualification exists.
+The Phase 1 reference ceiling does not measure throughput, allocator
+behavior, boundary success at MiB-scale or compatibility of a new image
+with the emulator.
 Extreme theoretical gas vectors need a mathematical/specification
 oracle because the locked REVM intermediate saturation changes the cost
 expression outside the backing domain. Pin differential execution to
 Cancun, identical initial stack/memory/input and frame budget, and
-compare only admitted images and conditions with suitable reference
+compare images and conditions with suitable reference
 semantics.
 
 ## Implications for Ferreth
 
+### Final-image verification review
+
+Extend the existing fixed-layout verifier for these fragments and
+publishers. Independently derive expected opcode occurrences from the
+canonical EVM decode, and derive ABI addresses, allowed registers and
+capacity constants from the accepted layout and validated host
+configuration. Inspect the assembled bytes for each instruction and
+each successor. Use separate verifier-side word checks or decoded
+instruction predicates for the new blocks, including ordinary
+arithmetic and stores. Emitter declarations locate candidate sites.
+The existing transfer declaration check and instruction-width checks
+alone cannot establish the required dataflow or rule out an extra
+ordinary store. Check the entire image through the last publisher and
+bind the verified publisher inventory to the two-stage stop list.
+[Current declaration and layout checks](../../crates/ferreth-compiler/src/rv64/verify.rs)
+
+1. **Arithmetic and operand bounds.** Check the dominating depth guard
+   and the exact operand slots. For nonempty requests, check every
+   upper limb of each used range operand and the unsigned
+   `n <= T`, `o <= T-n` guards before forming the end, where
+   `T=32*W(u64::MAX)`. Verify ceiling and maximum with the current
+   count. On growth, verify the exact `MULHU`/`MUL` inputs,
+   distinct live product halves, shifts by 9 and 55, additions for
+   `3*w`, and subtraction of the two individually floored totals.
+   A supporting integer proof establishes the cost and delta fit
+   under the guards. Independent integer vectors check the bound and
+   bit-level calculation without reusing the lowering.
+2. **Control flow and preflight.** Derive actual taken and fallthrough
+   successors. Require MSTORE static charge before depth checking,
+   then full-width preflight, unsigned affordability, rounded
+   capacity and dynamic debit in that order. Equality takes the
+   affordable path. The reuse edge carries a zero expansion debit. The
+   empty RETURN edge requires two operands and all four length limbs
+   zero before bypassing address arithmetic. Only success retires the
+   operands. Preflight failure edges bypass instruction effects and
+   reach their designated publishers.
+3. **Registers and scratch state.** Require valid incoming `s0` and
+   aligned `s1` in the EVM stack reservation. Keep `s0`, native
+   `sp` and `ra` unchanged in memory fragments. Require exactly one
+   64-byte retreat of `s1` on success and preserve it on failure.
+   Check each scratch definition before use, all allowed clobbers,
+   and the specific values handed to a terminal publisher. Values
+   carried across a branch must be defined on every permitted
+   predecessor. Ordinary continuations recover live EVM state from
+   its ABI locations. Existing arithmetic leaves retain their verified
+   per-occurrence call and return contract.
+4. **Memory confinement and byte order.** Verify the exact full byte
+   span and the paid rounded extent before forming the physical
+   address. For MSTORE, check four aligned loads from the value slot
+   and exactly 32 byte stores at `base+o+i`, for `i=0..31`.
+   Store `i` takes the low byte after shifting limb
+   `3-floor(i/8)` right by `8*(7-(i mod 8))`. Verify the store
+   width, offsets and source values. Therefore overlap affects only
+   bytes inside the later span. No memory opcode has an unchecked
+   access to code, metadata or either stack.
+5. **Active size and zeroing.** Combine host setup and verified
+   transitions. Fresh, zeroed backing and disjoint setup writes
+   establish the base case with `w=0`. At every opcode boundary,
+   require `0 <= w <= K` and a monotone transition to
+   `max(w,ceil(end/32))` on paid success. The store sequence may
+   write into the paid target extent before committing the new count.
+   Bound every write by that target and verify every active-size
+   writer. Bytes beyond the committed extent and unwritten gaps
+   remain zero by induction. Empty RETURN and failed preflight
+   preserve the count. An interrupted executor supplies no completed
+   frame result.
+6. **Publishers and capacity binding.** Derive the publisher roles
+   and legal incoming edges. Check exact stores, reason/status/code
+   agreement, canonical empty ranges, and validated range or requested
+   count dataflow. Resource publication keeps EVM status `RUNNING`
+   and writes only the accepted tagged word. Verify each last marker
+   store and the sole final transfer to the sentinel. Bind the
+   expected base and `K` to the actual encoded checks and retain
+   them with the verified image and publisher addresses. The host
+   rejects inconsistent setup before execution and uses that same
+   verified configuration for diagnostics and extraction. A smaller
+   test window requires its own verified image/configuration pairing.
+7. **Execution bound.** Build the reachable PC graph from the verified
+   successors, resolving each existing leaf return to its unique
+   continuation. Include normal, RETURN, EVM exception and resource
+   publishers. Check acyclicity on executable addresses with the
+   sentinel as a terminal boundary. An arithmetic return can target a
+   lower numerical PC without forming a cycle. With `N=image_bytes/4`,
+   each successful step visits a distinct image PC. The two stages
+   share the same budget: the first stops before executing the
+   publisher and the second receives `N-body_steps`. No sentinel
+   instruction is counted. At the reservation limit, `N=262,143`.
+   Host extraction is linear in validated output bytes and takes
+   place outside the guest instruction budget.
+
 ### Preliminary invariants and verification obligations
 
-The table proposes how to establish each claim. The construction and
-proof columns are obligations for a future accepted design.
+The table records construction and proof obligations for implementing
+and qualifying the accepted architecture.
 
 | Invariant | Construction and runtime validation | Independent final-image check | Differential and boundary evidence | Future formal reasoning |
 |---|---|---|---|---|
@@ -628,9 +978,9 @@ proof columns are obligations for a future accepted design.
 | Byte order and overlap | Reverse limb order and extract each byte, preserve bytes outside the 32-byte span | Check all 32 byte effects and exact addresses | M01, M07, M08, M11, M12 plus limb boundaries and opposite overlap directions | Byte mapping from U256 and memory update relation |
 | Checked ranges | Check full width, empty return rule, safe carry/rounding and physical bounds | Verify branch polarity, dominance and exact constants | M23–M25, every upper limb, low-limb carry, cap and word edges | Bit-vector equivalence to natural-integer bounds |
 | Exact dynamic debit | One unsigned compare/subtract after static charge, zero on reuse, equality succeeds | Check both floored totals, delta, check order and live gas store | M01–M10, M11/M26, next GAS and one-short growth | Telescoping invariant and exact square/shift equivalence |
-| No effects on failed preflight or charge | Defer retirement and writes, settle guest gas to zero | Failure edges bypass effect block and reach correct publisher | M02, M04, M06, M13–M17, M24/25, growth failure over a populated prefix | State relation between opcode entry and exceptional publication |
+| No memory effects or operand retirement on failed preflight or charge | Defer retirement and writes. Settle gas to zero on EVM exceptions. Keep post-static gas internal on capacity failure. | Failure edges bypass the effect block and reach the correct publisher. | M02, M04, M06, M13–M17, M24/25, growth failure over a populated prefix | State relation between opcode entry and each failure publication |
 | Valid terminal range and reason | Status last, validator before allocation/read, sentinel required and canonical empty fields | All publisher roles and legal predecessor role/range combinations | M01, M05, M11/12, M18–M23, corrupted reason/range/status/sentinel | Terminal record and single-publisher path correspondence |
-| Guest vs host failure and bounded work | Typed admission, executor and extraction errors, no partial frame result, bounded read | Only semantic failure paths enter EVM exception publisher. Verify nonrepetition and resource exit if applicable | Failed allocation/read, instruction cutoff before sentinel and malformed ABI, plus cap-admission vs OOG | CFG path bound, fit theorem, extraction cost bound and provenance |
+| Guest vs host failure and bounded work | Typed capacity, executor and extraction errors, no partial frame result, bounded read | Only semantic failure paths enter EVM exception publisher. Verify the resource edge and nonrepetition | Same rounded overrun with one-short and exact expansion gas, failed allocation/read, instruction cutoff before sentinel and malformed ABI | CFG path bound, rounded extent, extraction cost bound and provenance |
 
 ### Accepted specimens and additional evidence
 
@@ -653,21 +1003,18 @@ and proposed invariants remain pending.
 | M21 | RETURN control-flow cut, including admission of a valid prefix with an unsupported trailing opcode and no successor effects. |
 | M23, M24, M25 | Full-width maximal offset ignored for empty output; nonempty RETURN and MSTORE settle OOG for unaffordable offset, with diagnostic stack checked against Ferreth's own invariant. |
 
-Additional evidence required for the architectural decision and eventual
-acceptance:
+Additional evidence required to qualify the accepted architecture:
 
-- Validate the proposed cap and extraction ceiling with a small resource
-  envelope assessment covering native and Wasm targets, existing 1 GiB
-  initialization and CLI output policy. Before implementation, use
-  checked integer vectors for end `B` and `B+1`, where `B` is an
-  approved test window. Pair `RETURN` length 1 and offset `B` at
-  `C(B/32+1)-1` and `C(B/32+1)` expansion gas to distinguish exact
-  OOG from a host budget gate or an affordable physical failure. Use
-  small test windows or pure arithmetic and injected boundaries so the
-  checks do not allocate the production upper limit. Use a test
-  profile with cap equal to `C(B/32+1)-1` if isolating that exact
-  distinction. Check an admitted zero-length RETURN at zero gas via an
-  initialized two-word stack.
+- Validate the accepted usable window and host extraction limits against
+  supported targets, existing 1 GiB initialization and CLI output
+  policy. With a test window of `K` usable words, check ends `32K`
+  and `32K+1`. Pair `RETURN` length 1 at offset `32K` from empty
+  memory with `C(K+1)-1` and `C(K+1)` expansion gas. Expect EVM OOG
+  and an affordable capacity failure respectively. Include an unaligned
+  backing length and an end within its unusable trailing bytes. Use
+  small test windows or injected boundaries and pure arithmetic for
+  the extremes. Check a zero-length RETURN at zero gas via an initialized
+  two-word stack.
 - Cover offsets and lengths with a bit in each upper limb, nonzero
   length with a zero low limb, `u64::MAX+1` range end via low-limb
   addition, and mathematical range exceeding U256. Check word
@@ -696,31 +1043,177 @@ acceptance:
   These are proposed tests and acceptance evidence, with no Phase 2A
   implementation or execution implied.
 
-### Required ADR and ABI decisions
+#### Required qualification
+
+- **Integer and pinned ISA.** Run an independent exact-integer oracle
+  over word rounding, `2^32` square saturation, `W` and `W+1`,
+  unsigned gas around `2^63` and `u64::MAX`, reuse, and exact/one-short
+  debits. Qualify actual assembled `MUL`, `MULHU` and byte stores on
+  the pinned Ferreth execution path, including a nonzero product high
+  half. Use pure arithmetic or small injected windows for extreme
+  vectors. Keep supported target build checks distinct from executed
+  guest checks.
+- **Negative image checks.** Mutate each class independently: width
+  guard, arithmetic input or shift, branch polarity and target,
+  scratch register, limb selection, store width and address, active
+  count writer, capacity constant, publisher role and marker ordering.
+  Include a route that bypasses a guard, a path that repeats a PC,
+  a wrong leaf return and an extra ordinary store. Check the canonical
+  and directed-test image configurations, including a mismatch between
+  verified capacity and host configuration.
+- **Runtime conformance.** Compare the Phase 1 specimens and existing
+  regressions in equivalent Cancun frames. Cover direct frame gas,
+  exact bytes, termination, successful stack and Ferreth-specific
+  failure preservation. Exercise zeroed gaps, unaligned overlaps in
+  both directions, word and page crossings, exact window end and
+  one byte beyond. Test fresh-frame zeroing after a dirty frame and
+  the same affordable/one-short overrun with a small configured window.
+- **Publication and bound integration.** Exercise success, OOG and
+  capacity routes with exact predicted body and publisher instruction
+  counts, the remaining-budget handoff, branch reach and the largest
+  legal image and first oversize layout. Inject a mismatched publisher,
+  malformed or incomplete metadata, a cutoff or fault before the
+  sentinel including after marker publication, output allocation
+  failure and partial/failed reads. Require distinct typed errors and
+  no completed frame result. Run applicable formatting, compilation,
+  lint and workspace regression checks.
+
+### Proposed Phase 2B implementation order
+
+This plan grants no implementation authority. Each checkpoint requires
+separate maintainer authorization before work and explicit acceptance
+before requesting the next. Once authorized, establish each missing
+behavior with a focused RED test, then demonstrate GREEN on the
+canonical path. A lowering and its independent final-image checks
+must land together. Keep the baseline, observed RED/GREEN output and
+any limitations with each checkpoint. Record a pre-existing passing
+regression as baseline evidence.
+
+#### Checkpoint 1 — The Foundations
+
+- **Scope and invariants.** Extend the Ferreth ABI and initialization
+  to 88 bytes; validate the canonical and smaller test configurations
+  and bind the selected capacity and publisher metadata to the verified
+  image. Preserve the 48-byte prefix, sentinel and fresh-frame isolation.
+  Initialize the active count and new publication fields to zero.
+  Keep the existing opcode admission during this checkpoint.
+- **RED/GREEN.** Pin an exact initialized byte record from a prefilled
+  metadata page, with asymmetric gas and zero new fields. Reject
+  overlapping or overflowing windows and an image/host configuration
+  mismatch before execution. Check the last usable byte and first
+  unavailable byte of canonical and test windows. Reproduce all
+  existing fixed-cost frame and publisher regressions.
+- **Independent verification and acceptance.** Derive allowed regions,
+  alignment, initial field encodings and cap constants independently
+  from the ABI and host configuration. Verify that the executed image
+  is bound to those inputs. Acceptance requires byte-exact setup,
+  negative binding checks, unchanged legacy results and recorded
+  initialization and allocator limitations. This establishes the
+  layout and fresh-zero premises of RF-045 and RF-046.
+
+#### Checkpoint 2 — Verified MSTORE and resource termination
+
+- **Scope and invariants.** Add MSTORE lowering, exact inline charging,
+  checked 32-byte big-endian writes and monotone active count. Add the
+  resource publisher and typed capacity path using the verified first
+  stop PC and successful sentinel completion. Preserve preflight
+  failure effects and the full `u64` budget domain.
+- **RED/GREEN.** Use M03/M04 at the 11/10-gas store threshold and M09/M10
+  at the first quadratic increment. Test an unaligned overlapping
+  write and a populated prefix followed by failing growth. With 64
+  bytes already active in a 64-byte test window, MSTORE at offset 33
+  must yield OOG at 5 live gas and a capacity error at 6. Both retain
+  the operands and earlier bytes through preflight. The capacity route
+  publishes the tagged three-word request and leaves EVM status
+  `RUNNING`. Qualify actual multiply and byte-store encodings, including
+  a nonzero high product half against an exact-integer oracle.
+- **Independent verification and acceptance.** Check arithmetic,
+  scratch states, all 32 source bytes and destinations, cap constant,
+  charge ordering, resource predecessor and marker store. Mutate
+  each category independently and require rejection. Demonstrate the
+  exact bytes, gas, failure classification, preserved state, and
+  nonrepeating paths on verified images before accepting the MSTORE
+  slice. Carry RF-041 through RF-043 and RF-045 through RF-048 into
+  the applicable store, capacity and publisher tests.
+
+#### Checkpoint 3 — Verified RETURN, owned extraction and public reporting
+
+- **Scope and invariants.** Add RETURN as a canonical terminator with
+  empty and nonempty paths. Publish the typed success reason and exact
+  relative range before the normal status marker. Extract into an
+  owned buffer only after sentinel and record validation. Preserve
+  distinct capacity, validation, executor, metadata-read, output
+  allocation and output-read outcomes and the CLI budget default.
+- **RED/GREEN.** Use M05/M06 for expansion, M11/M12/M26 for exact
+  slices, and M18–M25 for termination, empty return and extreme
+  operands. Include a seeded two-operand empty RETURN at zero gas,
+  RETURN before trailing unsupported bytes, and the complete M01/M02
+  specimen at 16/15. An empty RETURN with maximal offset yields
+  `(0,0)` and the Return reason. Inject malformed descriptors,
+  mismatched publishers, failed allocation and partial reads.
+  Check owned bytes after the executor is dropped and the Rust and
+  CLI distinctions among outcomes.
+- **Independent verification and acceptance.** Prove the empty path
+  tests all length limbs and bypasses address arithmetic, and the
+  nonempty path carries a paid, capacity-checked range to the exact
+  publisher stores. Verify marker-last and the sentinel path, reject
+  mutated branches or stores, and validate result-side range bounds
+  before allocation. Acceptance requires exact output, successful
+  stack, settled gas and completion class, plus no completed frame
+  result from host failures. Cover RF-041 through RF-044 and RF-046
+  through RF-048 on applicable return paths.
+
+#### Checkpoint 4 — Combined qualification
+
+- **Scope and invariants.** Qualify the complete increment at a named
+  revision with pinned dependencies and contiguous DRAM. Keep
+  differential reference observations, analytical extremes,
+  final-image checks and target execution evidence distinct.
+- **RED/GREEN.** Demonstrate rejection of a repeated physical PC,
+  wrong leaf return, guard bypass or out-of-image transfer, and
+  malformed or interrupted publication. Add a combined legacy
+  ADD/SUB plus MSTORE/RETURN image that records distinct executable
+  PCs and exact body/publisher counts. Check exact-fit and one-word
+  oversize code reservation, branch reach and the budget handoff.
+  Reproduce all M01–M26 reference requirements, directed extreme gas
+  and capacity boundaries, fresh-frame zeroing, CLI result shapes,
+  and existing workspace regressions.
+- **Independent verification and acceptance.** Review the proof on
+  the actual final bytes for every route, run the qualification suite
+  and the documented formatting, compile and lint checks, and record
+  target coverage, failures and skipped checks. Acceptance requires
+  the RF-041 through RF-048 regressions to be traceable to passing
+  evidence within scope, rejection of mutated images, and a verified
+  instruction budget for the combined image. Any uncovered target
+  or process-level allocation limitation requires explicit disposition.
+  Integration and publication require separate authorization.
+
+### Required ADR and ABI follow-through
 
 - **ADR-001 extension.** Allocate a disjoint EVM memory region and define
   the active-size owner, zeroing/lifecycle contract, representation and
   addressing proof. Define reason, active size and range fields with
-  stable encoding, publication ownership and ordering. Retain pre-fetch
-  sentinel observation and decide whether and how a resource publisher
-  uses it. Keep ABI meaning independent of backend-specific allocation
+  stable encoding, publication ownership and ordering. Record the
+  two-stage resource route and accepted pre-fetch sentinel observation.
+  Keep ABI meaning independent of backend-specific allocation
   and trap details.
 - **ADR-002 extension.** Define static-first, full-width preflight,
   unchecked-operation exclusions, exact dynamic charge, commit order
-  and exceptional settlement. Record the admission or request-time
-  resource classification, allowed RV64 instructions and independently
-  verified path bound. Keep frame gas, transaction gas, guest instruction
+  and exceptional settlement. Record the request-time resource
+  classification, the two multiply encodings approved for qualification
+  and the path-bound requirement. Keep frame gas, transaction gas, guest instruction
   counts and host work separate.
 - **Compiler and API contracts.** Establish RETURN as a terminator in
   canonical detailed decoding and CLI presentation, analogous to STOP's
   trailing-code behavior. Audit all compile and execution callers and the
   meaning of termination instruction accessors when a second success
-  route exists. Preserve bytecode-only compilation unless the selected
-  profile requires a deliberate change. Specify how execution learns the
-  image's memory admission requirement and how a caller discovers the
-  limit, including the CLI's current omitted-budget `u64::MAX`.
-  Choose result reason and byte ownership, typed host failures and
-  whether process-level constructor OOM is an accepted limitation.
+  route exists. Preserve bytecode-only compilation and the full
+  `u64` entry domain, including the CLI's omitted-budget default.
+  Specify how execution binds the usable memory window to the verified
+  image and which capacity diagnostics a caller receives.
+  Record the accepted result reasons, owned bytes and distinct host
+  failures. Decide whether existing process-level constructor OOM is
+  an accepted qualification limitation.
   [Canonical decoder](../../crates/ferreth-compiler/src/lib.rs) ·
   [Compiled program API](../../crates/ferreth-compiler/src/compiler.rs) ·
   [Orchestrator entry points](../../crates/ferreth-compiler/src/orchestrator.rs) ·
@@ -801,32 +1294,54 @@ for size in capacities:
 PY
 ```
 
+## Final Phase 2A disposition
+
+The maintainer formally accepted Phase 2A on December 15, 2026. This
+acceptance covers the architecture, the physical-PC nonrepetition proof
+for existing linked images and retention of the current image-word
+budget. It grants no Phase 2B implementation authority.
+
+- **Execution and metering.** Candidate 2 preserves every `u64`
+  frame budget, including the CLI default. The guest validates used
+  full-width operands and computes exact unsigned affordability before
+  comparing rounded active extent with capacity. Static MSTORE charging
+  precedes depth validation. Metering stays inline and acyclic, with
+  only `MUL` and `MULHU` added for qualification, zero cost on reuse,
+  one live active word count and an exact-integer oracle across the
+  full gas domain.
+- **Layout and effects.** Use the full current unassigned DRAM window
+  with smaller verified test windows. The accepted 88-byte metadata
+  record and field offsets preserve the existing prefix. Fresh zeroed
+  backing, disjoint setup and verified writes to paid spans establish
+  zero memory. Byte-wise big-endian MSTORE supports arbitrary alignment
+  and overlap. Failed preflight preserves operands and earlier effects.
+- **Capacity and publication.** Retain the verified resource publisher
+  entry in compiled metadata and reuse the observed first-stage PC and
+  successful pre-fetch sentinel completion. Publish the one tagged
+  aligned word at `+0x30` last and keep EVM status `RUNNING` on the
+  resource route. Derive capacity from the verified host configuration.
+  Keep validated EVM results distinct from typed capacity, malformed
+  publication, executor and metadata-read failures.
+- **Return and extraction.** Distinguish STOP/EOF from RETURN with a
+  typed success reason. Publish exact byte ranges and canonical empty
+  descriptors. Validate range arithmetic and host representation limits
+  before owned `Vec<u8>` extraction. Use distinct allocation and read
+  failures with no added fixed extraction ceiling.
+- **Execution bound.** The existing linked model duplicates ADD/SUB
+  leaves per occurrence. Source-derived physical-PC nonrepetition
+  and the executed witnesses support retaining the image-word budget.
+  The memory extension must independently preserve that property through
+  all publishers. Contiguous ferrum-rv v0.2.0 remains canonical.
+
 ## Maintainer decision brief
 
-1. Accept Candidate 1's up-front admission contract and select a backing,
-   a budget ceiling and a matching extraction limit, or prefer Candidate
-   2 with an affordable-capacity host failure. The 8 MiB / 100 million
-   pairing illustrates the trade-off and remains open.
-2. Decide whether memory-bearing CLI executions require an explicit
-   budget or use a documented profile default. Confirm how all execution
-   entry points expose admission errors while fixed-cost images retain
-   their current gas domain.
-3. Accept or revise the guest active-size and return-range ABI, terminal
-   success reason, host ownership of output, and the policy that
-   exceptional preflight keeps the failing opcode's input stack and
-   earlier writes. Decide whether EOF merits a public distinction from
-   STOP and how to represent future REVERT.
-4. Decide whether to qualify the minimal RV64M addition for exact square
-   or require a fixed base-ISA sequence. Accept or revise the independent
-   final-image arithmetic, control-flow and publication obligations.
-   Retain the image-word bound only if the eventual linked-image proof
-   covers all paths through the selected publisher.
-5. Decide whether existing process-level DRAM allocation behavior is
-   acceptable for the first increment. If fallible initialization,
-   cross-target memory viability or a larger supported aperture is
-   required, investigate that backend boundary before approving a
-   design. Approve the additional arithmetic, image and host fault
-   evidence needed for the chosen profile.
-
-Phase 2A ends at this review. All design recommendations and proposed
-verification obligations remain pending explicit maintainer disposition.
+Phase 2A is closed and accepted. The new memory image, its verifier proof
+and target execution remain qualification obligations. The next session
+starts with [Checkpoint 1 — The Foundations](#checkpoint-1--the-foundations),
+subject to explicit maintainer authorization. Use the
+[independent proof](#final-image-verification-review),
+[required qualification](#required-qualification) and
+[gated Phase 2B sequence](#proposed-phase-2b-implementation-order).
+Record the supported execution targets and existing process-level DRAM
+allocation limitation at qualification. Phase 2B checkpoints each
+require separate authorization. None is authorized by this report.

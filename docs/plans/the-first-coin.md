@@ -50,7 +50,7 @@ The frame samples bracket interpreter opcode execution and precede code deposit.
 cargo test --frozen -p ferreth-conformance --test first_coin_reference -- --nocapture
 ```
 
-Start implementation with a small straight-line `MSTORE` to `RETURN` slice using the existing `PUSH1` lowering. Check exact output bytes, memory expansion gas and an out-of-gas boundary against REVM. Both traced paths hit `MSTORE` before their first branch and later use jumps, Keccak and storage. The constructor executes `SSTORE`, `LOG3` and `CODECOPY`, while the read uses calldata dispatch and `SLOAD`. These two successful paths leave other selectors, revert, rollback and `MCOPY` coverage open.
+Both traced paths hit `MSTORE` before their first branch and later use jumps, Keccak and storage. This motivated the small straight-line `MSTORE` to `RETURN` slice, with exact bytes, frame gas and out-of-gas boundaries measured against REVM. The constructor executes `SSTORE`, `LOG3` and `CODECOPY`, while the read uses calldata dispatch and `SLOAD`. These two successful paths leave other selectors, revert, rollback and `MCOPY` coverage open.
 
 ## First Memory increment checkpoint
 
@@ -62,15 +62,21 @@ Start implementation with a small straight-line `MSTORE` to `RETURN` slice using
   resumption reproduced the focused reference and Profile D checks.
   [Phase 1 reference](../research/first-memory-reference.md) ·
   [December 15 validation](../bitacora/2026-12-15.md#validation)
-- **Phase 2A complete.** The investigation is ready for maintainer
-  review of capacity, gas and publication contracts, and verification
-  obligations. With The Hollow complete, that review is the active
-  objective. Start with exact dynamic memory metering and the ordering of
-  affordability, capacity and state changes. Preserve the full `u64`
-  frame-gas domain under the recorded Candidate 2 direction. Follow with
-  guest ABI and return publication, the RV64 arithmetic subset, independent
-  final-image verification, and execution and extraction bounds.
-  [Decision brief](../research/first-memory-architecture.md#maintainer-decision-brief)
-  · [Maintainer disposition on gas admission](../research/the-hollow.md#maintainer-disposition)
-- **Phase 2B not authorized.** Architecture selection and implementation
-  planning require explicit maintainer disposition.
+- **Phase 2A formally accepted on December 15, 2026.** The final disposition
+  consolidates Candidate 2, arithmetic, resource publication and the
+  memory and return ABI. Existing ADD/SUB leaves are duplicated per
+  occurrence. The maintainer accepted the physical-PC nonrepetition
+  proof and retained the image-word budget. The memory increment
+  must independently verify that property in its own linked images.
+  [Final disposition](../research/first-memory-architecture.md#final-phase-2a-disposition)
+  · [Leaf-bound evidence](../research/first-memory-architecture.md#physical-pc-nonrepetition-in-the-existing-image)
+- **Phase 2B unauthorized.** Each checkpoint requires separate maintainer
+  authorization before work and explicit acceptance before the next
+  checkpoint. Lowering and its independent verification land together.
+  The next session starts at The Foundations, subject to authorization.
+  [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+
+  1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
+  2. Verified MSTORE and resource termination.
+  3. Verified RETURN, owned extraction and public reporting.
+  4. Combined qualification.
