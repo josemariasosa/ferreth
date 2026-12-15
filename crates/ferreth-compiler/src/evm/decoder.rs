@@ -4,7 +4,7 @@
 
 use alloy_primitives::U256;
 
-use crate::evm::opcodes::push_width;
+use super::opcodes::push_width;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Instruction {

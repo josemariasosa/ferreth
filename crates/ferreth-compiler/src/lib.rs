@@ -10,7 +10,6 @@
 //! calls, and transaction accounting are outside the supported subset.
 
 pub mod compiler;
-mod decoder;
 pub mod disassembler;
 mod evm;
 pub mod execution;
@@ -19,5 +18,5 @@ pub mod orchestrator;
 pub mod rv64;
 mod standalone_arithmetic;
 
-pub use decoder::{decode, decode_detailed, DecodeError, DecodedInstruction, Instruction};
+pub use evm::decoder::{decode, decode_detailed, DecodeError, DecodedInstruction, Instruction};
 pub use standalone_arithmetic::Opcode;
