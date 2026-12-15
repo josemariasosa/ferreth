@@ -25,10 +25,12 @@ guest, runs it in `rvemu`, and validates its published result.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
-Native builds use ferrum-rv `rvemu` 0.0.11 from `ferrum-rv-v0.1.1`
-(`193d7acc25321b19d45fc742c1884beea698db50`), select its headless constructor,
-and create a fresh executor for each frame. WASM builds use rvemu's browser UART
-constructor. The AUD-002 lifecycle regression runs on macOS and Linux.
+Native builds use ferrum-rv `rvemu` 0.0.11 from `ferrum-rv-v0.2.0`
+(`552f7f9ca0894bedaa683d220bb20a0ce3606c41`), select its contiguous headless
+constructor, and create a fresh executor for each frame. WASM builds use
+rvemu's browser UART constructor. The AUD-002 lifecycle regression runs on
+macOS and Linux.
+[Dependency qualification](../../docs/research/the-hollow.md#ferreth-dependency-qualification) ·
 [Lifecycle history](../../docs/research/the-four-engines.md#the-judgment) ·
 [AUD-008 integration and fault-boundary evidence](../../docs/research/aud008-abyss.md#phase-4--the-return)
 

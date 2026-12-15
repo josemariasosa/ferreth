@@ -1,10 +1,14 @@
 # The Hollow — Phase 0 sparse DRAM reconnaissance
 
-Status and baseline — 2026-12-15. The maintainer accepted Phase 0 and the
-bounded Phase 1 capability. PR #1 is integrated and ferrum-rv v0.2.0 is released.
+Status and baseline — 2026-12-15. The Hollow is **COMPLETE** within its
+approved scope. The maintainer accepted Phase 0, the bounded Phase 1
+capability, and Ferreth's adoption of ferrum-rv v0.2.0 with contiguous DRAM.
+[Final disposition](#maintainer-acceptance-and-closure)
+
 Ferreth `main`
-started clean at `d00dc026607ed2240b50953d146867246177d23a`. The production
-backend is `rvemu` 0.0.11 from ferrum-rv tag `ferrum-rv-v0.1.1`, commit
+started the reconnaissance clean at `d00dc026607ed2240b50953d146867246177d23a`.
+At that baseline the backend was `rvemu` 0.0.11 from ferrum-rv tag
+`ferrum-rv-v0.1.1`, commit
 `193d7acc25321b19d45fc742c1884beea698db50`. [Dependency](../../crates/ferreth-compiler/Cargo.toml#L14) · [Lockfile](../../Cargo.lock#L2594)
 
 ## Maintainer disposition
@@ -512,3 +516,181 @@ still pins `ferrum-rv-v0.1.1` at `193d7acc25321b19d45fc742c1884beea698db50`.
 The GitHub publication leaves the Cargo package version and Ferreth's
 compiler and guest contracts unchanged. First Coin Phase 2B remains
 unauthorized.
+
+## Ferreth dependency qualification
+
+The maintainer authorized qualification of the published release and a pin
+update subject to successful validation. The Ferreth baseline was
+`c3370a5138cdf187cf3949303d5b01f98f242b18` with tree
+`feee70bc73e33671422582d5e00ee3f7a83d0295`. On that baseline the qualification
+branch `qualify/ferrum-rv-v0.2.0` was created from a clean `main`, three
+commits ahead of local `origin/main`.
+
+### Identity and compatibility
+
+GitHub's published release was read through `gh release view`. Live
+`git ls-remote` returned annotated tag object
+`e6e9d99a44fad6e9e4404f21d81335ad7f92d053` and peeled commit
+`552f7f9ca0894bedaa683d220bb20a0ce3606c41`. The GitHub API returned a
+commit target for that tag object and tree
+`e56f22761d78b03a18afb7c40ec6a1c73bbbab56` for that commit. The local
+annotated tag and resolved Cargo checkout agree with those identities.
+[Published release notes](https://github.com/josemariasosa/ferrum-rv/releases/tag/ferrum-rv-v0.2.0)
+
+| Item | A · v0.1.1 contiguous | B and C · v0.2.0 |
+| --- | --- | --- |
+| Manifest tag | `ferrum-rv-v0.1.1` | `ferrum-rv-v0.2.0` |
+| Resolved `rvemu` | `0.0.11` at `193d7acc25321b19d45fc742c1884beea698db50` | `0.0.11` at `552f7f9ca0894bedaa683d220bb20a0ce3606c41` |
+| Cargo.lock SHA-256 | `5d91d4bc0422ef1425c2d2538b904f927478642279ea82b0657f8ac4dfc76cdc` | `af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db` |
+
+`cargo +1.98.1 update -p rvemu` replaced only the rvemu source line in
+`Cargo.lock`. The initial offline invocation could resolve the old tag only.
+Frozen Cargo metadata had 336 packages in both cases. After mapping the
+expected rvemu source and checkout identities and the temporary workspace
+roots, the resolution graph, dependencies and features matched. The sole
+additional package metadata difference was rvemu's own `sparse_dram`
+test target. The locked registry versions and checksums, including the
+assembler and the Cancun REVM reference, are identical.
+
+Source inspection confirms that ferrum-rv v0.2.0 still constructs
+contiguous `Dram::new()` from Ferreth's native `Emulator::new_headless()`
+and Wasm `Emulator::new()` calls. The native headless flag still disables
+UART stdin. The existing 1 GiB aperture and public byte-bus operations
+are retained. Ferreth's production adapter, compiler, guest ABI, gas,
+and final-image verification source have no diffs.
+[Constructor source](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/emulator.rs)
+
+### Method and controls
+
+All native comparisons used the same Ferreth source baseline and Rust,
+Cargo and rustdoc 1.98.1 on Darwin arm64, with rustfmt 1.9.0, Clippy 0.1.98,
+and DTC 1.8.1. A and B used unmodified compiler and executor source for
+the frozen workspace suite. Every replay used one test thread, closed
+stdin, and a disposable checkout to isolate ferrum-rv's generated device
+tree files. A second native run added the same result observation to
+A and B. C added only the one native constructor substitution to those
+observations. The observation runs compare full image bytes, validated
+terminal records and stacks, gas, sentinel and publisher PCs, and
+completed RV64 instruction counts across configurations. The individual
+AUD-008 child replays capture fault classifications and completed steps
+outside the canonical Ferreth frame path.
+[Commands and replay harness](../../research/the-hollow/ferreth/README.md)
+
+### Contiguous validation
+
+| Frozen validation or check | A · v0.1.1 contiguous | B · v0.2.0 contiguous |
+| --- | --- | --- |
+| `cargo +1.98.1 test --frozen --workspace --no-fail-fast -- --test-threads=1` with stdin closed and both opt-ins unset | 326 passed, 0 failed, 8 ignored, 0 measured, 0 filtered | 326 passed, 0 failed, 8 ignored, 0 measured, 0 filtered |
+| `cargo +1.98.1 fmt --all -- --check` | Passed | Passed |
+| `cargo +1.98.1 clippy --frozen --workspace --all-targets -- -D warnings` | Passed | Passed |
+| `cargo +1.98.1 check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib` | Passed | Passed |
+
+The regular suite left `FERRETH_AUD002_ENDURANCE` unset and exercised
+12 independent frames in the lifecycle regression. Ignored inventory
+per workspace run:
+
+| Tests | Count | Disposition |
+| --- | ---: | --- |
+| `push1_capacity_boundary`, `gas_capacity_boundary`, `pop_dup1_capacity_probe`, `push32_capacity_boundary` | 4 | Kept ignored. The Ghost capture separately executes exact accepted capacity images for its existing specimens. |
+| `measure_symbolic_guest_capacity` | 1 | Kept ignored as the historical assembler experiment. |
+| `capture_canonical_observations` | 1 | Replayed explicitly per configuration. |
+| `run_laboratory`, `specimen_child` | 2 | Kept ignored in the workspace. Replayed all 19 children individually per configuration. |
+
+One explicit A run of the historical `run_laboratory` parent produced
+0 passed, 1 failed, 0 ignored, 0 measured and 1 filtered. It stopped at
+`load_at_exclusive_end`, where it expected the old process panic (exit 101).
+The child exited zero and reported `LoadAccessFault` with zero completed
+instructions. The maintained `rv64_executor` regressions test the current
+fault contract and passed on both contiguous pins. The individual child
+replay preserves observations for the rest of the historical inventory.
+
+### Three-way execution results
+
+The table counts test items in pass / fail / ignored / measured / filtered
+order. The focused runs are additional to the workspace counts.
+
+| Native check | A · v0.1.1 contiguous | B · v0.2.0 contiguous | C · v0.2.0 sparse |
+| --- | --- | --- | --- |
+| Workspace replay with frame observations | 326 / 0 / 8 / 0 / 0 | 326 / 0 / 8 / 0 / 0 | 326 / 0 / 8 / 0 / 0 |
+| Ghost identity capture, 63 specimens | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 |
+| AUD-008 children, 19 individually selected runs | 19 / 0 / 0 / 0 / 19 | 19 / 0 / 0 / 0 / 19 | 19 / 0 / 0 / 0 / 19 |
+| Focused lifecycle, 12 frames at two native threads | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 |
+| Separate release endurance via `FERRETH_AUD002_ENDURANCE=1`, 5,000 frames at two native threads | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 | 1 / 0 / 0 / 0 / 0 |
+
+The named test outcomes and all 40 target summaries agreed across the
+two uninstrumented contiguous runs and the three observation runs.
+The existing fixtures exercise every [supported opcode family](../opcodes-cancun.md),
+including the intermediate PUSH widths and PUSH32 right-padding, 256-bit
+carry and borrow, stack depth 0 and 1,023/1,024, exact and one-short gas,
+charge-before-stack checks, preserved prefixes, and the success, overflow,
+underflow and OOG publishers. They include 38 Cancun ADR-002 frame tests,
+508 migrated PUSH32 programs against direct Cancun REVM, 500 seeded
+arithmetic frames, and the transaction-based REVM corpus with 1,000 valid
+and 100 underflow programs. Pinned REVM's empty-stack DUP1 error classification
+witness retains its existing expected result. The First Coin reference-only
+tests ran as part of the workspace suite.
+[Per-target counts](../../research/the-hollow/ferreth/workspace.tsv)
+
+All **2,791 frame records** matched as a multiset, including the exact input
+and published stacks, terminal status and exception code, validated gas
+fields, publisher and sentinel PCs, and body, publisher and total completed
+RV64 steps. All **2,064 distinct generated RV64 images** matched byte for
+byte. The 63 Ghost records also matched the existing frozen identity snapshot,
+including its assembly and image SHA-256 values and the capacity specimens.
+The sorted frame-record SHA-256 was
+`2a61917ba3c5148ac173fafc4a8f74e693939171e6da68cf85be6c5ae3c99453`.
+[Frozen Ghost snapshot](../../research/ghost-of-ro/baseline.tsv)
+
+All **19 AUD-008 child observations** matched, including canonical
+publication of stack `[42]` with gas used 3, valid tail accesses,
+`LoadAccessFault` and `StoreAMOAccessFault` with zero completed
+instructions, and `InstructionAccessFault` after the one completed jump
+to the exclusive end. The existing permanent boundary suite also passed
+on C. The known reserved SLLI diagnostic reproduced the same successful
+raw execution in all three configurations. It remains outside verified
+compiler output and is tracked by the earlier audit.
+[Shared raw child observations](../../research/the-hollow/ferreth/aud008.txt) ·
+[Earlier audit](aud008-abyss.md#phase-4--the-return)
+
+### Review disposition
+
+**Recommend adopting ferrum-rv v0.2.0 with contiguous DRAM.** The native
+workspace and differential results satisfy the dependency compatibility
+checkpoint. RF-049's Ferreth-side compatibility requirements are verified
+within the exercised corpus and fixed aperture. Sparse DRAM remains
+experimental evidence at this checkpoint. Its released allocation-failure
+policy terminates the host, as characterized in the ferrum-rv prototype
+review. This Ferreth run did not inject allocation failures or establish a
+resource-recovery contract under RF-050. RF-051 aperture expansion stays
+deferred.
+
+Qualification covers native Darwin arm64 and Wasm compilation for the
+contiguous pin. It makes no browser execution, Linux runtime, performance,
+arbitrary raw RV64 safety, or unsupported EVM opcode claims. The scratch
+constructor substitution and recorder were removed after verification. The
+qualification checkpoint left the uncommitted pin update for maintainer
+review. First Coin Phase 2B remains unauthorized.
+
+### Maintainer acceptance and closure
+
+On 2026-12-15 the maintainer accepted the A/B/C qualification and approved
+the v0.2.0 pin for Ferreth's canonical contiguous executor. Sparse DRAM
+is a qualified experimental alternative for the documented native Darwin
+arm64 corpus at the existing 1 GiB aperture. Linux runtime, browser
+execution, and integration of sparse allocation failures remain outside
+the qualification. The historical AUD-008 parent discrepancy and the
+observed child behavior are preserved above.
+
+The adoption diff changes the dependency tag and lockfile source revision
+in production. The qualification annex retains the replay instrumentation and
+evidence outside the workspace build. Its AUD-008 capture retains the
+original bytes, including the final blank separator, with SHA-256
+`d28c21fb4efcdcab31696a7a2593abd2be3545990505c5ec0fadf6ae4c3c743d`.
+[Qualification annex](../../research/the-hollow/ferreth/README.md)
+
+Further ferrum-rv development is deferred until a concrete Ferreth
+requirement justifies it. The next active objective is The First Coin
+Phase 2A architecture review, beginning with dynamic memory metering and
+continuing through the guest ABI, ISA, and execution bounds. The full
+`u64` frame-gas domain remains in scope. Phase 2B remains unauthorized.
+[First Coin checkpoint](../plans/the-first-coin.md#first-memory-increment-checkpoint)

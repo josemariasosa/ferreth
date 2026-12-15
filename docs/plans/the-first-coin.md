@@ -64,7 +64,13 @@ Start implementation with a small straight-line `MSTORE` to `RETURN` slice using
   [December 15 validation](../bitacora/2026-12-15.md#validation)
 - **Phase 2A complete.** The investigation is ready for maintainer
   review of capacity, gas and publication contracts, and verification
-  obligations. Architectural recommendations remain pending.
+  obligations. With The Hollow complete, that review is the active
+  objective. Start with exact dynamic memory metering and the ordering of
+  affordability, capacity and state changes. Preserve the full `u64`
+  frame-gas domain under the recorded Candidate 2 direction. Follow with
+  guest ABI and return publication, the RV64 arithmetic subset, independent
+  final-image verification, and execution and extraction bounds.
   [Decision brief](../research/first-memory-architecture.md#maintainer-decision-brief)
+  · [Maintainer disposition on gas admission](../research/the-hollow.md#maintainer-disposition)
 - **Phase 2B not authorized.** Architecture selection and implementation
   planning require explicit maintainer disposition.

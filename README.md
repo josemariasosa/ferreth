@@ -129,11 +129,11 @@ resolution, build, run and test with `--frozen` and the checked-in `Cargo.lock`.
 Native execution requires `dtc` on `PATH`.
 
 The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv's
-`rvemu` 0.0.11 from release tag `ferrum-rv-v0.1.1`. The lockfile resolves the tag
-to commit `193d7acc25321b19d45fc742c1884beea698db50`. Published ferrum-rv
+`rvemu` 0.0.11 from release tag `ferrum-rv-v0.2.0`. The lockfile resolves the tag
+to commit `552f7f9ca0894bedaa683d220bb20a0ce3606c41`. Published ferrum-rv
 release tags must never be reassigned. The separate
 `ferreth-conformance` crate uses REVM 43.0.3 with `revm-interpreter` 43.0.2 resolved
-in the lockfile. [Lockfile](Cargo.lock) · [AUD-008 integration evidence](docs/research/aud008-abyss.md#phase-4--the-return)
+in the lockfile. [Lockfile](Cargo.lock) · [Dependency qualification](docs/research/the-hollow.md#ferreth-dependency-qualification)
 
 From the repository root, run the full workspace regression suite.
 
