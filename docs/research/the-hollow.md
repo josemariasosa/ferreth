@@ -1,7 +1,7 @@
 # The Hollow — Phase 0 sparse DRAM reconnaissance
 
 Status and baseline — 2026-12-15. The maintainer accepted Phase 0 and the
-bounded Phase 1 capability. PR #1 is integrated and the release is pending.
+bounded Phase 1 capability. PR #1 is integrated and ferrum-rv v0.2.0 is released.
 Ferreth `main`
 started clean at `d00dc026607ed2240b50953d146867246177d23a`. The production
 backend is `rvemu` 0.0.11 from ferrum-rv tag `ferrum-rv-v0.1.1`, commit
@@ -468,8 +468,47 @@ recorded above. The archive isolated generated ROM files from the checkout.
 | `cargo check --frozen -p rvemu-cli` | Passed with inherited `VirtqAvail::flags` warning. |
 | `cargo check --frozen -p rvemu --target wasm32-unknown-unknown --lib` | Passed with the same warning. Browser execution remains unqualified. |
 
-The release checkpoint is maintainer review of an annotated
-`ferrum-rv-v0.2.0` Git tag on the verified merge commit, with the inherited
-Cargo package `rvemu` still at `0.0.11`. The tag and GitHub release await
-authorization. Ferreth remains pinned to the existing v0.1.1 backend, and
-First Coin Phase 2B remains unauthorized.
+The integration checkpoint proposed an annotated `ferrum-rv-v0.2.0` Git tag
+on the verified merge commit, with the inherited Cargo package `rvemu`
+at `0.0.11`. The maintainer accepted the post-merge qualification and
+authorized that release.
+
+## v0.2.0 publication and Ferreth checkpoint
+
+GitHub published **ferrum-rv v0.2.0 — The Hollow** at
+`2026-12-15T17:55:05Z` as release ID `483653342`. The release uses the
+committed notes with the publication status and data link updated and the
+existing deferred findings listed. [GitHub release](https://github.com/josemariasosa/ferrum-rv/releases/tag/ferrum-rv-v0.2.0) · [Committed notes](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/docs/RELEASE-NOTES-v0.2.0.md)
+
+| Release identity | Verified value |
+| --- | --- |
+| Repository and release branch | `josemariasosa/ferrum-rv`, `ferrum-rv` |
+| Annotated tag | `ferrum-rv-v0.2.0` |
+| Tag object | `e6e9d99a44fad6e9e4404f21d81335ad7f92d053` |
+| Peeled commit | `552f7f9ca0894bedaa683d220bb20a0ce3606c41` |
+| Commit tree | `e56f22761d78b03a18afb7c40ec6a1c73bbbab56` |
+| Package in the release tree | `rvemu` `0.0.11` |
+
+The release branch's local and GitHub identities matched the approved
+merge of PR #1. The tag was absent locally and remotely before creation.
+Local object inspection verified the annotated tag type, peeled commit,
+and tree before push. `git ls-remote` verified the annotated and peeled refs
+after push. The GitHub API independently confirmed the tag object type,
+its commit target, the commit tree, and the published release's tag, title,
+body, and standard release status.
+
+The release carries the post-merge evidence of 100 native tests, native
+CLI and Wasm core compilation, formatting, and diff checks. Browser
+execution and Ferreth dependency integration remain unqualified. The two
+release-probe runs cover only the documented workload. Contiguous DRAM
+remains the default. `Emulator::new_sparse()` remains experimental and
+opt-in, with the existing 1 GiB aperture and RV64 semantics. Sparse
+allocation failure terminates the host process, with a diagnostic when
+available. The ISA harness cutoff, public DRAM abort documentation, and
+inherited Clippy findings remain deferred.
+
+**Next checkpoint — independent Ferreth dependency qualification.** Ferreth
+still pins `ferrum-rv-v0.1.1` at `193d7acc25321b19d45fc742c1884beea698db50`.
+The GitHub publication leaves the Cargo package version and Ferreth's
+compiler and guest contracts unchanged. First Coin Phase 2B remains
+unauthorized.
