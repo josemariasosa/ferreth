@@ -6,10 +6,8 @@
 
 use std::fmt::Write;
 
-use crate::{
-    evm::opcodes::{mnemonic, push_width},
-    hex::hex,
-};
+use super::opcodes::{mnemonic, push_width};
+use crate::hex::hex;
 
 pub use crate::hex::parse_hex;
 

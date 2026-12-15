@@ -24,7 +24,7 @@ storage, calls, and transaction accounting are outside this scope.
 Check mnemonics and encodings against the static disassembler. Check support
 status against the execution decoder, compiler, and frame execution evidence
 when changing opcode coverage.
-[Disassembler](../crates/ferreth-compiler/src/disassembler.rs) ·
+[Disassembler](../crates/ferreth-compiler/src/evm/disassembler.rs) ·
 [Execution decoder](../crates/ferreth-compiler/src/lib.rs) ·
 [Canonical lowering](../crates/ferreth-compiler/src/compiler/symbolic.rs) ·
 [Frame runner](../crates/ferreth-compiler/src/orchestrator.rs)
