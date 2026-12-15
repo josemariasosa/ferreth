@@ -2,14 +2,12 @@
 
 ## Overview
 
-The `ferreth-compiler` CLI provides three entry points.
+The `ferreth-compiler` CLI accepts EVM bytecode through two commands.
 
-- `translate` emits assembly for standalone ADD and SUB arithmetic routines.
-- `decode` statically disassembles Cancun bytecode.
+- `decode --bytecode` statically disassembles Cancun bytecode.
 - `execute --bytecode` compiles and verifies one RV64 image, runs it as a
   guest-owned EVM frame, and reports the validated result and dynamic RV64
-  instruction count. `execute --op` offers isolated guest adapters that use
-  the same metered compiler and runner with an implicit `u64::MAX` budget.
+  instruction count. `--show-rv64` adds diagnostics for the linked image.
 
 ## Migrating from v0.1.0
 
@@ -23,16 +21,17 @@ stack and settled gas from `run.guest_result()`.
 Replace the retired `rv64::codegen::generate_guest_*` generators and
 `GeneratedRv64` / `GeneratedRv64LinkMetadata` carriers with
 `compiler::compile_evm_bytecode(&bytecode)`. Read `assembly()` and
-`machine_code()` from the verified, linked result. Inspect the linked image
-of a PUSH1 singleton with either of these CLI commands.
+`machine_code()` from the verified, linked result. Replace opcode-specific
+execution commands with `execute --bytecode`. For example, inspect the linked
+image of a PUSH1 singleton with `--show-rv64`.
 
 ```sh
-cargo run --frozen -p ferreth-compiler -- execute --op PUSH1 --value 5
 cargo run --frozen -p ferreth-compiler -- execute --bytecode 6005 --gas 3 --show-rv64
 ```
 
-The standalone ADD/SUB APIs `Opcode::assembly` and `execution::Rv64Runner`
-continue to serve the arithmetic routines.
+For isolated measurements with host-seeded operands, use the library's
+metered singleton adapters. For standalone ADD/SUB routines, use
+`Opcode::assembly` and `execution::Rv64Runner`.
 [Historical replay](../../research/ghost-of-ro/phase-4b.md#raw-artifact-replay-at-f36af1a)
 
 ## Prerequisites
@@ -55,39 +54,16 @@ cargo run --frozen -p ferreth-compiler -- <command> [arguments]
 
 ## Command reference
 
-The compiler CLI recognizes `translate`, `execute`, and `decode` as its top-level commands.
-There is no dedicated `--help` option. Running the CLI without a recognized
-command prints usage to stderr and exits 1.
-
-### `translate`
-
-| Invocation | Purpose and valid arguments | Output |
-| --- | --- | --- |
-| `cargo run --frozen -p ferreth-compiler -- translate --op ADD` | Generate the arithmetic `ADD` RV64 assembly. `--op` must be `ADD` or `SUB` for arithmetic translation. | GNU-style `.text` assembly for the routine. |
-| `cargo run --frozen -p ferreth-compiler -- translate --op SUB` | Generate the arithmetic `SUB` RV64 assembly. | GNU-style `.text` assembly for the routine. |
-
-Phase 4C intentionally removed `translate --op PUSH1 --value 5` and the
-public unlinked RV64 artifact API (`generate_guest_*`, `GeneratedRv64`
-and `GeneratedRv64LinkMetadata`). That invocation now prints usage to stderr
-and exits 1. Use `execute --bytecode 6005 --gas 3 --show-rv64` to inspect
-the linked image of a metered PUSH1 singleton. The original
-translation is reproducible at the detached historical pin.
-[Compatibility and replay evidence](../../research/ghost-of-ro/phase-4c.md)
+There is no dedicated `--help` option. Running the compiler CLI without a
+recognized command prints usage to stderr and exits 1. The retired
+`translate` command and `execute --op` invocations also print usage and
+exit 1.
 
 ### `execute`
 
 | Invocation | Purpose and valid arguments | Output |
 | --- | --- | --- |
-| `cargo run --frozen -p ferreth-compiler -- execute --op PUSH1 --value 5` | Run an isolated `PUSH1` guest operation. `--value` is `0..255` (decimal or `0x`-prefixed). | Linked executable assembly, machine-code words, final guest stack, and total/body/termination instruction counts. |
-| `cargo run --frozen -p ferreth-compiler -- execute --op ADD --a 5 --b 3` | Run isolated guest `ADD`. `--a` and `--b` are values parseable as EVM `U256` words. The initial stack is `[a, b]`. | Opcode, initial stack, final guest status, final stack, and dynamic RV64 instruction count. |
-| `cargo run --frozen -p ferreth-compiler -- execute --op SUB --a 5 --b 3` | Run isolated guest `SUB` with the same `U256` arguments and initial-stack order. `SUB` evaluates the top item minus the item below it (`b - a`). | For this example the result wraps to `2^256 - 2`; output includes the status, final stack, and dynamic count. |
-| `cargo run --frozen -p ferreth-compiler -- execute --op POP` | Run isolated guest `POP` with one initialized zero word. | Final status, empty final stack, and dynamic RV64 instruction count. |
-| `cargo run --frozen -p ferreth-compiler -- execute --op DUP1` | Run isolated guest `DUP1` with one initialized zero word. | Final status, duplicated stack, and dynamic RV64 instruction count. |
 | `cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560035000 --gas 10` | Run a supported bytecode frame with an explicit budget. | Decoded instructions, final status, initial and remaining frame gas, gross gas used, final stack, and dynamic RV64 instruction count. A guest exception adds its name and code. |
-
-`--op ADD` and `--op SUB` require both `--a` and `--b`. For the isolated
-guest wrappers, `--a` is the lower stack item and `--b` is the top item. EVM
-`SUB` evaluates `b - a`. Both operations use 256-bit modular arithmetic.
 
 Both `execute` and `decode` accept zero or more pairs of ASCII digits
 `0–9`, `a–f`, or `A–F` in `--bytecode`. Pass an empty string as `''`.
@@ -180,7 +156,7 @@ details.
 
 | Exit | Outcome |
 | --- | --- |
-| 0 | A valid guest result, including `GuestException`, or a successful translation or disassembly. |
+| 0 | A valid guest result, including `GuestException`, or a successful disassembly. |
 | 1 | Invalid CLI input, execution decoding failure, compilation or linking failure, or host execution or result-validation error. |
 
 Invalid flags and numeric values print usage to stderr. Malformed bytecode
@@ -198,7 +174,6 @@ stderr. The RV64 limit is internal to the CLI.
 | Component | Supported opcodes |
 | --- | --- |
 | Canonical Cancun frame decoding and execution | [Cancun coverage matrix](../opcodes-cancun.md) |
-| Isolated guest execution | `PUSH1`, `ADD`, `SUB`, `POP`, `DUP1` |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 
 Canonical execution meters fixed-cost Cancun frames. Transaction intrinsic

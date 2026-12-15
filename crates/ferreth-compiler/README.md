@@ -54,7 +54,7 @@ explicit zero passes zero. STOP and EOF complete without an extra charge.
 The guest debits 3 for PUSH1–PUSH32, ADD, SUB and DUP1, and 2 for PUSH0, POP and GAS.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.
-The metered singleton adapters use the same compiler and runtime with
+The library's metered singleton adapters use the same compiler and runtime with
 `u64::MAX`. [CLI and compatibility](../../docs/runbooks/cli.md)
 
 Use `execute --bytecode HEX --show-rv64` to append the complete linked
@@ -65,19 +65,14 @@ the frame report. The flag can also be used with `--gas U64`.
 
 Replace `ProgramRunner` with the metered bytecode runner and migrate raw
 artifact callers to `compiler::compile_evm_bytecode`. The migration guide
-covers seeded execution, verified machine images and the retired PUSH1
-translation. [Migration guide](../../docs/runbooks/cli.md#migrating-from-v010)
+covers seeded execution, verified machine images and migration from the
+retired opcode commands. [Migration guide](../../docs/runbooks/cli.md#migrating-from-v010)
 
 ## Isolated ADD and SUB routines
 
 The original arithmetic experiment emits GNU-style assembly for ADD and SUB
-modulo 2^256. Use `translate` or `Opcode::assembly` to inspect the standalone
+modulo 2^256. Use `Opcode::assembly` to inspect the standalone
 pointer-based routines and `execution::Rv64Runner` to execute them.
-
-```sh
-cargo run --frozen -p ferreth-compiler -- translate --op ADD
-cargo run --frozen -p ferreth-compiler -- translate --op SUB
-```
 
 ## Reproducible RV64 execution baseline
 

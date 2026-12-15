@@ -115,10 +115,10 @@ The guest stack holds up to 1,024 words, and the executable image is capped at
 image would fit. Execution has a shared body and publisher step bound of one
 step per encoded RV64 word. [Capacity and release evidence](docs/releases/v0.2.0-acceptance.md#push32-capacity)
 
-`execute --op` retains the metered singleton interface. `Opcode::assembly`,
-`execution::Rv64Runner` and `translate --op ADD|SUB` retain standalone
-arithmetic. `ProgramRunner`, the unlinked RV64 generators and carriers,
-and `translate --op PUSH1` have been removed.
+The compiler CLI takes EVM bytecode for execution and disassembly. The Rust
+library provides metered singleton adapters, `Opcode::assembly` for
+standalone arithmetic assembly, and `execution::Rv64Runner` to execute
+those standalone routines.
 [Compatibility and migration](docs/runbooks/cli.md)
 
 ## Getting Started
@@ -156,10 +156,10 @@ zero gas remaining from a frame budget of 9. Add `--show-rv64` to also
 print the linked RV64 assembly, machine-code words, and instruction counts
 for the opcode body and termination.
 
-Inspect the standalone RV64 ADD routine:
+Disassemble the EVM bytecode:
 
 ```bash
-cargo run --frozen -p ferreth-compiler -- translate --op ADD
+cargo run --frozen -p ferreth-compiler -- decode --bytecode 600560030100
 ```
 
 Run the arithmetic benchmarks with a working `dtc` on `PATH` for JSON
