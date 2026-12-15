@@ -13,6 +13,7 @@ pub mod compiler;
 mod decoder;
 pub mod disassembler;
 pub mod execution;
+mod hex;
 pub mod orchestrator;
 pub mod rv64;
 mod standalone_arithmetic;
