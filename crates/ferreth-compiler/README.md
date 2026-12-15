@@ -57,6 +57,10 @@ over a stack fault, and guest exceptions settle remaining gas to zero.
 The metered singleton adapters use the same compiler and runtime with
 `u64::MAX`. [CLI and compatibility](../../docs/runbooks/cli.md)
 
+Use `execute --bytecode HEX --show-rv64` to append the complete linked
+assembly, machine-code words, and dynamic body and termination counts to
+the frame report. The flag can also be used with `--gas U64`.
+
 ## Upgrading from v0.1.0
 
 Replace `ProgramRunner` with the metered bytecode runner and migrate raw

@@ -152,7 +152,9 @@ cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560030100 --gas 
 ```
 
 This program uses two PUSH1s, ADD and STOP to produce stack `[8]` with
-zero gas remaining from a frame budget of 9.
+zero gas remaining from a frame budget of 9. Add `--show-rv64` to also
+print the linked RV64 assembly, machine-code words, and instruction counts
+for the opcode body and termination.
 
 Inspect the standalone RV64 ADD routine:
 

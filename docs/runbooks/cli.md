@@ -23,12 +23,12 @@ stack and settled gas from `run.guest_result()`.
 Replace the retired `rv64::codegen::generate_guest_*` generators and
 `GeneratedRv64` / `GeneratedRv64LinkMetadata` carriers with
 `compiler::compile_evm_bytecode(&bytecode)`. Read `assembly()` and
-`machine_code()` from the verified, linked result. A former PUSH1
-translation can migrate to either of these CLI commands.
+`machine_code()` from the verified, linked result. Inspect the linked image
+of a PUSH1 singleton with either of these CLI commands.
 
 ```sh
 cargo run --frozen -p ferreth-compiler -- execute --op PUSH1 --value 5
-cargo run --frozen -p ferreth-compiler -- execute --bytecode 600500 --gas 3
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 6005 --gas 3 --show-rv64
 ```
 
 The standalone ADD/SUB APIs `Opcode::assembly` and `execution::Rv64Runner`
@@ -69,8 +69,8 @@ command prints usage to stderr and exits 1.
 Phase 4C intentionally removed `translate --op PUSH1 --value 5` and the
 public unlinked RV64 artifact API (`generate_guest_*`, `GeneratedRv64`
 and `GeneratedRv64LinkMetadata`). That invocation now prints usage to stderr
-and exits 1. Use `execute --op PUSH1 --value 5` for a metered singleton or
-`execute --bytecode 600500 --gas 3` for a complete frame. The original
+and exits 1. Use `execute --bytecode 6005 --gas 3 --show-rv64` to inspect
+the linked image of a metered PUSH1 singleton. The original
 translation is reproducible at the detached historical pin.
 [Compatibility and replay evidence](../../research/ghost-of-ro/phase-4c.md)
 
@@ -100,6 +100,17 @@ Place an optional `--gas` after the bytecode argument. The budget is an
 unsigned 64-bit value in decimal or hexadecimal with a lowercase `0x`
 prefix. For example, `--gas 2` and `--gas 0x2` are equivalent. Omitting
 `--gas` uses `u64::MAX` (18446744073709551615).
+
+Add `--show-rv64` after the bytecode argument, either before or after the
+optional `--gas U64`. The CLI appends the complete linked RV64 assembly,
+32-bit machine-code words in address order interpreted as little-endian,
+and separate dynamic counts for the opcode body and terminal publisher.
+The diagnostic block is available for normal results and published guest
+exceptions.
+
+```sh
+cargo run --frozen -p ferreth-compiler -- execute --bytecode 600560030100 --gas 9 --show-rv64
+```
 
 ```sh
 cargo run --frozen -p ferreth-compiler -- execute --bytecode 5a00 --gas 0x2

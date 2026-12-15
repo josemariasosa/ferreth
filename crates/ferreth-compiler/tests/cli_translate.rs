@@ -22,6 +22,7 @@ fn cli_translate_rejects_push1_and_preserves_standalone_arithmetic() {
         .collect();
     assert_eq!(translations, ["  ferreth-compiler translate --op ADD|SUB"]);
     assert!(usage.contains("  ferreth-compiler execute --op PUSH1 --value 0..255\n"));
+    assert!(usage.contains("  ferreth-compiler execute --bytecode HEX [--gas U64] [--show-rv64]\n"));
 
     for (operation, opcode) in [("ADD", Opcode::Add), ("SUB", Opcode::Sub)] {
         let output = run(&["translate", "--op", operation]);

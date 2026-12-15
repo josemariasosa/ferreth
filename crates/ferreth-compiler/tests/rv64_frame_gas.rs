@@ -112,6 +112,92 @@ fn cli_executes_push2() {
 }
 
 #[test]
+fn cli_show_rv64_appends_the_complete_executed_image_and_metrics() {
+    for (hex, bytecode, gas_limit, gas_args, diagnostic_args) in [
+        (
+            "6005",
+            &[0x60, 5][..],
+            u64::MAX,
+            &[][..],
+            &["--show-rv64"][..],
+        ),
+        (
+            "600560030100",
+            &[0x60, 5, 0x60, 3, 0x01, 0x00][..],
+            9,
+            &["--gas", "0x9"][..],
+            &["--gas", "0x9", "--show-rv64"][..],
+        ),
+        (
+            "5a00",
+            &[0x5a, 0x00][..],
+            0,
+            &["--gas", "0"][..],
+            &["--show-rv64", "--gas", "0"][..],
+        ),
+    ] {
+        let default = cli_stdout("execute", hex, gas_args);
+        let diagnostic = cli_stdout("execute", hex, diagnostic_args);
+        let result = execute_guest_evm_bytecode(bytecode, gas_limit).unwrap();
+        let metrics = result.instruction_metrics();
+        let diagnostic = diagnostic
+            .strip_prefix(&default)
+            .unwrap()
+            .strip_prefix("Linked RV64 assembly:\n")
+            .unwrap()
+            .strip_prefix(result.assembly())
+            .unwrap()
+            .strip_prefix("Machine-code words:\n")
+            .unwrap();
+        let breakdown = format!(
+            "Dynamic RV64 instruction breakdown: opcode body {}, termination {}\n",
+            metrics.opcode_body(),
+            metrics.guest_termination(),
+        );
+        let words = diagnostic.strip_suffix(&breakdown).unwrap();
+        let bytes: Vec<_> = words
+            .lines()
+            .flat_map(|line| {
+                let hex = line.strip_prefix("  0x").unwrap();
+                assert_eq!(hex.len(), 8);
+                u32::from_str_radix(hex, 16).unwrap().to_le_bytes()
+            })
+            .collect();
+        assert_eq!(bytes, result.machine_code(), "image for {hex}");
+    }
+}
+
+#[test]
+fn cli_show_rv64_preserves_failure_diagnostics() {
+    for (args, stderr_prefix) in [
+        (
+            &["--bytecode", "02", "--show-rv64"][..],
+            "bytecode decoding failed: unsupported opcode 0x02 at byte offset 0\n",
+        ),
+        (
+            &["--bytecode", "zz", "--show-rv64"],
+            "invalid bytecode hex:",
+        ),
+        (&["--bytecode", "00", "--gas", "--show-rv64"], "Usage:\n"),
+        (
+            &["--bytecode", "00", "--show-rv64", "--show-rv64"],
+            "Usage:\n",
+        ),
+        (&["--op", "POP", "--show-rv64"], "Usage:\n"),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_ferreth-compiler"))
+            .arg("execute")
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");
+        assert!(output.stdout.is_empty(), "{args:?}: {output:?}");
+        let stderr = String::from_utf8(output.stderr).unwrap();
+        assert!(stderr.starts_with(stderr_prefix), "{args:?}: {stderr}");
+    }
+}
+
+#[test]
 fn cli_reports_normal_and_exceptional_frame_results() {
     let normal = "Decoded instructions: [Gas, Stop]\nFinal status: Normal\nInitial frame gas: 2\nRemaining frame gas: 0\nGross gas used: 2\nFinal stack: [0]\nDynamic RV64 instruction count: 27\n";
     for budget in ["2", "0x2"] {

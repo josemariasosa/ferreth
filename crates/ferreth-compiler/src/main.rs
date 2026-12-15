@@ -18,7 +18,7 @@ use ferreth_compiler::{
     disassembler::{disassemble, format_disassembly, parse_hex},
     orchestrator::{
         execute_guest_add, execute_guest_dup1, execute_guest_evm_bytecode, execute_guest_pop,
-        execute_guest_push1, execute_guest_sub,
+        execute_guest_push1, execute_guest_sub, OrchestratorResult,
     },
     rv64::guest::GuestExecutionStatus,
     Opcode,
@@ -125,7 +125,11 @@ fn execute(args: &[String]) -> ExitCode {
                 }
             }
         }
-        [option, bytecode, budget @ ..] if option == "--bytecode" => {
+        [option, bytecode, options @ ..] if option == "--bytecode" => {
+            let (budget, show_rv64) = match options {
+                [flag, rest @ ..] | [rest @ .., flag] if flag == "--show-rv64" => (rest, true),
+                _ => (options, false),
+            };
             let gas_limit = match budget {
                 [] => u64::MAX,
                 [flag, value] if flag == "--gas" => {
@@ -165,10 +169,17 @@ fn execute(args: &[String]) -> ExitCode {
                     println!("Remaining frame gas: {}", guest.remaining_gas());
                     println!("Gross gas used: {}", guest.gas_used());
                     println!("Final stack: {:?}", guest.stack());
-                    println!(
-                        "Dynamic RV64 instruction count: {}",
-                        result.instruction_metrics().total()
-                    );
+                    let metrics = result.instruction_metrics();
+                    println!("Dynamic RV64 instruction count: {}", metrics.total());
+                    if show_rv64 {
+                        println!("Linked RV64 assembly:");
+                        print_linked_rv64_image(&result);
+                        println!(
+                            "Dynamic RV64 instruction breakdown: opcode body {}, termination {}",
+                            metrics.opcode_body(),
+                            metrics.guest_termination(),
+                        );
+                    }
                     ExitCode::SUCCESS
                 }
                 (Err(error), _) => {
@@ -190,11 +201,7 @@ fn execute(args: &[String]) -> ExitCode {
             match execute_guest_push1(immediate) {
                 Ok(result) => {
                     println!("PUSH1 {immediate} complete linked executable program:");
-                    print!("{}", result.assembly());
-                    println!("Machine-code words:");
-                    for word in result.machine_code().as_chunks::<4>().0 {
-                        println!("  0x{:08x}", u32::from_le_bytes(*word));
-                    }
+                    print_linked_rv64_image(&result);
                     println!("Final stack: {:?}", result.guest_result().stack());
                     println!(
                         "Instructions: {} (opcode body {}, termination {})",
@@ -211,6 +218,15 @@ fn execute(args: &[String]) -> ExitCode {
             }
         }
         _ => usage_failure(),
+    }
+}
+
+/// Prints the complete linked image as assembly and little-endian words.
+fn print_linked_rv64_image(result: &OrchestratorResult) {
+    print!("{}", result.assembly());
+    println!("Machine-code words:");
+    for word in result.machine_code().as_chunks::<4>().0 {
+        println!("  0x{:08x}", u32::from_le_bytes(*word));
     }
 }
 
@@ -251,6 +267,6 @@ fn parse_u256(value: &str) -> Option<U256> {
 }
 
 fn usage_failure() -> ExitCode {
-    eprintln!("Usage:\n  ferreth-compiler translate --op ADD|SUB\n  ferreth-compiler execute --op ADD|SUB --a U256 --b U256\n  ferreth-compiler execute --op POP|DUP1\n  ferreth-compiler execute --op PUSH1 --value 0..255\n  ferreth-compiler execute --bytecode HEX [--gas U64]\n  ferreth-compiler decode --bytecode HEX");
+    eprintln!("Usage:\n  ferreth-compiler translate --op ADD|SUB\n  ferreth-compiler execute --op ADD|SUB --a U256 --b U256\n  ferreth-compiler execute --op POP|DUP1\n  ferreth-compiler execute --op PUSH1 --value 0..255\n  ferreth-compiler execute --bytecode HEX [--gas U64] [--show-rv64]\n  ferreth-compiler decode --bytecode HEX");
     ExitCode::FAILURE
 }
