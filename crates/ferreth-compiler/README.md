@@ -74,6 +74,10 @@ The original arithmetic experiment emits GNU-style assembly for ADD and SUB
 modulo 2^256. Use `Opcode::assembly` to inspect the standalone
 pointer-based routines and `execution::Rv64Runner` to execute them.
 
+The native Rust helpers `ferreth_compiler::add_u256` and
+`ferreth_compiler::sub_u256` were intentionally removed from the public API.
+Downstream code that imports either helper must migrate before it can compile.
+
 ## Reproducible RV64 execution baseline
 
 The `bench --op` command uses the isolated arithmetic differential harness.

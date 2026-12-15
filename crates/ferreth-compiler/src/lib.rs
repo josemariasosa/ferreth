@@ -56,31 +56,5 @@ impl Opcode {
     }
 }
 
-/// Adds little-endian limbs modulo 2^256.
-pub fn add_u256(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
-    let mut result = [0; 4];
-    let mut carry = false;
-    for i in 0..4 {
-        let (sum, carry_a) = a[i].overflowing_add(b[i]);
-        let (sum, carry_b) = sum.overflowing_add(u64::from(carry));
-        result[i] = sum;
-        carry = carry_a || carry_b;
-    }
-    result
-}
-
-/// Subtracts little-endian limbs modulo 2^256.
-pub fn sub_u256(a: [u64; 4], b: [u64; 4]) -> [u64; 4] {
-    let mut result = [0; 4];
-    let mut borrow = false;
-    for i in 0..4 {
-        let (difference, borrow_a) = a[i].overflowing_sub(b[i]);
-        let (difference, borrow_b) = difference.overflowing_sub(u64::from(borrow));
-        result[i] = difference;
-        borrow = borrow_a || borrow_b;
-    }
-    result
-}
-
 #[cfg(test)]
 mod tests;
