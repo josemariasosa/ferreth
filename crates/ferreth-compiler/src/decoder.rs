@@ -4,6 +4,8 @@
 
 use alloy_primitives::U256;
 
+use crate::evm::opcodes::push_width;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Instruction {
     Stop,
@@ -142,14 +144,6 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
         }
     }
     Ok(instructions)
-}
-
-/// Immediate byte count for `PUSH0` (0x5f) through `PUSH32` (0x7f).
-pub(crate) const fn push_width(opcode: u8) -> Option<usize> {
-    match opcode {
-        0x5f..=0x7f => Some((opcode - 0x5f) as usize),
-        _ => None,
-    }
 }
 
 #[cfg(test)]

@@ -6,7 +6,8 @@ use asm_rs::{Arch, Assembler, AssemblyResult};
 
 use super::{assembly_error, verification_error, CompileError, CompiledRv64Program, Publisher};
 use crate::{
-    decode_detailed, push_width,
+    decode_detailed,
+    evm::opcodes::push_width,
     rv64::{
         memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
         opcodes::{

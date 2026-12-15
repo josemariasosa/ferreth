@@ -12,12 +12,12 @@
 pub mod compiler;
 mod decoder;
 pub mod disassembler;
+mod evm;
 pub mod execution;
 mod hex;
 pub mod orchestrator;
 pub mod rv64;
 mod standalone_arithmetic;
 
-pub(crate) use decoder::push_width;
 pub use decoder::{decode, decode_detailed, DecodeError, DecodedInstruction, Instruction};
 pub use standalone_arithmetic::Opcode;
