@@ -15,46 +15,8 @@ pub mod disassembler;
 pub mod execution;
 pub mod orchestrator;
 pub mod rv64;
+mod standalone_arithmetic;
 
 pub(crate) use decoder::push_width;
 pub use decoder::{decode, decode_detailed, DecodeError, DecodedInstruction, Instruction};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Opcode {
-    Add,
-    Sub,
-}
-
-impl Opcode {
-    pub fn from_byte(byte: u8) -> Option<Self> {
-        match byte {
-            0x01 => Some(Self::Add),
-            0x03 => Some(Self::Sub),
-            _ => None,
-        }
-    }
-
-    pub fn assembly(&self) -> String {
-        match self {
-            Self::Add => rv64::opcodes::add::generate_add(),
-            Self::Sub => rv64::opcodes::sub::generate_sub(),
-        }
-    }
-
-    pub const fn name(self) -> &'static str {
-        match self {
-            Self::Add => "ADD",
-            Self::Sub => "SUB",
-        }
-    }
-
-    pub const fn evm_byte(self) -> u8 {
-        match self {
-            Self::Add => 0x01,
-            Self::Sub => 0x03,
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests;
+pub use standalone_arithmetic::Opcode;
