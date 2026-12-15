@@ -1,3 +1,11 @@
+//! Command-line entry point for Ferreth's compiler and guest diagnostics.
+//!
+//! Parses inputs, selects library operations, and formats diagnostics and exit
+//! codes. The library owns EVM disassembly, bytecode compilation and
+//! verification, and RV64 guest execution and result validation. The CLI
+//! exposes canonical bytecode execution, metered singleton diagnostics, and
+//! standalone ADD/SUB assembly.
+
 use std::process::ExitCode;
 
 use alloy_primitives::U256;
@@ -26,6 +34,7 @@ fn main() -> ExitCode {
     }
 }
 
+/// Prints the standalone pointer-ABI assembly for ADD or SUB.
 fn translate(args: &[String]) -> ExitCode {
     match args {
         [command, option, operation] if command == "translate" && option == "--op" => {
@@ -41,6 +50,11 @@ fn translate(args: &[String]) -> ExitCode {
     }
 }
 
+/// Runs a bytecode frame or a metered singleton via the orchestrator.
+///
+/// Bytecode frames start with an empty stack and default to `u64::MAX` frame
+/// gas. Singleton adapters supply their own stack setup and budget. A
+/// validated guest exception is a reported result with a successful exit code.
 fn execute(args: &[String]) -> ExitCode {
     match args {
         [option, operation] if option == "--op" && operation == "POP" => {
@@ -200,6 +214,7 @@ fn execute(args: &[String]) -> ExitCode {
     }
 }
 
+/// Prints static Cancun disassembly, including instructions beyond `STOP`.
 fn decode_command(args: &[String]) -> ExitCode {
     let [option, hex] = args else {
         return usage_failure();
@@ -219,6 +234,7 @@ fn decode_command(args: &[String]) -> ExitCode {
     }
 }
 
+/// Parses a decimal or lowercase `0x`-prefixed hexadecimal CLI value.
 fn parse_u64(value: &str) -> Option<u64> {
     value.strip_prefix("0x").map_or_else(
         || value.parse().ok(),
