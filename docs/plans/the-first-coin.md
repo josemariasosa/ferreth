@@ -51,3 +51,20 @@ cargo test --frozen -p ferreth-conformance --test first_coin_reference -- --noca
 ```
 
 Start implementation with a small straight-line `MSTORE` to `RETURN` slice using the existing `PUSH1` lowering. Check exact output bytes, memory expansion gas and an out-of-gas boundary against REVM. Both traced paths hit `MSTORE` before their first branch and later use jumps, Keccak and storage. The constructor executes `SSTORE`, `LOG3` and `CODECOPY`, while the read uses calldata dispatch and `SLOAD`. These two successful paths leave other selectors, revert, rollback and `MCOPY` coverage open.
+
+## First Memory increment checkpoint
+
+- **Phase 0 accepted.** The maintainer accepted the architecture
+  reconnaissance. [December 9 handoff](../bitacora/2026-12-09.md)
+- **Phase 1 accepted.** The maintainer independently reproduced the 26
+  Cancun REVM specimens covering exact bytes and gas, expansion
+  thresholds, operand failures and termination. The December 15
+  resumption reproduced the focused reference and Profile D checks.
+  [Phase 1 reference](../research/first-memory-reference.md) ·
+  [December 15 validation](../bitacora/2026-12-15.md#validation)
+- **Phase 2A complete.** The investigation is ready for maintainer
+  review of capacity, gas and publication contracts, and verification
+  obligations. Architectural recommendations remain pending.
+  [Decision brief](../research/first-memory-architecture.md#maintainer-decision-brief)
+- **Phase 2B not authorized.** Architecture selection and implementation
+  planning require explicit maintainer disposition.
