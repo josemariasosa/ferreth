@@ -1,6 +1,12 @@
 //! Final-image instruction and layout checks for the symbolic guest composer.
 
-use super::memory::{ENTRY_PC, RV64_INSTRUCTION_SIZE};
+use super::{
+    guest::GUEST_STATE_ENCODED_SIZE,
+    memory::{
+        validate_evm_stack_layout, validate_generated_code, EvmMemoryWindow, LayoutError, ENTRY_PC,
+        METADATA_REGION, RV64_INSTRUCTION_SIZE,
+    },
+};
 
 const BRANCH: u32 = 0x63;
 const JALR: u32 = 0x67;
@@ -124,6 +130,85 @@ pub(crate) enum PublisherLayout {
     SymbolicNormalUnderflowOutOfGas,
     SymbolicNormalOverflowOutOfGas,
     SymbolicNormalUnderflowOverflowOutOfGas,
+}
+
+/// The exact bytes and stop PCs accepted by the independent verifier for a
+/// validated window. Only the verifier can construct or change this binding.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct VerifiedImage {
+    bytes: Vec<u8>,
+    publisher_pcs: Vec<u64>,
+    window: EvmMemoryWindow,
+}
+
+impl VerifiedImage {
+    pub(crate) fn new(
+        bytes: Vec<u8>,
+        fragments: impl Iterator<Item = Fragment> + Clone,
+        publisher_pcs: Vec<u64>,
+        window_bytes: u64,
+    ) -> Result<Self, String> {
+        let layout_error = |error: LayoutError| error.to_string();
+        validate_generated_code(ENTRY_PC, bytes.len()).map_err(layout_error)?;
+        validate_evm_stack_layout().map_err(layout_error)?;
+        METADATA_REGION
+            .validate_aligned_access(METADATA_REGION.start(), GUEST_STATE_ENCODED_SIZE, 8)
+            .map_err(layout_error)?;
+        let window = EvmMemoryWindow::new(window_bytes).map_err(layout_error)?;
+
+        // Derive publisher roles from the expected opcode layouts, independently
+        // of the linker's publisher inventory, then check the actual words and PCs.
+        let mut underflow = false;
+        let mut overflow = false;
+        for fragment in fragments.clone() {
+            match fragment {
+                Fragment::MeteredPush0
+                | Fragment::MeteredPush1(_)
+                | Fragment::MeteredWidePush { .. }
+                | Fragment::Gas => overflow = true,
+                Fragment::MeteredPop | Fragment::MeteredArithmetic(_) => underflow = true,
+                Fragment::MeteredDup1 => {
+                    underflow = true;
+                    overflow = true;
+                }
+                Fragment::Stop => {}
+            }
+        }
+        let layout = match (underflow, overflow) {
+            (false, false) => PublisherLayout::Symbolic,
+            (true, false) => PublisherLayout::SymbolicNormalUnderflowOutOfGas,
+            (false, true) => PublisherLayout::SymbolicNormalOverflowOutOfGas,
+            (true, true) => PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas,
+        };
+        verify_final_image(&bytes, fragments, layout, &publisher_pcs)?;
+        Ok(Self {
+            bytes,
+            publisher_pcs,
+            window,
+        })
+    }
+
+    pub(crate) fn bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    pub(crate) fn publisher_pcs(&self) -> &[u64] {
+        &self.publisher_pcs
+    }
+
+    pub(crate) fn into_execution_parts(
+        self,
+        requested_bytes: u64,
+    ) -> Result<(Vec<u8>, Vec<u64>), LayoutError> {
+        let requested = EvmMemoryWindow::new(requested_bytes)?;
+        if requested != self.window {
+            return Err(LayoutError::EvmMemoryWindowMismatch {
+                verified_bytes: self.window.byte_len(),
+                requested_bytes,
+            });
+        }
+        Ok((self.bytes, self.publisher_pcs))
+    }
 }
 
 /// Call after the ABI code-region check. Fragment kinds come from the requested

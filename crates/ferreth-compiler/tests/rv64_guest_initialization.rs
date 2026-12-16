@@ -1,9 +1,11 @@
+use alloy_primitives::U256;
 use ferreth_compiler::rv64::{
     executor::{IntegerRegister, Rv64Executor, RvemuExecutor},
     guest::{
-        initialize_guest_state, GuestExecutionStatus, GuestMetadata, GUEST_METADATA_ENCODED_SIZE,
+        initialize_guest_state, write_evm_word, GuestExecutionStatus, GuestMetadata,
+        GUEST_METADATA_ENCODED_SIZE,
     },
-    memory::{evm_stack_depth, EVM_STACK_REGION, METADATA_REGION},
+    memory::{evm_stack_depth, EVM_STACK_REGION, EXIT_PC, METADATA_REGION},
 };
 
 fn initialized_executor() -> RvemuExecutor {
@@ -101,22 +103,45 @@ fn reinitialization_discards_logical_stack_liveness_and_restores_abi_state() {
 
 #[test]
 fn initializes_frame_budget_before_execution() {
-    let mut executor = initialized_executor();
+    let mut executor = RvemuExecutor::new().unwrap();
     let limit = 0x0123_4567_89ab_cdef;
     executor
-        .write_memory(METADATA_REGION.start(), &[0xff; 48])
+        .write_memory(METADATA_REGION.start(), &[0xff; 4096])
         .unwrap();
     initialize_guest_state(&mut executor, limit).unwrap();
-    let mut bytes = [0; 48];
+    let mut bytes = [0; 4096];
     executor
         .read_memory(METADATA_REGION.start(), &mut bytes)
         .unwrap();
-    let words = bytes
-        .as_chunks::<8>()
-        .0
-        .iter()
-        .copied()
-        .map(u64::from_le_bytes)
-        .collect::<Vec<_>>();
-    assert_eq!(words, [0, 0, EVM_STACK_REGION.start(), limit, limit, 0]);
+    let mut expected = [0; 88];
+    expected[0x10..0x18].copy_from_slice(&0x8010_1000_u64.to_le_bytes());
+    expected[0x18..0x20].copy_from_slice(&[0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01]);
+    expected[0x20..0x28].copy_from_slice(&[0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01]);
+    assert_eq!(&bytes[..88], expected.as_slice());
+    assert_eq!(&bytes[88..], &[0xff; 4096 - 88]);
+}
+
+#[test]
+fn fresh_backing_is_zero_after_loading_code_and_initializing_guest_state() {
+    let addresses = [0x8010_9000, 0x8010_903f, 0xbffe_ffff];
+    {
+        let mut previous = RvemuExecutor::new().unwrap();
+        for address in addresses {
+            previous.write_memory(address, &[0xa5]).unwrap();
+        }
+    }
+
+    let program = ferreth_compiler::compiler::compile_evm_bytecode(&[0x00]).unwrap();
+    let mut fresh = RvemuExecutor::new().unwrap();
+    fresh.load_code(program.machine_code()).unwrap();
+    fresh
+        .write_memory(EXIT_PC, &0x0010_0073_u32.to_le_bytes())
+        .unwrap();
+    initialize_guest_state(&mut fresh, u64::MAX).unwrap();
+    write_evm_word(&mut fresh, 1023, U256::MAX).unwrap();
+    for address in addresses {
+        let mut byte = [0xff];
+        fresh.read_memory(address, &mut byte).unwrap();
+        assert_eq!(byte, [0], "fresh backing at {address:#x}");
+    }
 }

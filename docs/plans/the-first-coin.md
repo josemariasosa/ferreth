@@ -70,11 +70,13 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   must independently verify that property in its own linked images.
   [Final disposition](../research/first-memory-architecture.md#final-phase-2a-disposition)
   · [Leaf-bound evidence](../research/first-memory-architecture.md#physical-pc-nonrepetition-in-the-existing-image)
-- **Phase 2B unauthorized.** Each checkpoint requires separate maintainer
-  authorization before work and explicit acceptance before the next
-  checkpoint. Lowering and its independent verification land together.
-  The next session starts at The Foundations, subject to authorization.
-  [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+- **Phase 2B Checkpoint 1 accepted on December 16, 2026.** The maintainer
+  accepted the layout, initialization and verified image binding.
+  Checkpoint 2 remains unauthorized. Each subsequent checkpoint requires
+  separate maintainer authorization. Lowering and its independent
+  verification land together.
+  [Checkpoint 1 evidence](../bitacora/2026-12-16.md)
+  · [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. Verified MSTORE and resource termination.

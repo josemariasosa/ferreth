@@ -5,6 +5,72 @@ use asm_rs::{assemble, Arch};
 const NOP: u32 = 0x0000_0013;
 const MIXED_INPUT: &[u8] = &[0x60, 7, 0x80, 0x50, 0x01, 0x03, 0x00];
 
+#[test]
+fn verified_binding_rejects_altered_image_or_publisher_entries() {
+    let compiled = compile_evm_bytecode(MIXED_INPUT).unwrap();
+    let fragments = [
+        Fragment::MeteredPush1(7),
+        Fragment::MeteredDup1,
+        Fragment::MeteredPop,
+        Fragment::MeteredArithmetic(ArithmeticCore::Add),
+        Fragment::MeteredArithmetic(ArithmeticCore::Sub),
+        Fragment::Stop,
+    ];
+    let bytes = compiled.machine_code().to_vec();
+    let entries = compiled.termination_entry_pcs().to_vec();
+    let verify = |bytes, entries| VerifiedImage::new(bytes, fragments.into_iter(), entries, 65);
+    assert!(verify(bytes.clone(), entries.clone()).is_ok());
+
+    let mut shifted = entries.clone();
+    shifted[0] += 4;
+    assert!(verify(bytes.clone(), shifted).is_err());
+
+    let mut altered = bytes.clone();
+    altered
+        .last_chunk_mut::<4>()
+        .unwrap()
+        .copy_from_slice(&NOP.to_le_bytes());
+    assert!(verify(altered, entries.clone()).is_err());
+
+    // A valid image and publisher list for a different fragment sequence
+    // still cannot obtain a verified binding for these fragments.
+    let stop = compile_evm_bytecode(&[0]).unwrap();
+    assert!(verify(
+        stop.machine_code().to_vec(),
+        stop.termination_entry_pcs().to_vec(),
+    )
+    .is_err());
+}
+
+#[test]
+fn verified_binding_derives_publisher_roles_instead_of_trusting_a_coherent_extra_inventory() {
+    let stop = compile_evm_bytecode(&[0]).unwrap();
+    let mixed = compile_evm_bytecode(MIXED_INPUT).unwrap();
+    let mixed_publisher = |index| {
+        let pc: u64 = mixed.termination_entry_pcs()[index];
+        (pc - ENTRY_PC) as usize
+    };
+    let mut bytes = stop.machine_code().to_vec();
+    let underflow = ENTRY_PC + bytes.len() as u64;
+    bytes.extend_from_slice(&mixed.machine_code()[mixed_publisher(1)..mixed_publisher(2)]);
+    let oog = ENTRY_PC + bytes.len() as u64;
+    bytes.extend_from_slice(&mixed.machine_code()[mixed_publisher(3)..]);
+    let publisher_pcs = vec![stop.termination_entry_pcs()[0], underflow, oog];
+
+    // These words agree with the supplied roles and PCs, but STOP needs
+    // neither of these appended publishers.
+    verify_final_image(
+        &bytes,
+        [Fragment::Stop],
+        PublisherLayout::SymbolicNormalUnderflowOutOfGas,
+        &publisher_pcs,
+    )
+    .unwrap();
+    let error =
+        VerifiedImage::new(bytes, [Fragment::Stop].into_iter(), publisher_pcs, 65).unwrap_err();
+    assert_eq!(error, "incorrect publisher count for guest layout");
+}
+
 fn check_words(words: &[u32], sites: &[Site]) -> Result<(), String> {
     let bytes = words
         .iter()

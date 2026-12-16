@@ -98,7 +98,7 @@ pub const CODE_REGION: MemoryRegion = MemoryRegion::new(0x8000_0000, 0x8010_0000
 pub const METADATA_REGION: MemoryRegion = MemoryRegion::new(0x8010_0000, 0x8010_1000);
 /// EVM operand-stack reservation.
 pub const EVM_STACK_REGION: MemoryRegion = MemoryRegion::new(0x8010_1000, 0x8010_9000);
-/// Address space intentionally not assigned to initial guest state.
+/// The original unassigned interval, now the canonical EVM memory window.
 pub const UNASSIGNED_REGION: MemoryRegion = MemoryRegion::new(0x8010_9000, 0xbfff_0000);
 /// Native RV64 call-stack reservation, independent of the EVM operand stack.
 pub const NATIVE_STACK_REGION: MemoryRegion = MemoryRegion::new(0xbfff_0000, 0xc000_0000);
@@ -106,6 +106,39 @@ pub const NATIVE_STACK_REGION: MemoryRegion = MemoryRegion::new(0xbfff_0000, 0xc
 pub const EVM_WORD_SIZE: u64 = 32;
 pub const EVM_STACK_CAPACITY: u64 = 1024;
 pub const EVM_STACK_SIZE: u64 = EVM_WORD_SIZE * EVM_STACK_CAPACITY;
+
+/// Layout for a fixed-base window, retaining the selected size even if its
+/// trailing bytes do not make up a usable EVM word.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct EvmMemoryWindow {
+    byte_len: u64,
+    usable: MemoryRegion,
+}
+
+impl EvmMemoryWindow {
+    pub(crate) fn new(byte_len: u64) -> Result<Self, LayoutError> {
+        let base = EVM_STACK_REGION.end();
+        validate_alignment(base, EVM_WORD_SIZE)?;
+        let end = base
+            .checked_add(byte_len)
+            .ok_or(LayoutError::AddressOverflow {
+                address: base,
+                width: byte_len,
+            })?;
+        if end > NATIVE_STACK_REGION.start() {
+            return Err(LayoutError::EvmMemoryWindowTooLarge { byte_len });
+        }
+        let usable_len = (byte_len / EVM_WORD_SIZE) * EVM_WORD_SIZE;
+        Ok(Self {
+            byte_len,
+            usable: MemoryRegion::new(base, base + usable_len),
+        })
+    }
+
+    pub(crate) const fn byte_len(self) -> u64 {
+        self.byte_len
+    }
+}
 
 /// A named logical part of the initial guest layout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -159,6 +192,13 @@ pub enum LayoutError {
         code_end: u64,
     },
     InvalidStackLayout,
+    EvmMemoryWindowTooLarge {
+        byte_len: u64,
+    },
+    EvmMemoryWindowMismatch {
+        verified_bytes: u64,
+        requested_bytes: u64,
+    },
     StackPointerOutOfRange {
         next_free: u64,
     },
@@ -206,6 +246,12 @@ impl fmt::Display for LayoutError {
                 "generated RV64 code ending at 0x{code_end:016x} reaches the reserved exit slot at 0x{EXIT_PC:016x}"
             ),
             Self::InvalidStackLayout => write!(f, "the fixed EVM stack layout violates its ABI invariants"),
+            Self::EvmMemoryWindowTooLarge { byte_len } => {
+                write!(f, "EVM memory window of {byte_len} bytes overlaps the native stack")
+            }
+            Self::EvmMemoryWindowMismatch { verified_bytes, requested_bytes } => {
+                write!(f, "verified image uses an EVM memory window of {verified_bytes} bytes, host requested {requested_bytes}")
+            }
             Self::StackPointerOutOfRange { next_free } => write!(
                 f,
                 "EVM next-free stack pointer 0x{next_free:016x} is outside the inclusive stack range"
@@ -291,6 +337,31 @@ pub fn evm_stack_depth(next_free: u64) -> Result<u64, LayoutError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn evm_memory_windows_round_down_and_enforce_the_usable_boundary() {
+        for (length, usable_end) in [(1_072_590_848, 0xbfff_0000), (65, 0x8010_9040)] {
+            let window = EvmMemoryWindow::new(length).unwrap();
+            let usable = window.usable;
+            assert_eq!(usable.start(), 0x8010_9000);
+            assert_eq!(usable.end(), usable_end);
+            assert_eq!(usable.validate_access(usable_end - 1, 1), Ok(()));
+            assert!(usable.validate_access(usable_end, 1).is_err());
+            assert!(usable.validate_access(usable_end - 1, 2).is_err());
+        }
+    }
+
+    #[test]
+    fn evm_memory_windows_reject_overlap_and_overflow() {
+        assert!(matches!(
+            EvmMemoryWindow::new(1_072_590_849),
+            Err(LayoutError::EvmMemoryWindowTooLarge { .. })
+        ));
+        assert!(matches!(
+            EvmMemoryWindow::new(u64::MAX),
+            Err(LayoutError::AddressOverflow { .. })
+        ));
+    }
 
     #[test]
     fn region_sizes_and_boundaries_match_the_initial_layout() {

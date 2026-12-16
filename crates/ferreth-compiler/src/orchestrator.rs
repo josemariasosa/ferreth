@@ -14,7 +14,10 @@ use crate::{
             initialize_guest_state, read_guest_result, write_evm_word, GuestInitializationError,
             GuestMemoryError, GuestResult, GuestResultError,
         },
-        memory::{LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC},
+        memory::{
+            LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC, UNASSIGNED_REGION,
+        },
+        verify::VerifiedImage,
     },
 };
 use alloy_primitives::U256;
@@ -280,10 +283,28 @@ fn execute_linked_program(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
+    let (assembly, image) = linked.into_parts();
+    execute_verified_program(
+        assembly,
+        image,
+        UNASSIGNED_REGION.size(),
+        initial_stack,
+        gas_limit,
+    )
+}
+
+fn execute_verified_program(
+    assembly: String,
+    image: VerifiedImage,
+    window_bytes: u64,
+    initial_stack: &[U256],
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    let (machine_code, publisher_pcs) = image.into_execution_parts(window_bytes)?;
     execute_raw_program(
-        linked.assembly().to_owned(),
-        linked.machine_code().to_vec(),
-        linked.termination_entry_pcs(),
+        assembly,
+        machine_code,
+        &publisher_pcs,
         initial_stack,
         gas_limit,
     )
@@ -354,6 +375,39 @@ fn execute_raw_program(
 mod tests {
     use super::*;
     use crate::rv64::guest::GuestExecutionStatus;
+    use crate::rv64::verify::Fragment;
+
+    #[test]
+    fn verified_execution_requires_the_selected_window_even_at_equal_capacity() {
+        let stop = compile_evm_bytecode(&[0x00]).unwrap();
+        let verified = VerifiedImage::new(
+            stop.machine_code().to_vec(),
+            [Fragment::Stop].into_iter(),
+            stop.termination_entry_pcs().to_vec(),
+            65,
+        )
+        .unwrap();
+
+        // The two windows round to the same usable extent. The requested
+        // window must still equal the one attached to the verified image.
+        assert_eq!(
+            execute_verified_program(String::new(), verified.clone(), 64, &[], u64::MAX),
+            Err(OrchestratorError::Layout(
+                LayoutError::EvmMemoryWindowMismatch {
+                    verified_bytes: 65,
+                    requested_bytes: 64,
+                }
+            )),
+        );
+
+        let directed =
+            execute_verified_program(stop.assembly().to_owned(), verified, 65, &[], u64::MAX)
+                .unwrap();
+        assert_eq!(
+            directed,
+            execute_guest_evm_bytecode(&[0x00], u64::MAX).unwrap()
+        );
+    }
 
     #[test]
     fn raw_program_enforces_one_instruction_limit() {

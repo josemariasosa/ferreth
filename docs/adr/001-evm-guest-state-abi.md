@@ -366,6 +366,38 @@ the appended `EBREAK`, so its existing pattern supports this initial protocol.
 EVM `STOP` denotes successful EVM termination; it is not equivalent to native
 `ret`, `EBREAK`, or `ECALL`.
 
+### First Coin memory layout and initialization
+
+The [accepted Phase 2A layout](../research/first-memory-architecture.md#accepted-memory-layout)
+assigns the original unassigned interval `[0x80109000, 0xbfff0000)`
+to canonical EVM memory. A directed test may select a shorter byte length
+`B` at the same base. The usable extent is `32 * floor(B / 32)` bytes.
+Code, the exit slot, metadata and both stacks retain their reservations.
+The canonical host constructs fresh zeroed contiguous DRAM for each frame.
+Code loading, sentinel setup, metadata initialization and stack seeding
+are outside the EVM memory window.
+
+The initialized metadata record is 88 bytes. Its first 48 bytes retain the
+[ADR-002 fixed-cost ABI](002-cancun-evm-gas-metering.md#guest-state-and-publication).
+The initializer writes zero to each of the following aligned little-endian
+`u64` fields in the same metadata write, before setting the stack registers.
+
+| Offset | Field |
+| --- | --- |
+| `+0x30` | Resource publication |
+| `+0x38` | Active memory words |
+| `+0x40` | Success reason |
+| `+0x48` | Return offset in bytes |
+| `+0x50` | Return length in bytes |
+
+Checkpoint 1 binds the selected window and the checked publisher entries
+to the exact bytes accepted by the final-image verifier. The host validates
+its requested window against that binding before execution and stops
+at the verified publisher entry and then at the pre-fetch sentinel.
+The fixed-cost publishers and terminal result reader continue to use the
+48-byte prefix. The five initialized fields reserve the accepted later
+publication contract. [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+
 ## 7. Error Handling
 
 This ADR does not define a complete production EVM error model. The initial

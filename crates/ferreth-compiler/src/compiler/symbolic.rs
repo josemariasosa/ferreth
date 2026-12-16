@@ -9,7 +9,7 @@ use crate::{
     decode_detailed,
     evm::opcodes::push_width,
     rv64::{
-        memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
+        memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE, UNASSIGNED_REGION},
         opcodes::{
             add::generate_symbolic_add,
             dup::generate_symbolic_dup1,
@@ -18,13 +18,13 @@ use crate::{
             push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
             sub::generate_symbolic_sub,
         },
-        verify::{
-            verify_declared_transfers, verify_final_image, DeclaredTransfer, Fragment,
-            PublisherLayout, Transfer,
-        },
+        verify::{verify_declared_transfers, DeclaredTransfer, Fragment, Transfer, VerifiedImage},
     },
     DecodedInstruction,
 };
+
+#[cfg(test)]
+use crate::rv64::verify::{verify_final_image, PublisherLayout};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum PublisherRole {
@@ -312,30 +312,17 @@ fn verified_program(
 
     verify_declared_transfers(image.bytes(), normal_pc, &declarations)
         .map_err(verification_error)?;
-    use PublisherRole::{Normal, OutOfGas, Overflow, Underflow};
-    let symbolic_layout = match publishers {
-        [Normal] => PublisherLayout::Symbolic,
-        [Normal, Underflow, OutOfGas] => PublisherLayout::SymbolicNormalUnderflowOutOfGas,
-        [Normal, Overflow, OutOfGas] => PublisherLayout::SymbolicNormalOverflowOutOfGas,
-        [Normal, Underflow, Overflow, OutOfGas] => {
-            PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas
-        }
-        _ => {
-            return Err(verification_error(
-                "invalid symbolic publisher inventory".to_owned(),
-            ))
-        }
-    };
-    verify_final_image(
-        image.bytes(),
+    let image = VerifiedImage::new(
+        image.into_bytes(),
         fragments.iter().map(|fragment| fragment.fixed_layout),
-        symbolic_layout,
-        &publisher_pcs,
+        publisher_pcs,
+        UNASSIGNED_REGION.size(),
     )
     .map_err(verification_error)?;
+    let publisher_pcs = image.publisher_pcs();
 
     let end = ENTRY_PC
-        .checked_add(image.len() as u64)
+        .checked_add(image.bytes().len() as u64)
         .ok_or_else(|| verification_error("image end address overflow".to_owned()))?;
     let normal_index = publishers
         .iter()
@@ -358,11 +345,10 @@ fn verified_program(
     }
     Ok(CompiledRv64Program {
         assembly,
-        machine_code: image.into_bytes(),
         normal_termination_instructions: (normal_end - publisher_pcs[normal_index])
             / RV64_INSTRUCTION_SIZE,
         exceptional_termination_instructions,
-        termination_entry_pcs: publisher_pcs,
+        image,
     })
 }
 

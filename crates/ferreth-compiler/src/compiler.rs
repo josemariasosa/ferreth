@@ -9,6 +9,7 @@
 use std::fmt;
 
 use crate::rv64::memory::{LayoutError, ENTRY_PC, EXIT_PC, RV64_INSTRUCTION_SIZE};
+use crate::rv64::verify::VerifiedImage;
 use crate::DecodeError;
 
 mod publisher;
@@ -27,10 +28,9 @@ pub const OUT_OF_GAS_EXCEPTION_CODE: u64 = 3;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompiledRv64Program {
     assembly: String,
-    machine_code: Vec<u8>,
+    image: VerifiedImage,
     normal_termination_instructions: u64,
     exceptional_termination_instructions: u64,
-    termination_entry_pcs: Vec<u64>,
 }
 
 impl CompiledRv64Program {
@@ -39,7 +39,7 @@ impl CompiledRv64Program {
     }
 
     pub fn machine_code(&self) -> &[u8] {
-        &self.machine_code
+        self.image.bytes()
     }
 
     pub const fn entry_pc(&self) -> u64 {
@@ -52,7 +52,7 @@ impl CompiledRv64Program {
 
     /// Conservative instruction limit: every emitted instruction at most once.
     pub fn instruction_limit(&self) -> u64 {
-        self.machine_code.len() as u64 / RV64_INSTRUCTION_SIZE
+        self.machine_code().len() as u64 / RV64_INSTRUCTION_SIZE
     }
 
     pub const fn normal_termination_instructions(&self) -> u64 {
@@ -71,7 +71,11 @@ impl CompiledRv64Program {
 
     /// RV64 PCs at which shared normal or exceptional publishers begin.
     pub fn termination_entry_pcs(&self) -> &[u64] {
-        &self.termination_entry_pcs
+        self.image.publisher_pcs()
+    }
+
+    pub(crate) fn into_parts(self) -> (String, VerifiedImage) {
+        (self.assembly, self.image)
     }
 }
 

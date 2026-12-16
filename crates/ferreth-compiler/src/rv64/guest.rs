@@ -28,8 +28,10 @@ pub const GUEST_METADATA_GAS_LIMIT_OFFSET: usize = 24;
 pub const GUEST_METADATA_LIVE_REMAINING_OFFSET: usize = 32;
 /// Offset of the published remaining field.
 pub const GUEST_METADATA_PUBLISHED_REMAINING_OFFSET: usize = 40;
-/// Exact encoded size of the guest result record.
+/// Exact encoded size of the fixed-cost result prefix.
 pub const GUEST_METADATA_ENCODED_SIZE: usize = 48;
+/// Size of the full initialized metadata record, including the memory fields.
+pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 88;
 
 /// Exact byte width of one EVM word in guest memory.
 pub const EVM_WORD_ENCODED_SIZE: usize = EVM_WORD_SIZE as usize;
@@ -274,7 +276,7 @@ impl From<ExecutorError> for GuestInitializationError {
 /// Initializes the ABI-owned state for one new EVM guest execution.
 ///
 /// This uses only [`Rv64Executor`]: it sets `s0` and `s1` to the EVM stack
-/// base and writes the initial 48-byte `RUNNING` metadata record. Therefore
+/// base and writes the initial 88-byte `RUNNING` metadata record. Therefore
 /// the stack is logically empty even when a reused executor still contains
 /// stale bytes in the stack reservation; no stack word is live while
 /// `s0 == s1`, so the initializer neither clears nor reads those bytes.
@@ -286,7 +288,7 @@ impl From<ExecutorError> for GuestInitializationError {
 /// also remain the caller's responsibilities: use [`super::memory::ENTRY_PC`]
 /// and [`super::memory::EXIT_PC`] with [`Rv64Executor::execute`].
 ///
-/// Repeated calls restore the two ABI registers and overwrite all 48 metadata
+/// Repeated calls restore the two ABI registers and overwrite all 88 metadata
 /// bytes. The metadata write occurs before either register is changed, so a
 /// reported write failure does not present a newly initialized register pair as
 /// successful initialization.
@@ -297,7 +299,7 @@ pub fn initialize_guest_state(
     validate_evm_stack_layout()?;
     METADATA_REGION.validate_aligned_access(
         METADATA_REGION.start(),
-        GUEST_METADATA_ENCODED_SIZE,
+        GUEST_STATE_ENCODED_SIZE,
         std::mem::size_of::<u64>() as u64,
     )?;
 
@@ -311,7 +313,11 @@ pub fn initialize_guest_state(
         0,
     )
     .encode();
-    executor.write_memory(METADATA_REGION.start(), &metadata)?;
+    let mut state = [0; GUEST_STATE_ENCODED_SIZE];
+    state[..GUEST_METADATA_ENCODED_SIZE].copy_from_slice(&metadata);
+    // The suffix initializes the resource tag, active word count, success
+    // reason, return offset and return length to zero in ABI order.
+    executor.write_memory(METADATA_REGION.start(), &state)?;
     executor.write_register(IntegerRegister::EVM_STACK_BASE, stack_base);
     executor.write_register(IntegerRegister::EVM_STACK_NEXT_FREE, stack_base);
     Ok(())
