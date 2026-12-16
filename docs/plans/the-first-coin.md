@@ -255,3 +255,74 @@ The accepted increment includes lowering, host interpretation and independent
 verification. Evidence covers the crossed preflight paths, exact range edges,
 differential specimens and linked-image mutations.
 [Qualification and remaining limits](../bitacora/2026-12-16.md#checkpoint-2-qualification)
+
+### Checkpoint 3 implementation and qualification plan
+
+**Status — Maintainer authorized implementation on
+`78638830c5b2cba6793772496d2d2babaf92432c`.** Checkpoints 1 and 2
+are accepted foundations. Checkpoint 3 ends at its maintainer acceptance
+gate. No push, Checkpoint 4, additional opcodes, emulator work, optimization,
+or housekeeping is authorized. Apply the [accepted Checkpoint 3 contract](../research/first-memory-architecture.md#checkpoint-3--verified-return-owned-extraction-and-public-reporting)
+and ADRs [001](../adr/001-evm-guest-state-abi.md) and
+[002](../adr/002-cancun-evm-gas-metering.md). Keep MSTORE lowering and
+verification intact. Reuse the window binding, fresh backing, resource route,
+and inline cost arithmetic pattern. Keep RETURN preflight local.
+
+1. **Admission and empty RETURN.** Admit terminal `0xf3` in both execution
+   decoders, preserving offsets, PUSH parsing, and reachable-unsupported
+   diagnostics. Test the terminal cut and actual guest behavior separately.
+   At zero static cost, check depth two before operand loads. Test all four
+   length limbs before using offset. Empty RETURN retires both operands,
+   leaves gas and active words unchanged, and publishes relative range
+   `(0,0)` even with maximal U256 offset. Include zero gas, insufficient
+   depth, a surviving stack prefix, and preceding writes.
+2. **Nonempty range and charging.** Check both operands' upper limbs,
+   `length <= T` and `offset <= T-length` before forming the end, with
+   `T=32*97_184_015_231`. Round the end, take the maximum with active words,
+   and check exact unsigned expansion affordability before rounded capacity.
+   Use both square halves and independently floor each total. Equality
+   succeeds. Only successful preflight debits expansion, commits growth and
+   retires operands. Reuse costs zero. Exceptions settle gas and preserve
+   failing operands and earlier memory effects. Affordable capacity failure
+   follows the existing typed resource route without expansion debit.
+   Test upper limbs, carry, the T boundary, word rounding, 22-to-23 words,
+   the high product half, unsigned gas, and 64/65-byte window boundaries
+   against independent exact integers.
+3. **Publication, ownership and reporting.** Bind the distinct RETURN
+   publisher to verified bytes and the two-stage stop list. STOP/EOF and
+   RETURN publish reason 1 and 2 respectively, with exact relative range
+   before normal status and sentinel transfer. Exceptions expose no success
+   reason. Validate observed route, sentinel, metadata, gas, stack and
+   checked active/usable and host representation bounds before allocation.
+   Use fallible owned extraction via existing backend reads. Inject bounded
+   allocation and partial read failures, and malformed publication, without
+   exhausting host memory. Keep typed outcomes for extraction, metadata,
+   resource and execution errors. Test ownership after executor disposal
+   and public Rust and streamed CLI output including empty RETURN. Keep
+   the CLI budget default and existing frame result conventions.
+4. **Final image and bound.** Land lowering with independent final-image
+   verification derived from decoded bytecode and the validated ABI/window.
+   Check words, successors, guard order, register definitions, output
+   dataflow, confinement, publisher stores, and terminal transfer. Mutate
+   linked words including coherent declaration changes. Reject bypasses,
+   cycles, cross-fragment entries and wrong leaf returns. Test branch reach,
+   code reservation boundaries, distinct physical PCs across terminal
+   paths, and exact split counts. Preserve the single image-word budget,
+   charging the publisher entry in stage two and excluding the sentinel.
+
+For every increment, capture a genuine semantic RED and its GREEN, with
+baseline and diagnostic outcomes distinguished from admission failures. Use
+locked Cancun direct frames (REVM 43.0.3, interpreter 43.0.2), comparing
+reason, exact bytes, settled gas and stack from the same execution where
+possible. Identify any separate observations and preserve raw diagnostic
+evidence. Include M01/M02, M05–M08, M11/M12, M16–M26 and the existing
+reference and MSTORE regressions. Use the architectural oracle for extreme
+arithmetic and capacity cases beyond the comparable reference domain.
+
+Acceptance requires traceable RF-041–RF-044 and RF-046–RF-048 regressions
+and RF-045 boundary evidence. Run focused and frozen workspace tests,
+formatting, strict Clippy, Wasm library compilation and rustdoc. Record
+commands, RED/GREEN evidence, structural diffstat, fragment and publisher
+sizes, API changes, lockfile comparison and limitations. Update ADRs, the
+Cancun opcode matrix, CLI runbook and bitácora with the qualified scope.
+Submit the candidate for maintainer acceptance.
