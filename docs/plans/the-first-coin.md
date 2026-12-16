@@ -77,6 +77,16 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   verification land together.
   [Checkpoint 1 evidence](../bitacora/2026-12-16.md)
   · [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+- **Phase 2B Checkpoint 2 accepted on December 16, 2026.** The maintainer
+  accepted the independent **APPROVE** disposition for
+  `72210ec343d8a05ca67d934dea4e668a896ee2b5`, with zero BLOCKER, MAJOR or MINOR
+  findings. The review confirmed both pre-implementation conditions and
+  independently reproduced 344 passed, 0 failed and 8 ignored across 42
+  targets. It added CLI witnesses at `T-32` and `T-31` with `u64::MAX` gas.
+  The incomplete semantic RED/GREEN history and redundant metadata reads
+  are non-blocking observations. Strict Clippy, Wasm compilation and rustdoc
+  are constructor-reported results. Checkpoint 3 — Verified RETURN remains
+  unauthorized. [Review evidence and qualification limits](../bitacora/2026-12-16.md#checkpoint-2-independent-review-and-acceptance)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
@@ -85,7 +95,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 
 ### Checkpoint 2 implementation and qualification plan
 
-**Gate — Implementation candidate awaiting maintainer acceptance.** The maintainer
+**Status — Accepted at `72210ec343d8a05ca67d934dea4e668a896ee2b5`.** The maintainer
 authorized implementation after the review-condition documentation commit and
 clean-worktree check. The implementation started from accepted
 Checkpoint 1 at `cd074703387b682814acd94d11615462371a692d`. Use the
@@ -241,7 +251,7 @@ independent final-image verification together, including the resource publisher.
   Checkpoint 3 gated. Any concrete blocker to an accepted invariant requires
   evidence and maintainer review before changing the contract.
 
-The combined lowering, host interpretation and independent verifier are ready
-for review at the Checkpoint 2 acceptance gate. Evidence includes the crossed
-preflight paths, exact range edges, differential specimens and linked image
-mutations. [Qualification and remaining limits](../bitacora/2026-12-16.md#checkpoint-2-qualification)
+The accepted increment includes lowering, host interpretation and independent
+verification. Evidence covers the crossed preflight paths, exact range edges,
+differential specimens and linked-image mutations.
+[Qualification and remaining limits](../bitacora/2026-12-16.md#checkpoint-2-qualification)
