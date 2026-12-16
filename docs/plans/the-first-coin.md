@@ -79,6 +79,145 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   · [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
-  2. Verified MSTORE and resource termination.
+  2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
   3. Verified RETURN, owned extraction and public reporting.
   4. Combined qualification.
+
+### Checkpoint 2 implementation and qualification plan
+
+**Gate — Awaiting explicit implementation authorization.** Start from accepted
+Checkpoint 1 at `cd074703387b682814acd94d11615462371a692d`. Use the
+[accepted Checkpoint 2 contract](../research/first-memory-architecture.md#checkpoint-2--verified-mstore-and-resource-termination),
+[Phase 2A disposition](../research/first-memory-architecture.md#final-phase-2a-disposition),
+[ADR-001 memory layout](../adr/001-evm-guest-state-abi.md#first-coin-memory-layout-and-initialization)
+and [ADR-002 execution semantics](../adr/002-cancun-evm-gas-metering.md#execution-semantics).
+Scope ends at MSTORE and resource termination. RETURN, additional memory opcodes,
+emulator development, performance work and housekeeping are outside this checkpoint.
+
+#### TDD increments
+
+Capture RED on the missing behavior, then GREEN on the verified execution path.
+Record pre-existing passing cases as baseline evidence. Land lowering and its
+independent final-image verification together, including the resource publisher.
+
+1. **Admission, operand preflight and continuation.** Extend `evm/decoder.rs`,
+   `compiler/symbolic.rs` and the RV64 opcode and verifier modules for `0x52`.
+   Test the compact and offset-bearing decode, `0x52` inside PUSH data, first STOP,
+   implicit EOF, trailing unsupported bytes after STOP and continued rejection of
+   reachable RETURN and other unsupported opcodes. Verify deterministic
+   occurrence-local labels and continuation into another MSTORE, ordinary opcode
+   or normal publisher. Charge 3 unsigned before the depth-two guard and any
+   operand read. The top word is the offset and the next word is the value. Test
+   depths zero and one with insufficient and sufficient static gas. With depth
+   two, reject a nonzero bit in each upper offset limb even when its low limb
+   appears valid. Keep all four value limbs. Include maximal U256, low-limb
+   `u64::MAX` and an end that would exceed U256. Check surviving stack prefixes,
+   `s0`, native `sp` and `ra`. Only the success edge retreats `s1` by 64 bytes.
+2. **Exact charging and ISA qualification.** Let `C(w)=3w+floor(w²/512)`.
+   Starting from zero, telescoping expansion debits prove
+   `C(w)+remaining <= initial_limit`. Let `W=97_184_015_231` be the last word
+   count with `C(W) <= u64::MAX` and `T=32*W`. After upper-limb validation,
+   check `offset <= T-32` before computing the exclusive end. Check rounded
+   `w' = max(w, ceil(end/32))`. Reuse has zero expansion debit. Growth computes
+   `C(w')-C(w)` inline using both halves of each unsigned square and floors each
+   total separately. Verify the `(hi << 55) | (lo >> 9)` reconstruction, fit of
+   both totals and their difference, unsigned sufficiency and equality. Use a
+   test-side `u128` oracle independent of the emitter and verifier. Cover rounding,
+   22 to 23 words, reuse, `2^32 ± 1`, `W ± 1`, gas around `2^63` and
+   `u64::MAX`, exact and one-short budgets, and deterministic sampled counts.
+   Assemble and execute `MUL`, `MULHU` and `SB` with locked asm-rs `0.2.0`
+   and ferrum-rv v0.2.0 at `552f7f9ca0894bedaa683d220bb20a0ce3606c41`.
+   Check words and results, including a high-bit operand to distinguish unsigned
+   multiplication. In an actual verified image, seed an empty-memory frame for
+   `w'=2^32`, offset `137_438_953_440`. Budgets `36_028_809_903_865_858`
+   and `36_028_809_903_865_859` yield OOG and a typed capacity error respectively.
+   This executes a nonzero high product half without writing at the large offset.
+   Repeat the boundary at `W` and exercise `W+1` at maximum entry gas.
+3. **Capacity, active words and byte effects.** Bind `K=floor(B/32)` from the
+   validated window to the verified image. Only the affordable edge checks
+   `w' <= K`. Only its success edge debits the dynamic charge once or takes the
+   verified zero-delta path, forms the physical address and writes memory. Verify
+   32 increasing-address `SB` operations, with bytes from the four little-endian
+   value limbs in big-endian order. Commit the monotone active word count at
+   metadata `+0x38` on growth and retire both inputs. Exercise aligned and
+   unaligned addresses, 31/32/33 byte edges, a 4 KiB page crossing, same-offset
+   and both directions of overlap including zero overwrites, zero gaps and
+   padding, fresh zeroing after a dirty frame, and exact fit and one-byte overrun
+   in canonical and directed windows. Use 64- and 65-byte windows to show the
+   effect of rounding down and reject a mismatched binding even at equal `K`.
+   With two words active, a store at offset 33 with 5 or 6 gas at opcode entry
+   must produce EVM OOG or a three-word capacity request respectively. Check
+   both operands, earlier bytes and two active words at the boundary. At the
+   resource boundary live gas is 3 and the dynamic debit has not occurred.
+4. **Typed terminal route.** Extend `compiler/publisher.rs`, `VerifiedImage`,
+   `rv64/guest.rs` and `orchestrator.rs`. Bind checked publisher roles and PCs
+   alongside the bytes and window. Match the first stage's observed entry and
+   require successful second-stage completion at pre-fetch `EXIT_PC`. The
+   resource publisher's sole store writes `+0x30` with tag bit 63, reserved
+   bits 62–37 clear and the request in bits 36–0. Status stays `RUNNING`.
+   Before ordinary result decoding, validate the route, tag, status and
+   `K < requested_words <= W`. EVM publishers leave the marker zero and keep
+   their status-last and gas settlement rules. Use a typed `OrchestratorError`
+   carrying requested and available words. The existing CLI error path must
+   exit with failure and report that diagnostic without final stack or settled
+   gas. Preserve the meaning of the legacy exceptional publisher count and
+   include resource in the verified stop list and image-word budget. Test
+   absent, stale and malformed markers, wrong roles and status, impossible
+   counts, metadata read failures, wrong sentinel and executor fault or cutoff
+   before the sentinel, including after a marker store. Execution failures take
+   precedence over metadata. None of these failures yields a completed frame.
+5. **Independent linked-image and bound qualification.** Work from the
+   canonical decoded stream and validated ABI/window, independently of emitted
+   fragment metadata. Verify every memory-fragment and publisher word, actual
+   branch successors and fallthrough, guard dominance and polarity, scratch
+   definitions at joins, exact addresses, byte and metadata writes, and terminal
+   count dataflow. Preserve all legacy layout and transfer checks. Mutate final
+   words across each category, including width checks, multiply operands or
+   result halves, shifts, rounding, subtraction, equality, capacity constant,
+   scratch liveness, value limb, store width and address, active-size writer,
+   extra store, marker order, publisher target and sentinel jump. Include
+   coherent mutations of bytes and their symbolic declarations. Require rejection
+   for guard bypass, cycle, cross-fragment entry or wrong ADD/SUB leaf return.
+   Derive the graph over physical PCs, resolving each per-occurrence arithmetic
+   leaf to its own continuation. Use local conditional branches and verified
+   far jumps where needed. Exercise branch reach, the largest admitted mixed
+   layout and the first oversize layout. Check the 262,143-word reservation
+   boundary directly if the fragment sizes skip it. Witness nonrepetition and
+   exact body/publisher counts for
+   mixed and repeated memory operations, both growth and reuse, normal, OOG,
+   underflow and resource routes. Keep `N=image_bytes/4`, with stage two receiving
+   `N-body_steps`. The publisher entry is counted only in stage two. The sentinel
+   is excluded from both counts.
+6. **Cancun differential and regression closure.** Use the existing direct
+   frame harness and lockfile (`revm` `43.0.3`, `revm-interpreter` `43.0.2`).
+   Compare identical bytecode, bottom-to-top initial stack, budget and fresh
+   memory under Cancun. Use M03/M04 at 11/10 gas, M09/M10 and an 86/85-gas
+   pair on M10 for the exact/one-short 22-to-23-word delta, M13–M15, M25 and M26.
+   Run STOP/EOF adaptations of the
+   store prefixes in M07/M08/M11/M12. Compare termination, settled remaining
+   and gross gas, successful stack, active extent and exact bytes. Use a
+   private test observation of verified guest memory before disposal to check
+   bytes and active words. Compare post-store GAS with REVM and test funded and
+   unfunded second-store growth over a populated prefix. Record raw REVM gas,
+   PC, stack, memory and exception labels. Normalize exceptional gas to zero
+   under the accepted settlement rule and assert Ferreth's preserved failure
+   state directly. Qualify capacity stops and extreme arithmetic against the
+   architectural predicates and exact oracle. The pinned REVM saturation at
+   `2^32` words and host backing differences limit those differential cases.
+   Keep the original 26 reference cases as regressions.
+
+#### Acceptance
+
+- Trace RF-041–RF-043 and RF-045–RF-048 to passing store, capacity, publication
+  and bound regressions. Record fixtures, budgets, raw and settled observations,
+  RED/GREEN results, limitations and tested revision in the handoff.
+- Pass focused compiler and differential tests, frozen workspace regressions,
+  formatting, strict Clippy, Wasm compiler-library build and documentation
+  checks. Report native execution and target build evidence separately, including
+  skipped tests and the existing process-level contiguous allocator limitation.
+- Update ADR-001 and ADR-002 to record the implemented part of the accepted
+  contract. Update the Cancun coverage matrix in the same increment. Preserve
+  the 88-byte initializer, 48-byte prefix, fresh contiguous frames, bytecode-only
+  public compilation, full `u64` entry budget and unchanged lockfile. Leave
+  Checkpoint 3 gated. Any concrete blocker to an accepted invariant requires
+  evidence and maintainer review before changing the contract.
