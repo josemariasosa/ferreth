@@ -11,8 +11,8 @@ use crate::{
     rv64::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
         guest::{
-            initialize_guest_state, read_guest_result, write_evm_word, GuestInitializationError,
-            GuestMemoryError, GuestResult, GuestResultError,
+            initialize_guest_state, read_guest_result, read_resource_request, write_evm_word,
+            GuestInitializationError, GuestMemoryError, GuestResult, GuestResultError,
         },
         memory::{
             LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC, UNASSIGNED_REGION,
@@ -100,9 +100,21 @@ pub enum OrchestratorError {
     GuestMemory(GuestMemoryError),
     GuestResult(GuestResultError),
     Compile(CompileError),
-    InitialStackTooDeep { depth: usize },
-    Link { description: String },
-    ExecutionAccounting { total: u64, termination: u64 },
+    InitialStackTooDeep {
+        depth: usize,
+    },
+    /// The guest could pay for the requested extent, which exceeds the bound window.
+    MemoryCapacityExceeded {
+        requested_words: u64,
+        available_words: u64,
+    },
+    Link {
+        description: String,
+    },
+    ExecutionAccounting {
+        total: u64,
+        termination: u64,
+    },
 }
 
 impl fmt::Display for OrchestratorError {
@@ -114,6 +126,9 @@ impl fmt::Display for OrchestratorError {
             Self::GuestMemory(error) => write!(f, "could not prepare guest stack: {error}"),
             Self::GuestResult(error) => write!(f, "could not retrieve guest result: {error}"),
             Self::Compile(error) => write!(f, "could not compile EVM bytecode: {error}"),
+            Self::MemoryCapacityExceeded { requested_words, available_words } => write!(
+                f, "guest requested {requested_words} EVM memory words with {available_words} available"
+            ),
             Self::InitialStackTooDeep { depth } => write!(
                 f,
                 "initial EVM stack depth {depth} exceeds capacity {EVM_STACK_CAPACITY}"
@@ -300,20 +315,53 @@ fn execute_verified_program(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
+    let resource_pc = image.resource_pc();
+    let available_words = image.available_words();
     let (machine_code, publisher_pcs) = image.into_execution_parts(window_bytes)?;
-    execute_raw_program(
+    execute_program(
         assembly,
         machine_code,
-        &publisher_pcs,
+        PublisherStops {
+            entries: &publisher_pcs,
+            resource_pc,
+            available_words,
+        },
         initial_stack,
         gas_limit,
     )
 }
 
+struct PublisherStops<'a> {
+    entries: &'a [u64],
+    resource_pc: Option<u64>,
+    available_words: u64,
+}
+
+#[cfg(test)]
 fn execute_raw_program(
     assembly: String,
     machine_code: Vec<u8>,
     termination_entry_pcs: &[u64],
+    initial_stack: &[U256],
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    execute_program(
+        assembly,
+        machine_code,
+        PublisherStops {
+            entries: termination_entry_pcs,
+            resource_pc: None,
+            available_words: 0,
+        },
+        initial_stack,
+        gas_limit,
+    )
+}
+
+fn execute_program(
+    assembly: String,
+    machine_code: Vec<u8>,
+    stops: PublisherStops<'_>,
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
@@ -341,7 +389,7 @@ fn execute_raw_program(
     let instruction_limit = u64::try_from(machine_code.len() / 4).expect("code length fits u64");
     // Stop before the dynamically selected publisher, then execute that
     // publisher to the sentinel. Both component counts are observed by rvemu.
-    let body_report = executor.execute_until(ENTRY_PC, termination_entry_pcs, instruction_limit)?;
+    let body_report = executor.execute_until(ENTRY_PC, stops.entries, instruction_limit)?;
     let termination_limit = instruction_limit
         .checked_sub(body_report.executed_instructions)
         .ok_or(OrchestratorError::ExecutionAccounting {
@@ -349,6 +397,17 @@ fn execute_raw_program(
             termination: 0,
         })?;
     let termination_report = executor.execute(body_report.exit_pc, EXIT_PC, termination_limit)?;
+    if let Some(requested_words) = read_resource_request(
+        &termination_report,
+        stops.resource_pc == Some(body_report.exit_pc),
+        stops.available_words,
+        |address, record| executor.read_memory(address, record),
+    )? {
+        return Err(OrchestratorError::MemoryCapacityExceeded {
+            requested_words,
+            available_words: stops.available_words,
+        });
+    }
     let guest_result = read_guest_result(&mut executor, &termination_report, gas_limit)?;
     let total = body_report
         .executed_instructions
@@ -545,3 +604,6 @@ mod tests {
         assert!(!linked.assembly().contains("jal zero, 0"));
     }
 }
+
+#[cfg(test)]
+mod mstore_tests;

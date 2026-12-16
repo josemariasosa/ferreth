@@ -104,6 +104,8 @@ pub const UNASSIGNED_REGION: MemoryRegion = MemoryRegion::new(0x8010_9000, 0xbff
 pub const NATIVE_STACK_REGION: MemoryRegion = MemoryRegion::new(0xbfff_0000, 0xc000_0000);
 
 pub const EVM_WORD_SIZE: u64 = 32;
+// Largest w with 3*w + floor(w*w/512) <= u64::MAX.
+pub(crate) const MAX_AFFORDABLE_MEMORY_WORDS: u64 = 97_184_015_231;
 pub const EVM_STACK_CAPACITY: u64 = 1024;
 pub const EVM_STACK_SIZE: u64 = EVM_WORD_SIZE * EVM_STACK_CAPACITY;
 
@@ -133,6 +135,10 @@ impl EvmMemoryWindow {
             byte_len,
             usable: MemoryRegion::new(base, base + usable_len),
         })
+    }
+
+    pub(crate) const fn available_words(self) -> u64 {
+        self.usable.size() / EVM_WORD_SIZE
     }
 
     pub(crate) const fn byte_len(self) -> u64 {

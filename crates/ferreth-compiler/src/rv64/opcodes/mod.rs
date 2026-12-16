@@ -8,6 +8,7 @@ pub mod add;
 mod arithmetic;
 pub mod dup;
 pub(crate) mod gas;
+pub(crate) mod mstore;
 pub mod pop;
 pub mod push;
 pub mod sub;

@@ -30,6 +30,8 @@ pub const GUEST_METADATA_LIVE_REMAINING_OFFSET: usize = 32;
 pub const GUEST_METADATA_PUBLISHED_REMAINING_OFFSET: usize = 40;
 /// Exact encoded size of the fixed-cost result prefix.
 pub const GUEST_METADATA_ENCODED_SIZE: usize = 48;
+/// Offset of the tagged resource publication word.
+pub(crate) const GUEST_METADATA_RESOURCE_OFFSET: usize = 0x30;
 /// Size of the full initialized metadata record, including the memory fields.
 pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 88;
 
@@ -726,20 +728,77 @@ pub fn read_guest_result(
     })
 }
 
+/// Interpret the resource marker before reading a completed EVM result.
+pub(crate) fn read_resource_request(
+    execution_report: &ExecutionReport,
+    resource_route: bool,
+    available_words: u64,
+    read: impl FnOnce(u64, &mut [u8]) -> Result<(), ExecutorError>,
+) -> Result<Option<u64>, GuestResultError> {
+    if execution_report.exit_pc != super::memory::EXIT_PC {
+        return Err(GuestMetadataError::ExitBoundaryNotVerified.into());
+    }
+    let mut record = [0; GUEST_METADATA_RESOURCE_OFFSET + 8];
+    read(METADATA_REGION.start(), &mut record)?;
+    let status = read_u64(&record, GUEST_METADATA_STATUS_OFFSET);
+    let marker = read_u64(&record, GUEST_METADATA_RESOURCE_OFFSET);
+    if !resource_route && marker == 0 {
+        return Ok(None);
+    }
+
+    const TAG: u64 = 1 << 63;
+    const COUNT_MASK: u64 = (1 << 37) - 1;
+    let requested_words = marker & COUNT_MASK;
+    if resource_route
+        && status == GuestExecutionStatus::Running.as_u64()
+        && marker & !COUNT_MASK == TAG
+        && available_words < requested_words
+        && requested_words <= super::memory::MAX_AFFORDABLE_MEMORY_WORDS
+    {
+        return Ok(Some(requested_words));
+    }
+    Err(GuestMetadataError::InvalidResourcePublication {
+        status,
+        marker,
+        resource_route,
+    }
+    .into())
+}
+
 /// Failures while decoding or validating a guest result record.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GuestMetadataError {
-    InvalidEncodedSize { actual: usize },
-    InvalidStatus { value: u64 },
+    InvalidEncodedSize {
+        actual: usize,
+    },
+    InvalidStatus {
+        value: u64,
+    },
     StillRunningOrIncomplete,
     InvalidFinalStackPointer(LayoutError),
-    NormalStatusHasExceptionCode { exception_code: u64 },
+    NormalStatusHasExceptionCode {
+        exception_code: u64,
+    },
     UnknownExceptionCode(u64),
-    GasLimitMismatch { expected: u64, actual: u64 },
-    RemainingGasMismatch { live: u64, published: u64 },
-    RemainingAboveLimit { remaining: u64, limit: u64 },
+    GasLimitMismatch {
+        expected: u64,
+        actual: u64,
+    },
+    RemainingGasMismatch {
+        live: u64,
+        published: u64,
+    },
+    RemainingAboveLimit {
+        remaining: u64,
+        limit: u64,
+    },
     ExceptionalRemainingGas(u64),
     ExitBoundaryNotVerified,
+    InvalidResourcePublication {
+        status: u64,
+        marker: u64,
+        resource_route: bool,
+    },
 }
 
 impl fmt::Display for GuestMetadataError {
@@ -775,6 +834,9 @@ impl fmt::Display for GuestMetadataError {
                 write!(f, "remaining gas {remaining} exceeds limit {limit}")
             }
             Self::ExceptionalRemainingGas(gas) => write!(f, "exceptional halt retains {gas} gas"),
+            Self::InvalidResourcePublication { status, marker, resource_route } => write!(
+                f, "invalid resource publication {marker:#018x} with EVM status {status} and resource route {resource_route}"
+            ),
             Self::ExitBoundaryNotVerified => write!(
                 f,
                 "guest metadata cannot be accepted before the executor verifies the exit boundary"

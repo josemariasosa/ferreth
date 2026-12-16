@@ -9,8 +9,7 @@ The guest has finite stack and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
 The rvemu runner shares a step bound of one step per encoded RV64 word
 between the body and publisher. This experimental frame subset excludes
-dynamic control flow, memory, storage, calls, refunds, transaction intrinsic
-gas and dynamic gas pricing.
+dynamic control flow, storage, calls, refunds and transaction intrinsic gas.
 
 Use `compiler::compile_evm_bytecode` to obtain assembly and machine code, or
 `orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to compile and
@@ -54,7 +53,9 @@ explicit zero passes zero. STOP and EOF complete without an extra charge.
 The guest debits 3 for PUSH1–PUSH32, ADD, SUB and DUP1, and 2 for PUSH0, POP and GAS.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.
-The library's metered singleton adapters use the same compiler and runtime with
+MSTORE charges 3 before checking operands and pays the exact expansion debit.
+An affordable request past the verified memory window yields a typed capacity
+error. The library's metered singleton adapters use the same compiler and runtime with
 `u64::MAX`. [CLI and compatibility](../../docs/runbooks/cli.md)
 
 Use `execute --bytecode HEX --show-rv64` to append the complete linked

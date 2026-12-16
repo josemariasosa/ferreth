@@ -394,9 +394,29 @@ Checkpoint 1 binds the selected window and the checked publisher entries
 to the exact bytes accepted by the final-image verifier. The host validates
 its requested window against that binding before execution and stops
 at the verified publisher entry and then at the pre-fetch sentinel.
-The fixed-cost publishers and terminal result reader continue to use the
-48-byte prefix. The five initialized fields reserve the accepted later
-publication contract. [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+The EVM publishers and terminal result reader use the 48-byte prefix.
+[Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
+
+### First Coin MSTORE and resource publication
+
+MSTORE owns the live active word count at `+0x38`. It starts at zero and
+advances only on successful paid growth. After affordability and capacity
+checks, the guest writes exactly 32 big-endian bytes at `base + offset`
+and advances the active count as needed before retiring both operands.
+Fresh contiguous backing and confined stores preserve zeroes in unwritten
+bytes. [MSTORE metering](002-cancun-evm-gas-metering.md#first-coin-mstore-metering)
+
+The final-image verifier binds the resource publisher entry and the rounded
+capacity to the checked bytes. On affordable capacity failure the publisher
+writes a single little-endian word at `+0x30` with bit 63 set, bits 62–37
+clear and the requested word count in bits 36–0. Status stays `RUNNING`.
+The host requires the observed resource publisher entry and successful
+pre-fetch sentinel completion before accepting the marker. It validates
+`available_words < requested_words <= 97_184_015_231` against the bound
+window and returns a typed host capacity error. EVM publishers leave the
+marker zero. Executor failures take precedence over terminal metadata.
+Malformed publication and metadata reads follow distinct error paths.
+The success reason and RETURN descriptor remain reserved for the next increment.
 
 ## 7. Error Handling
 

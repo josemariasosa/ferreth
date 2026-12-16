@@ -9,11 +9,15 @@ use crate::{
     decode_detailed,
     evm::opcodes::push_width,
     rv64::{
-        memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE, UNASSIGNED_REGION},
+        memory::{
+            validate_generated_code, EvmMemoryWindow, ENTRY_PC, RV64_INSTRUCTION_SIZE,
+            UNASSIGNED_REGION,
+        },
         opcodes::{
             add::generate_symbolic_add,
             dup::generate_symbolic_dup1,
             gas::generate_symbolic_gas,
+            mstore::generate_symbolic_mstore,
             pop::generate_symbolic_pop,
             push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
             sub::generate_symbolic_sub,
@@ -32,6 +36,7 @@ pub(crate) enum PublisherRole {
     Underflow,
     Overflow,
     OutOfGas,
+    Resource,
 }
 
 impl PublisherRole {
@@ -45,6 +50,7 @@ impl PublisherRole {
             Self::Underflow => Publisher::Underflow,
             Self::Overflow => Publisher::Overflow,
             Self::OutOfGas => Publisher::OutOfGas,
+            Self::Resource => Publisher::Resource,
         }
     }
 }
@@ -75,6 +81,7 @@ pub(crate) struct SymbolicFragment {
     entry_symbol: String,
     external_references: Vec<ExternalDeclaration>,
     local_transfers: Vec<LocalDeclaration>,
+    #[cfg(test)]
     fixed_layout: Fragment,
 }
 
@@ -84,25 +91,51 @@ impl SymbolicFragment {
         entry_symbol: String,
         external_references: Vec<ExternalDeclaration>,
         local_transfers: Vec<LocalDeclaration>,
-        fixed_layout: Fragment,
+        _fixed_layout: Fragment,
     ) -> Self {
         Self {
             source,
             entry_symbol,
             external_references,
             local_transfers,
-            fixed_layout,
+            #[cfg(test)]
+            fixed_layout: _fixed_layout,
         }
     }
 }
 
 pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
-    compose(&lower(bytecode)?)
+    compile_for_window(bytecode, UNASSIGNED_REGION.size())
 }
 
-fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
+pub(crate) fn compile_for_window(
+    bytecode: &[u8],
+    window_bytes: u64,
+) -> Result<CompiledRv64Program, CompileError> {
+    let window = EvmMemoryWindow::new(window_bytes)?;
     let instructions = decode_detailed(bytecode)?;
-    Ok(instructions
+    let fragments = lower_decoded(bytecode, &instructions, window);
+    let expected = instructions
+        .iter()
+        .map(|op| Fragment::from_decoded(op, bytecode));
+    compose_for_window(&fragments, expected, window)
+}
+
+#[cfg(test)]
+fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
+    Ok(lower_decoded(
+        bytecode,
+        &decode_detailed(bytecode)?,
+        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
+    ))
+}
+
+fn lower_decoded(
+    bytecode: &[u8],
+    instructions: &[DecodedInstruction],
+    window: EvmMemoryWindow,
+) -> Vec<SymbolicFragment> {
+    instructions
         .iter()
         .enumerate()
         .map(|(index, instruction)| {
@@ -113,6 +146,7 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
                     let width = push_width(*opcode).expect("decoded PUSH opcode");
                     format!("guest_push{width}_{next}")
                 }
+                Some(DecodedInstruction::Mstore { .. }) => format!("guest_mstore_{next}"),
                 Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
                 Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
@@ -159,12 +193,15 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
                 }
                 DecodedInstruction::Add { .. } => generate_symbolic_add(index, continuation()),
                 DecodedInstruction::Sub { .. } => generate_symbolic_sub(index, continuation()),
+                DecodedInstruction::Mstore { .. } => {
+                    generate_symbolic_mstore(index, continuation(), window)
+                }
                 DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
                 DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
                 DecodedInstruction::Dup1 { .. } => generate_symbolic_dup1(index, continuation()),
             }
         })
-        .collect())
+        .collect()
 }
 
 fn stop_fragment() -> SymbolicFragment {
@@ -183,7 +220,20 @@ fn stop_fragment() -> SymbolicFragment {
     )
 }
 
+#[cfg(test)]
 fn compose(fragments: &[SymbolicFragment]) -> Result<CompiledRv64Program, CompileError> {
+    compose_for_window(
+        fragments,
+        fragments.iter().map(|fragment| fragment.fixed_layout),
+        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
+    )
+}
+
+fn compose_for_window(
+    fragments: &[SymbolicFragment],
+    expected: impl Iterator<Item = Fragment> + Clone,
+    window: EvmMemoryWindow,
+) -> Result<CompiledRv64Program, CompileError> {
     let mut entries = HashSet::with_capacity(fragments.len());
     for fragment in fragments {
         if !entries.insert(fragment.entry_symbol.as_str()) {
@@ -208,7 +258,7 @@ fn compose(fragments: &[SymbolicFragment]) -> Result<CompiledRv64Program, Compil
     validate_generated_code(ENTRY_PC, projected_len)?;
 
     let image = assemble_image(&source)?;
-    let program = verified_program(fragments, &publishers, source, image)?;
+    let program = bind_program(fragments, &publishers, source, image, expected, window)?;
     if program.machine_code().len() != projected_len {
         return Err(verification_error(
             "assembled image length differs from canonical source projection".to_owned(),
@@ -250,11 +300,30 @@ fn assemble_image(source: &str) -> Result<AssemblyResult, CompileError> {
     assembler.finish().map_err(assembly_error)
 }
 
+#[cfg(test)]
 fn verified_program(
     fragments: &[SymbolicFragment],
     publishers: &[PublisherRole],
     assembly: String,
     image: AssemblyResult,
+) -> Result<CompiledRv64Program, CompileError> {
+    bind_program(
+        fragments,
+        publishers,
+        assembly,
+        image,
+        fragments.iter().map(|fragment| fragment.fixed_layout),
+        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
+    )
+}
+
+fn bind_program(
+    fragments: &[SymbolicFragment],
+    publishers: &[PublisherRole],
+    assembly: String,
+    image: AssemblyResult,
+    expected: impl Iterator<Item = Fragment> + Clone,
+    window: EvmMemoryWindow,
 ) -> Result<CompiledRv64Program, CompileError> {
     validate_generated_code(image.base_address(), image.len())?;
     let publisher_pcs = publishers
@@ -314,9 +383,9 @@ fn verified_program(
         .map_err(verification_error)?;
     let image = VerifiedImage::new(
         image.into_bytes(),
-        fragments.iter().map(|fragment| fragment.fixed_layout),
+        expected,
         publisher_pcs,
-        UNASSIGNED_REGION.size(),
+        window.byte_len(),
     )
     .map_err(verification_error)?;
     let publisher_pcs = image.publisher_pcs();
@@ -331,7 +400,7 @@ fn verified_program(
     let normal_end = publisher_pcs.get(normal_index + 1).copied().unwrap_or(end);
     let mut exceptional_termination_instructions = 0u64;
     for (index, role) in publishers.iter().enumerate() {
-        if *role == PublisherRole::Normal {
+        if matches!(role, PublisherRole::Normal | PublisherRole::Resource) {
             continue;
         }
         let start = publisher_pcs[index];

@@ -14,9 +14,10 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
   it encounters it at an opcode boundary.
 
 The current scope is bounded, straight-line frames with a 1,024-word stack,
-fixed-cost frame gas metering, and completion at `STOP` or EOF. RV64 image,
-assembler, and execution limits also apply. Dynamic control flow, EVM memory,
-storage, calls, and transaction accounting are outside this scope.
+guest-authoritative frame gas metering including MSTORE expansion, and normal
+completion at `STOP` or EOF. RV64 image, assembler, execution and guest memory
+limits apply. Dynamic control flow, storage, calls, and transaction accounting
+are outside this scope.
 [Compiler limits](../README.md#current-status) ·
 [Guest ABI](adr/001-evm-guest-state-abi.md) ·
 [Cancun frame metering](adr/002-cancun-evm-gas-metering.md)
@@ -146,7 +147,7 @@ when changing opcode coverage.
 | Mnemonic | Hex | Canonical execution |
 | --- | --- | --- |
 | `MLOAD` | `0x51` | Unimplemented |
-| `MSTORE` | `0x52` | Unimplemented |
+| `MSTORE` | `0x52` | Implemented |
 | `MSTORE8` | `0x53` | Unimplemented |
 | `MSIZE` | `0x59` | Unimplemented |
 | `MCOPY` | `0x5e` | Unimplemented |

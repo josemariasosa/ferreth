@@ -15,6 +15,7 @@ pub enum Instruction {
     Pop,
     Dup1,
     Gas,
+    Mstore,
 }
 
 /// One decoded EVM instruction with source metadata for compiler diagnostics.
@@ -38,6 +39,9 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Dup1 {
+        offset: usize,
+    },
+    Mstore {
         offset: usize,
     },
     Gas {
@@ -98,6 +102,7 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Sub { .. } => Instruction::Sub,
                 DecodedInstruction::Pop { .. } => Instruction::Pop,
                 DecodedInstruction::Dup1 { .. } => Instruction::Dup1,
+                DecodedInstruction::Mstore { .. } => Instruction::Mstore,
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
             })
             .collect()
@@ -119,6 +124,7 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             0x01 => DecodedInstruction::Add { offset },
             0x03 => DecodedInstruction::Sub { offset },
             0x50 => DecodedInstruction::Pop { offset },
+            0x52 => DecodedInstruction::Mstore { offset },
             0x5a => DecodedInstruction::Gas { offset },
             0x80 => DecodedInstruction::Dup1 { offset },
             0x5f..=0x7f => {

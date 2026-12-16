@@ -99,3 +99,27 @@ fn decodes_truncated_push_immediates_with_trailing_zeros() {
         ])
     );
 }
+
+#[test]
+fn mstore_admission_preserves_push_boundaries_and_first_stop() {
+    let code = [0x60, 0x52, 0x52, 0x00, 0xf3];
+    assert_eq!(
+        decode_detailed(&code),
+        Ok(vec![
+            DecodedInstruction::Push {
+                value: U256::from(0x52),
+                opcode: 0x60,
+                offset: 0
+            },
+            DecodedInstruction::Mstore { offset: 2 },
+            DecodedInstruction::Stop { offset: 3 },
+        ]),
+    );
+    assert_eq!(decode(&[0x52]), Ok(vec![Instruction::Mstore]));
+    for opcode in [0x51, 0x53, 0x59, 0xf3] {
+        assert_eq!(
+            decode_detailed(&[0x52, opcode]),
+            Err(DecodeError::UnsupportedOpcode { offset: 1, opcode }),
+        );
+    }
+}

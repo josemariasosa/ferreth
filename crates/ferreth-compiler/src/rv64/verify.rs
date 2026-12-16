@@ -1,5 +1,9 @@
 //! Final-image instruction and layout checks for the symbolic guest composer.
 
+mod mstore;
+
+use crate::{evm::opcodes::push_width, DecodedInstruction};
+
 use super::{
     guest::GUEST_STATE_ENCODED_SIZE,
     memory::{
@@ -35,6 +39,7 @@ pub(crate) enum Fragment {
     MeteredDup1,
     MeteredArithmetic(ArithmeticCore),
     Stop,
+    Mstore,
 }
 
 #[derive(Clone, Copy)]
@@ -139,6 +144,7 @@ pub(crate) struct VerifiedImage {
     bytes: Vec<u8>,
     publisher_pcs: Vec<u64>,
     window: EvmMemoryWindow,
+    resource_pc: Option<u64>,
 }
 
 impl VerifiedImage {
@@ -160,6 +166,7 @@ impl VerifiedImage {
         // of the linker's publisher inventory, then check the actual words and PCs.
         let mut underflow = false;
         let mut overflow = false;
+        let mut resource = false;
         for fragment in fragments.clone() {
             match fragment {
                 Fragment::MeteredPush0
@@ -171,6 +178,10 @@ impl VerifiedImage {
                     underflow = true;
                     overflow = true;
                 }
+                Fragment::Mstore => {
+                    underflow = true;
+                    resource = true;
+                }
                 Fragment::Stop => {}
             }
         }
@@ -180,11 +191,23 @@ impl VerifiedImage {
             (false, true) => PublisherLayout::SymbolicNormalOverflowOutOfGas,
             (true, true) => PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas,
         };
-        verify_final_image(&bytes, fragments, layout, &publisher_pcs)?;
+        let (evm_pcs, capacity) = if resource {
+            let (&resource_pc, evm_pcs) = publisher_pcs
+                .split_last()
+                .ok_or("missing resource publisher")?;
+            (evm_pcs, Some((resource_pc, window)))
+        } else {
+            (publisher_pcs.as_slice(), None)
+        };
+        verify_image(&bytes, fragments, layout, evm_pcs, capacity)?;
+        if capacity.is_some() {
+            verify_physical_pc_graph(&bytes)?;
+        }
         Ok(Self {
             bytes,
             publisher_pcs,
             window,
+            resource_pc: capacity.map(|(pc, _)| pc),
         })
     }
 
@@ -194,6 +217,14 @@ impl VerifiedImage {
 
     pub(crate) fn publisher_pcs(&self) -> &[u64] {
         &self.publisher_pcs
+    }
+
+    pub(crate) const fn resource_pc(&self) -> Option<u64> {
+        self.resource_pc
+    }
+
+    pub(crate) const fn available_words(&self) -> u64 {
+        self.window.available_words()
     }
 
     pub(crate) fn into_execution_parts(
@@ -213,11 +244,22 @@ impl VerifiedImage {
 
 /// Call after the ABI code-region check. Fragment kinds come from the requested
 /// operations. Publisher PCs are the exact metadata the linker will return.
+#[cfg(test)]
 pub(crate) fn verify_final_image(
     bytes: &[u8],
     fragments: impl IntoIterator<Item = Fragment>,
     layout: PublisherLayout,
     publisher_pcs: &[u64],
+) -> Result<(), String> {
+    verify_image(bytes, fragments, layout, publisher_pcs, None)
+}
+
+fn verify_image(
+    bytes: &[u8],
+    fragments: impl IntoIterator<Item = Fragment>,
+    layout: PublisherLayout,
+    publisher_pcs: &[u64],
+    capacity: Option<(u64, EvmMemoryWindow)>,
 ) -> Result<(), String> {
     let (normal, overflow, underflow, oog) = match (layout, publisher_pcs) {
         (PublisherLayout::Symbolic, &[normal]) => (normal, None, None, None),
@@ -239,7 +281,20 @@ pub(crate) fn verify_final_image(
     };
     let mut pc = ENTRY_PC;
     for fragment in fragments {
-        pc = fragment.verify(&image, pc, normal, overflow, underflow, oog)?;
+        pc = if matches!(fragment, Fragment::Mstore) {
+            let (resource_pc, window) = capacity.ok_or("MSTORE requires a resource publisher")?;
+            let oog = oog.ok_or("MSTORE requires an OOG publisher")?;
+            mstore::verify_body(
+                &image,
+                verify_charge(&image, pc, 3, oog)?,
+                window,
+                underflow.ok_or("MSTORE requires an underflow publisher")?,
+                oog,
+                resource_pc,
+            )?
+        } else {
+            fragment.verify(&image, pc, normal, overflow, underflow, oog)?
+        };
     }
     let underflow = underflow.map(|entry| (entry, Publisher::Underflow));
     let overflow = overflow.map(|entry| (entry, Publisher::Overflow));
@@ -247,6 +302,7 @@ pub(crate) fn verify_final_image(
     for (entry, publisher) in std::iter::once((normal, Publisher::Normal))
         .chain([underflow, overflow].into_iter().flatten())
         .chain(oog)
+        .chain(capacity.map(|(entry, _)| (entry, Publisher::Resource)))
     {
         if entry != pc {
             return Err(format!(
@@ -358,6 +414,32 @@ pub(crate) fn verify_declared_transfers(
 }
 
 impl Fragment {
+    pub(crate) fn from_decoded(instruction: &DecodedInstruction, bytecode: &[u8]) -> Self {
+        match *instruction {
+            DecodedInstruction::Stop { .. } => Self::Stop,
+            DecodedInstruction::Push { opcode: 0x5f, .. } => Self::MeteredPush0,
+            DecodedInstruction::Push {
+                opcode: 0x60,
+                offset,
+                ..
+            } => Self::MeteredPush1(bytecode.get(offset + 1).copied().unwrap_or(0)),
+            DecodedInstruction::Push { opcode, offset, .. } => {
+                let width = push_width(opcode).expect("canonical PUSH opcode");
+                let tail = &bytecode[offset + 1..];
+                let supplied = width.min(tail.len());
+                let mut expected = [0; 32];
+                expected[32 - width..32 - width + supplied].copy_from_slice(&tail[..supplied]);
+                Self::MeteredWidePush { width, expected }
+            }
+            DecodedInstruction::Add { .. } => Self::MeteredArithmetic(ArithmeticCore::Add),
+            DecodedInstruction::Sub { .. } => Self::MeteredArithmetic(ArithmeticCore::Sub),
+            DecodedInstruction::Pop { .. } => Self::MeteredPop,
+            DecodedInstruction::Dup1 { .. } => Self::MeteredDup1,
+            DecodedInstruction::Gas { .. } => Self::Gas,
+            DecodedInstruction::Mstore { .. } => Self::Mstore,
+        }
+    }
+
     fn verify(
         self,
         image: &Image<'_>,
@@ -378,6 +460,7 @@ impl Fragment {
             Self::MeteredDup1 => (BodyLayout::Dup1, Some(3)),
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
             Self::Stop => (BodyLayout::Stop, None),
+            Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),
         };
         let start = match cost {
             Some(cost) => verify_charge(
@@ -611,6 +694,7 @@ enum Publisher {
     Overflow,
     Underflow,
     OutOfGas,
+    Resource,
 }
 
 impl Publisher {
@@ -618,7 +702,20 @@ impl Publisher {
         // ADR-001: t1 = s0 - 4096, then store final_s1 at metadata + 16.
         const PREFIX: [u32; 3] = [0x8004_0313, 0x8003_0313, 0x0093_3823];
         // Code at metadata + 8, status at metadata + 0, then the sentinel JALR.
+        let prefix = if matches!(self, Self::Resource) {
+            // Compute the metadata base without publishing final s1.
+            &PREFIX[..2]
+        } else {
+            &PREFIX
+        };
         let tail: &[u32] = match self {
+            Self::Resource => &[
+                0x0010_0293,
+                0x03f2_9293, // capacity tag
+                0x00b2_e2b3,
+                0x0253_3823, // OR with requested words; sd to +0x30
+                0xffc3_0067, // sentinel
+            ],
             Self::Normal => &[
                 0x0003_3423,
                 0x0203_3283,
@@ -632,7 +729,7 @@ impl Publisher {
                     Self::Overflow => 0x0010_0293,
                     Self::Underflow => 0x0020_0293,
                     Self::OutOfGas => 0x0030_0293,
-                    Self::Normal => unreachable!(),
+                    Self::Normal | Self::Resource => unreachable!(),
                 },
                 0x0053_3423,
                 0x0203_3023,
@@ -642,7 +739,7 @@ impl Publisher {
                 0xffc3_0067,
             ],
         };
-        for (index, &expected) in PREFIX.iter().chain(tail).enumerate() {
+        for (index, &expected) in prefix.iter().chain(tail).enumerate() {
             let pc = pc_at_word(start, index as u64)?;
             let word = image.word(pc)?;
             if word != expected {
@@ -651,7 +748,7 @@ impl Publisher {
                 ));
             }
         }
-        pc_at_word(start, (PREFIX.len() + tail.len()) as u64)
+        pc_at_word(start, (prefix.len() + tail.len()) as u64)
     }
 }
 
@@ -837,6 +934,86 @@ fn decode_transfer(pc: u64, word: u32) -> Result<(Transfer, i32), String> {
     };
     let shift = 32 - bits;
     Ok((kind, ((immediate << shift) as i32) >> shift))
+}
+
+// Exact block validation establishes the allowed indirect transfers before
+// this pass. Resolve each private leaf to its unique call's continuation,
+// then count incoming edges over physical word addresses.
+fn verify_physical_pc_graph(bytes: &[u8]) -> Result<(), String> {
+    use super::memory::EXIT_PC;
+    let image = Image {
+        bytes,
+        base_pc: ENTRY_PC,
+    };
+    let count = bytes.len() / 4;
+    let mut returns = vec![None; count];
+    let word_index = |pc| {
+        image.word(pc)?;
+        Ok::<_, String>(((pc - ENTRY_PC) / 4) as usize)
+    };
+    let target = |pc: u64, displacement: i32| {
+        pc.checked_add_signed(i64::from(displacement))
+            .ok_or_else(|| "control transfer PC overflow".to_owned())
+    };
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        let word = u32::from_le_bytes(*word);
+        if word & 0x7f == JAL && (word >> 7) & 31 == RA {
+            let pc = pc_at_word(ENTRY_PC, index as u64)?;
+            let (_, displacement) = decode_transfer(pc, word)?;
+            let leaf = target(pc, displacement)?;
+            let leaf_return = word_index(pc_at_word(leaf, 33)?)?;
+            if image.word(pc_at_word(leaf, 33)?)? != LEAF_RETURN
+                || returns[leaf_return].replace(index + 1).is_some()
+            {
+                return Err("physical PC graph has an invalid or shared leaf return".to_owned());
+            }
+        }
+    }
+    let mut edges = vec![[None; 2]; count];
+    let mut incoming = vec![0u32; count];
+    for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
+        let word = u32::from_le_bytes(*word);
+        let pc = pc_at_word(ENTRY_PC, index as u64)?;
+        edges[index] = match word & 0x7f {
+            JAL | BRANCH => {
+                let (_, displacement) = decode_transfer(pc, word)?;
+                let taken = word_index(target(pc, displacement)?)?;
+                [Some(taken), (word & 0x7f == BRANCH).then_some(index + 1)]
+            }
+            JALR if word == LEAF_RETURN => [
+                Some(returns[index].ok_or("physical PC graph has an unmatched leaf return")?),
+                None,
+            ],
+            // The preceding publisher word checks establish t1 as metadata base.
+            JALR if word == 0xffc3_0067 && METADATA_REGION.start() - 4 == EXIT_PC => [None; 2],
+            JALR => return Err("unexpected indirect transfer in physical PC graph".to_owned()),
+            _ => [Some(index + 1), None],
+        };
+        for successor in edges[index].into_iter().flatten() {
+            *incoming
+                .get_mut(successor)
+                .ok_or("physical PC edge leaves image")? += 1;
+        }
+    }
+    let mut roots: Vec<_> = incoming
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &degree)| (degree == 0).then_some(index))
+        .collect();
+    let mut visited = 0;
+    while let Some(index) = roots.pop() {
+        visited += 1;
+        for successor in edges[index].into_iter().flatten() {
+            incoming[successor] -= 1;
+            if incoming[successor] == 0 {
+                roots.push(successor);
+            }
+        }
+    }
+    if visited != count {
+        return Err("cycle in physical PC graph".to_owned());
+    }
+    Ok(())
 }
 
 #[cfg(test)]

@@ -159,7 +159,9 @@ fn encode_program(program: &[Instruction]) -> Vec<u8> {
             }
             Add => bytecode.push(Opcode::Add.evm_byte()),
             Sub => bytecode.push(Opcode::Sub.evm_byte()),
-            Instruction::Gas => panic!("PUSH32 migration contains unexpected GAS"),
+            Instruction::Gas | Instruction::Mstore => {
+                panic!("{instruction:?} is outside this replay subset")
+            }
             Instruction::Pop => panic!("PUSH32 migration contains unexpected POP"),
             Instruction::Dup1 => {
                 panic!("PUSH32 migration contains unexpected DUP1")

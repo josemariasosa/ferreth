@@ -69,7 +69,7 @@ impl CompiledRv64Program {
         self.exceptional_termination_instructions
     }
 
-    /// RV64 PCs at which shared normal or exceptional publishers begin.
+    /// RV64 PCs at which checked terminal publishers begin.
     pub fn termination_entry_pcs(&self) -> &[u64] {
         self.image.publisher_pcs()
     }

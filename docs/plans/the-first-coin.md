@@ -85,8 +85,9 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 
 ### Checkpoint 2 implementation and qualification plan
 
-**Gate — Implementation authorized after the review-condition documentation
-commit and a clean-worktree check. Checkpoint acceptance remains pending.** Start from accepted
+**Gate — Implementation candidate awaiting maintainer acceptance.** The maintainer
+authorized implementation after the review-condition documentation commit and
+clean-worktree check. The implementation started from accepted
 Checkpoint 1 at `cd074703387b682814acd94d11615462371a692d`. Use the
 [accepted Checkpoint 2 contract](../research/first-memory-architecture.md#checkpoint-2--verified-mstore-and-resource-termination),
 [Phase 2A disposition](../research/first-memory-architecture.md#final-phase-2a-disposition),
@@ -239,3 +240,8 @@ independent final-image verification together, including the resource publisher.
   public compilation, full `u64` entry budget and unchanged lockfile. Leave
   Checkpoint 3 gated. Any concrete blocker to an accepted invariant requires
   evidence and maintainer review before changing the contract.
+
+The combined lowering, host interpretation and independent verifier are ready
+for review at the Checkpoint 2 acceptance gate. Evidence includes the crossed
+preflight paths, exact range edges, differential specimens and linked image
+mutations. [Qualification and remaining limits](../bitacora/2026-12-16.md#checkpoint-2-qualification)

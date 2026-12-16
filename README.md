@@ -48,7 +48,7 @@ Ferreth uses a single canonical pipeline for supported opcodes. The
            ▼
 ┌──────────────────────────────────────────┐
 │ Lower to symbolic RV64 opcode fragments  │
-│ with guest-owned fixed-cost gas checks   │
+│ with guest-owned frame gas checks        │
 └──────────┬───────────────────────────────┘
            │
            ▼
@@ -79,9 +79,9 @@ Ferreth uses a single canonical pipeline for supported opcodes. The
 
 Use `compiler::compile_evm_bytecode` to obtain the verified image and
 `orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to run it.
-Generated RV64 code owns stack operations, arithmetic and fixed-cost frame
+Generated RV64 code owns stack operations, arithmetic, MSTORE and frame
 gas. Rust supplies the budget, initializes the guest and validates its
-published stack, status and settled gas.
+published stack, status and settled gas or typed resource termination.
 [ADR-001 guest ABI](docs/adr/001-evm-guest-state-abi.md) ·
 [ADR-002 frame metering](docs/adr/002-cancun-evm-gas-metering.md)
 
@@ -107,8 +107,7 @@ check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
 `PUSH0` pushes a zero word with no immediate for two gas. PUSH1–PUSH32 use
 big-endian immediates padded on the right at EOF. The experimental scope
-excludes transaction intrinsic gas, refunds, dynamic gas pricing, EVM control
-flow, memory, storage and calls. Current execution evidence uses rvemu.
+excludes transaction intrinsic gas, refunds, EVM control flow, storage and calls. Current execution evidence uses rvemu.
 
 The guest stack holds up to 1,024 words, and the executable image is capped at
 1,048,572 bytes. Assembler resource limits can reject a program even when its

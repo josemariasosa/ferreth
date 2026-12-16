@@ -3,7 +3,7 @@
 - **Status** — Accepted and implemented. Ferreth v0.2.0 extends the original seven-opcode Cancun subset to include PUSH32. [Giant Word implementation](../plans/giant-word.md#implementation-checkpoint)
 - **Maintainer approval date** — 2026-11-23.
 - **Originally proposed** — 2026-11-17. Reconciled against v0.1.0 and the subsequent reference experiment.
-- **Decision** — Apply guest-authoritative, fixed-cost Cancun frame metering to the supported opcodes listed below.
+- **Decision** — Apply guest-authoritative Cancun frame metering. The original fixed-cost decision is extended by the accepted First Coin MSTORE contract below.
 
 ## Context and evidence
 
@@ -51,9 +51,37 @@ Declare a fragment-local conditional transfer and symbolic JAL to a shared OOG p
 
 ## Alternatives, limits and approval
 
-Inline memory-backed charging avoids a new register reservation, guest helper ABI or per-opcode host callbacks. Basic-block aggregation and persistent register caching are deferred pending evidence. Gross used is derived, with no separate consumed counter. Future reversible state would have its own rollback rules. Transaction intrinsic gas, dynamic pricing, memory expansion, storage, refunds, external calls, other forks and backend integrations are excluded. RV64 instruction counts measure execution work independently of frame gas.
+Inline memory-backed charging avoids a new register reservation, guest helper ABI or per-opcode host callbacks. Basic-block aggregation and persistent register caching are deferred pending evidence. Gross used is derived, with no separate consumed counter. Future reversible state would have its own rollback rules. The original decision excluded transaction intrinsic gas, dynamic pricing, memory expansion, storage, refunds, external calls, other forks and backend integrations. RV64 instruction counts measure execution work independently of frame gas.
 
 The maintainer approved the incremental TDD plan alongside this decision and
 later accepted the implemented seven-opcode milestone after manual CLI
 review and automated validation.
 [Implementation acceptance](../bitacora/2026-11-26.md#final-maintainer-acceptance--adr-002)
+
+## First Coin MSTORE metering
+
+MSTORE charges a static 3 before checking depth two and reading the operands.
+The top stack word is the offset and the next word is the value. All three
+upper offset limbs must be zero. The guest checks `offset <= T-32`, where
+`T=32*97_184_015_231`, before forming the exclusive byte end or rounding it.
+Let `w` be the active words and `w'` the greater of `w` and the rounded end.
+The exact expansion debit is `C(w')-C(w)` with `C(x)=3*x+floor(x*x/512)`.
+Expansion charges telescope from zero, so `C(w)+live <= initial_limit`.
+This proves the range guard for every `u64` entry budget. A failed range
+guard is EVM OOG. The guest reuses active memory with zero expansion debit.
+Growth uses inline unsigned `MUL` and `MULHU` and computes both floored totals.
+
+Unsigned dynamic affordability admits equality and precedes the check against
+the bound rounded physical capacity. On success the guest debits the dynamic
+charge and commits the store, growth and operand retirement. Failed preflight
+preserves the input operands and prior memory and active words. EVM exceptions
+settle gas to zero. An affordable capacity stop preserves post-static live gas
+in the abandoned guest and returns a host error through the resource publisher.
+[Memory and resource ABI](001-evm-guest-state-abi.md#first-coin-mstore-and-resource-publication)
+
+The independent verifier checks the linked preflight, arithmetic, memory writes,
+publisher roles and transfers from decoded bytecode and the validated window.
+Verified physical PCs do not repeat, including along arithmetic leaf returns.
+Both stages share the image-word budget with the publisher receiving only the
+remaining steps. Frame gas, RV64 instruction counts and host errors are separate.
+[Accepted Phase 2A disposition](../research/first-memory-architecture.md#final-phase-2a-disposition)

@@ -767,3 +767,103 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
         words.len()
     );
 }
+
+#[test]
+fn mstore_and_resource_publisher_reject_each_corrupted_word() {
+    let code = [0x52, 0x00];
+    for window in [65, super::super::memory::UNASSIGNED_REGION.size()] {
+        let compiled = crate::compiler::symbolic::compile_for_window(&code, window).unwrap();
+        let entries = compiled.termination_entry_pcs();
+        let bytes = compiled.machine_code();
+        let verify = |bytes: Vec<u8>, entries: &[u64], window| {
+            VerifiedImage::new(
+                bytes,
+                [Fragment::Mstore, Fragment::Stop].into_iter(),
+                entries.to_vec(),
+                window,
+            )
+        };
+        assert!(verify(bytes.to_vec(), entries, window).is_ok());
+        for index in 0..bytes.len() / 4 {
+            let mut mutation = bytes.to_vec();
+            mutation[4 * index + 3] ^= 0x80;
+            assert!(verify(mutation, entries, window).is_err(), "word {index}");
+        }
+        let mut extra = bytes.to_vec();
+        extra.extend(0x00fe_0023_u32.to_le_bytes()); // sb into the former tail
+        assert!(verify(extra, entries, window).is_err());
+        let mut wrong_role = entries.to_vec();
+        wrong_role.swap(1, 3);
+        assert!(verify(bytes.to_vec(), &wrong_role, window).is_err());
+        assert!(verify(bytes.to_vec(), entries, 96).is_err());
+    }
+}
+
+#[test]
+fn physical_pc_graph_rejects_a_cycle_and_shared_arithmetic_return() {
+    fn bytes(words: &[u32]) -> Vec<u8> {
+        words.iter().flat_map(|word| word.to_le_bytes()).collect()
+    }
+    assert!(verify_physical_pc_graph(&bytes(&[0x0000_006f]))
+        .unwrap_err()
+        .contains("cycle"));
+    let mut words = vec![NOP; 36];
+    words[0] = 0x0080_00ef; // jal ra, +8
+    words[1] = 0x0040_00ef; // jal ra, +4 (same leaf)
+    words[35] = LEAF_RETURN;
+    assert!(verify_physical_pc_graph(&bytes(&words))
+        .unwrap_err()
+        .contains("shared leaf"));
+}
+
+#[test]
+fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
+    let code = [0x52, 0x01, 0x03, 0x52];
+    let window = 65;
+    let compiled = crate::compiler::symbolic::compile_for_window(&code, window).unwrap();
+    let original = compiled.machine_code();
+    let entries = compiled.termination_entry_pcs();
+    let expected = [
+        Fragment::Mstore,
+        Fragment::MeteredArithmetic(ArithmeticCore::Add),
+        Fragment::MeteredArithmetic(ArithmeticCore::Sub),
+        Fragment::Mstore,
+    ];
+    let verify = |bytes| VerifiedImage::new(bytes, expected.into_iter(), entries.to_vec(), window);
+    assert!(verify(original.to_vec()).is_ok());
+    for (name, word, mask) in [
+        ("depth branch polarity", 9, 1 << 12),
+        ("upper limb slot", 10, 8 << 20),
+        ("range operand", 24, 1 << 20),
+        ("multiply operand", 30, 1 << 20),
+        ("multiply high result register", 30, 1 << 7),
+        ("square high shift", 32, 1 << 20),
+        ("rounded end shift", 26, 1 << 20),
+        ("delta subtraction", 46, 1 << 30),
+        ("affordability equality", 47, 1 << 12),
+        ("capacity constant", 54, 1 << 20),
+        ("capacity polarity", 55, 1 << 12),
+        ("value limb", 62, 8 << 20),
+        ("byte extraction", 63, 8 << 20),
+        ("store width", 64, 1 << 12),
+        ("store address", 64, 1 << 7),
+        ("active extent value", 131, 1 << 20),
+        ("old leaf return register", 137 + 50, 1 << 15),
+    ] {
+        let mut bytes = original.to_vec();
+        let encoded = &mut bytes.as_chunks_mut::<4>().0[word];
+        *encoded = (u32::from_le_bytes(*encoded) ^ mask).to_le_bytes();
+        assert!(verify(bytes).is_err(), "{name}");
+    }
+
+    let mut bytes = original.to_vec();
+    let resource = ((entries.last().unwrap() - ENTRY_PC) / 4) as usize;
+    bytes
+        .as_chunks_mut::<4>()
+        .0
+        .swap(resource + 4, resource + 5);
+    assert!(
+        verify(bytes).is_err(),
+        "marker published before tag and count merge"
+    );
+}

@@ -176,6 +176,7 @@ stderr. The RV64 limit is internal to the CLI.
 | Canonical Cancun frame decoding and execution | [Cancun coverage matrix](../opcodes-cancun.md) |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 
-Canonical execution meters fixed-cost Cancun frames. Transaction intrinsic
-gas, dynamic gas pricing, refunds, jumps, memory, storage, and calls are
-outside the milestone. [ADR-002](../adr/002-cancun-evm-gas-metering.md)
+Canonical execution meters Cancun frames including MSTORE expansion. An
+affordable MSTORE past the usable memory window reports the requested and
+available words on stderr and exits with status 1. Transaction intrinsic gas,
+refunds, jumps, storage and calls are outside the milestone. [ADR-002](../adr/002-cancun-evm-gas-metering.md)

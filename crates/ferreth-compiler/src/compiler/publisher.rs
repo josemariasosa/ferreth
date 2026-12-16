@@ -12,6 +12,7 @@ pub(super) enum Publisher {
     Overflow,
     Underflow,
     OutOfGas,
+    Resource,
 }
 
 impl Publisher {
@@ -21,11 +22,26 @@ impl Publisher {
             Self::Overflow => "push1_stack_overflow_exit",
             Self::Underflow => "binary_stack_underflow_exit",
             Self::OutOfGas => "out_of_gas_exit",
+            Self::Resource => "memory_capacity_exit",
         }
     }
 
     pub(super) fn assembly(self) -> String {
         let label = self.label();
+        if matches!(self, Self::Resource) {
+            // a1 carries the checked, rounded request from MSTORE.
+            return format!(
+                "{label}:
+    addi t1, s0, -2048
+    addi t1, t1, -2048
+    addi t0, zero, 1
+    slli t0, t0, 63
+    or t0, t0, a1
+    sd t0, 48(t1)
+    jalr zero, -4(t1)
+"
+            );
+        }
         let mut source = format!(
             "{label}:\n\
              \x20   addi t1, s0, -2048\n\
@@ -34,6 +50,7 @@ impl Publisher {
         );
         let code = match self {
             Self::Normal => None,
+            Self::Resource => unreachable!(),
             Self::Overflow => Some(PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE),
             Self::Underflow => Some(PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE),
             Self::OutOfGas => Some(OUT_OF_GAS_EXCEPTION_CODE),
