@@ -55,6 +55,7 @@ impl CompiledRv64Program {
         self.machine_code().len() as u64 / RV64_INSTRUCTION_SIZE
     }
 
+    /// Number of resident RV64 words in the STOP/EOF publisher.
     pub const fn normal_termination_instructions(&self) -> u64 {
         self.normal_termination_instructions
     }
@@ -119,6 +120,7 @@ impl From<DecodeError> for CompileError {
 ///
 /// The verified image is independent of the frame gas budget. EOF and
 /// explicit `STOP` both reach the normal publisher without a charge.
+/// RETURN terminates decoding and uses its own verified publisher.
 /// Use [`crate::orchestrator::execute_guest_evm_bytecode`] to run a frame.
 pub fn compile_evm_bytecode(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
     symbolic::compile(bytecode)

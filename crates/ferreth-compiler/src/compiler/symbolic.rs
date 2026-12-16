@@ -5,6 +5,7 @@ use std::collections::HashSet;
 use asm_rs::{Arch, Assembler, AssemblyResult};
 
 use super::{assembly_error, verification_error, CompileError, CompiledRv64Program, Publisher};
+use crate::rv64::opcodes::evm_return::generate_symbolic_return;
 use crate::{
     decode_detailed,
     evm::opcodes::push_width,
@@ -37,6 +38,7 @@ pub(crate) enum PublisherRole {
     Overflow,
     OutOfGas,
     Resource,
+    Return,
 }
 
 impl PublisherRole {
@@ -51,6 +53,7 @@ impl PublisherRole {
             Self::Overflow => Publisher::Overflow,
             Self::OutOfGas => Publisher::OutOfGas,
             Self::Resource => Publisher::Resource,
+            Self::Return => Publisher::Return,
         }
     }
 }
@@ -146,6 +149,7 @@ fn lower_decoded(
                     let width = push_width(*opcode).expect("decoded PUSH opcode");
                     format!("guest_push{width}_{next}")
                 }
+                Some(DecodedInstruction::Return { .. }) => format!("guest_return_{next}"),
                 Some(DecodedInstruction::Mstore { .. }) => format!("guest_mstore_{next}"),
                 Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
@@ -193,6 +197,7 @@ fn lower_decoded(
                 }
                 DecodedInstruction::Add { .. } => generate_symbolic_add(index, continuation()),
                 DecodedInstruction::Sub { .. } => generate_symbolic_sub(index, continuation()),
+                DecodedInstruction::Return { .. } => generate_symbolic_return(index, window),
                 DecodedInstruction::Mstore { .. } => {
                     generate_symbolic_mstore(index, continuation(), window)
                 }
@@ -400,7 +405,10 @@ fn bind_program(
     let normal_end = publisher_pcs.get(normal_index + 1).copied().unwrap_or(end);
     let mut exceptional_termination_instructions = 0u64;
     for (index, role) in publishers.iter().enumerate() {
-        if matches!(role, PublisherRole::Normal | PublisherRole::Resource) {
+        if matches!(
+            role,
+            PublisherRole::Normal | PublisherRole::Resource | PublisherRole::Return
+        ) {
             continue;
         }
         let start = publisher_pcs[index];

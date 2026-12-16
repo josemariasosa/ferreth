@@ -101,7 +101,7 @@ pub(super) fn verify_body(
     Ok(next)
 }
 
-fn cost(words: u32, output: u32) -> [u32; 8] {
+pub(super) fn cost(words: u32, output: u32) -> [u32; 8] {
     [
         r(1, 3, HIGH, words, words), // MULHU
         r(1, 0, LOW, words, words),  // MUL
@@ -114,7 +114,7 @@ fn cost(words: u32, output: u32) -> [u32; 8] {
     ]
 }
 
-fn constant(sites: &mut Vec<Site>, value: u64, high_shift: u32) {
+pub(super) fn constant(sites: &mut Vec<Site>, value: u64, high_shift: u32) {
     append(
         sites,
         [i(0x13, 0, LIMIT, ZERO, (value >> high_shift) as i32)],
@@ -130,21 +130,21 @@ fn constant(sites: &mut Vec<Site>, value: u64, high_shift: u32) {
     }
 }
 
-fn append(sites: &mut Vec<Site>, words: impl IntoIterator<Item = u32>) {
+pub(super) fn append(sites: &mut Vec<Site>, words: impl IntoIterator<Item = u32>) {
     for word in words {
         sites.push(Site::fixed(sites.len() as u64, word));
     }
 }
 
-fn i(op: u32, funct: u32, rd: u32, rs: u32, imm: i32) -> u32 {
+pub(super) fn i(op: u32, funct: u32, rd: u32, rs: u32, imm: i32) -> u32 {
     ((imm as u32 & 0xfff) << 20) | (rs << 15) | (funct << 12) | (rd << 7) | op
 }
 
-fn r(funct7: u32, funct3: u32, rd: u32, rs1: u32, rs2: u32) -> u32 {
+pub(super) fn r(funct7: u32, funct3: u32, rd: u32, rs1: u32, rs2: u32) -> u32 {
     (funct7 << 25) | (rs2 << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | 0x33
 }
 
-fn s(funct: u32, address: u32, value: u32, imm: i32) -> u32 {
+pub(super) fn s(funct: u32, address: u32, value: u32, imm: i32) -> u32 {
     let imm = imm as u32 & 0xfff;
     ((imm >> 5) << 25) | (value << 20) | (address << 15) | (funct << 12) | ((imm & 31) << 7) | 0x23
 }

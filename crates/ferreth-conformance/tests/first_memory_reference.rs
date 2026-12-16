@@ -1,3 +1,12 @@
+use ferreth_compiler::{
+    compiler::compile_evm_bytecode,
+    orchestrator::{OrchestratorResult, execute_guest_evm_bytecode},
+    rv64::{
+        executor::{Rv64Executor, RvemuExecutor},
+        guest::{GuestExecutionStatus, GuestSuccessReason, initialize_guest_state},
+        memory::{EVM_STACK_REGION, METADATA_REGION},
+    },
+};
 use revm::{
     interpreter::{InstructionResult, InstructionResult::*, interpreter_types::Jumps},
     primitives::{U256, hex},
@@ -51,6 +60,120 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
         assert_eq!(raw_stack, &expected_stack, "{id} successful final stack");
         assert_eq!(accounted_words * 32, memory_bytes, "{id} active words");
     }
+
+    let observed = execute_guest_evm_bytecode(&bytes, limit).expect("verified RV64 frame");
+    let guest = observed.guest_result();
+    let (reason, exception_code, settled) = match raw.result {
+        Return => (Some(GuestSuccessReason::Return), 0, raw_remaining),
+        Stop => (Some(GuestSuccessReason::Stop), 0, raw_remaining),
+        StackUnderflow => (None, 2, 0),
+        OutOfGas | MemoryOOG | InvalidOperandOOG => (None, 3, 0),
+        other => panic!("{id}: unexpected reference disposition {other:?}"),
+    };
+    assert_eq!(guest.success_reason(), reason, "{id} success reason");
+    assert_eq!(guest.exception_code(), exception_code, "{id} exception");
+    assert_eq!(guest.gas_limit(), limit, "{id} frame limit");
+    assert_eq!(guest.remaining_gas(), settled, "{id} settled gas");
+    assert_eq!(guest.gas_used(), limit - settled, "{id} gross used");
+    assert_eq!(
+        guest.return_data(),
+        raw.output.as_ref(),
+        "{id} exact return data"
+    );
+    if reason.is_some() {
+        assert_eq!(guest.status(), GuestExecutionStatus::Normal, "{id} status");
+        assert_eq!(guest.stack(), raw_stack, "{id} successful final stack");
+    } else {
+        assert_eq!(
+            guest.status(),
+            GuestExecutionStatus::GuestException,
+            "{id} status"
+        );
+        let preserved = match id {
+            "M02" => vec![U256::from(32)],
+            "M04" => vec![U256::from(42), U256::ZERO],
+            "M06" => vec![U256::from(32), U256::ZERO],
+            "M13" | "M14" | "M16" => vec![],
+            "M15" | "M17" => vec![U256::ZERO],
+            "M24" => vec![U256::from(1), U256::MAX],
+            "M25" => vec![U256::ZERO, U256::MAX],
+            _ => panic!("{id}: missing Ferreth failure stack"),
+        };
+        assert_eq!(guest.stack(), preserved, "{id} Ferreth failure stack");
+    }
+    let reference_memory = interpreter.memory.slice_len(0, memory_bytes);
+    compare_active_memory(id, &bytes, limit, &observed, &reference_memory);
+    println!(
+        "{id} Ferreth reason={reason:?} settled={} output=0x{} stack={:?} body={} publisher={} reference_memory=0x{}",
+        guest.remaining_gas(),
+        hex::encode(guest.return_data()),
+        guest.stack(),
+        observed.instruction_metrics().opcode_body(),
+        observed.instruction_metrics().guest_termination(),
+        hex::encode(&*reference_memory),
+    );
+}
+
+// The public frame owns its returned bytes, gas, stack and reason from one
+// run. Active guest memory is private. Replay the identical verified image
+// solely to observe the active extent and bytes before disposal.
+fn compare_active_memory(
+    id: &str,
+    bytecode: &[u8],
+    limit: u64,
+    observed: &OrchestratorResult,
+    reference_memory: &[u8],
+) {
+    let program = compile_evm_bytecode(bytecode).unwrap();
+    assert_eq!(
+        program.machine_code(),
+        observed.machine_code(),
+        "{id} image"
+    );
+    let mut executor = RvemuExecutor::new().unwrap();
+    executor.load_code(program.machine_code()).unwrap();
+    executor
+        .write_memory(program.exit_pc(), &0x0010_0073_u32.to_le_bytes())
+        .unwrap();
+    initialize_guest_state(&mut executor, limit).unwrap();
+    let n = program.instruction_limit();
+    let body = executor
+        .execute_until(program.entry_pc(), program.termination_entry_pcs(), n)
+        .unwrap();
+    let terminal = executor
+        .execute(
+            body.exit_pc,
+            program.exit_pc(),
+            n - body.executed_instructions,
+        )
+        .unwrap();
+    let metrics = observed.instruction_metrics();
+    assert_eq!(
+        body.executed_instructions,
+        metrics.opcode_body(),
+        "{id} replay body"
+    );
+    assert_eq!(
+        terminal.executed_instructions,
+        metrics.guest_termination(),
+        "{id} replay publisher"
+    );
+
+    let mut active_words = [0; 8];
+    executor
+        .read_memory(METADATA_REGION.start() + 0x38, &mut active_words)
+        .unwrap();
+    let words = u64::from_le_bytes(active_words);
+    assert_eq!(
+        words * 32,
+        reference_memory.len() as u64,
+        "{id} replay active extent"
+    );
+    let mut memory = vec![0; reference_memory.len()];
+    executor
+        .read_memory(EVM_STACK_REGION.end(), &mut memory)
+        .unwrap();
+    assert_eq!(memory, reference_memory, "{id} replay active bytes");
 }
 
 // Each row pins the raw result, remaining gas, active bytes, and post-step PC.

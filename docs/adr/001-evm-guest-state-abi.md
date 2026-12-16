@@ -416,7 +416,32 @@ pre-fetch sentinel completion before accepting the marker. It validates
 window and returns a typed host capacity error. EVM publishers leave the
 marker zero. Executor failures take precedence over terminal metadata.
 Malformed publication and metadata reads follow distinct error paths.
-The success reason and RETURN descriptor remain reserved for the next increment.
+Checkpoint 3 uses the reserved reason and range fields as described below.
+
+### First Coin RETURN publication and extraction
+
+The verified STOP/EOF publisher writes success reason 1 at `+0x40`.
+The verified RETURN publisher writes reason 2 and the exact byte offset
+relative to the EVM memory base and byte length at `+0x48` and `+0x50`.
+Empty RETURN publishes `(0,0)`. Both success routes preserve the initialized
+zero exception code and zero resource marker, publish live `s1` and remaining
+gas, write NORMAL status last, and jump to the pre-fetch sentinel. STOP/EOF
+leaves the initialized zero range. Exceptions leave the reason and range
+zero. The resource publisher keeps its tagged-word and RUNNING contract.
+
+The canonical host accepts output only after the observed verified publisher
+and sentinel. It checks the terminal reason, status, code, gas and stack
+pointers. The checked relative and physical endpoints must lie within the
+active extent and the usable bound window. The length must fit the host
+buffer representation. The host reserves storage fallibly and copies the
+exact bytes into a `Vec<u8>` while the executor is alive. Empty ranges require
+no output memory reads. Allocation failure, output read failure, metadata
+access failure and malformed publication remain typed host errors. The
+validated buffer owns its bytes after executor disposal. The public
+`GuestResult` exposes success reason and bytes independently. Exceptions
+have no success reason. The low-level legacy result reader requires
+canonical orchestration for a RETURN range.
+[Accepted layout and extraction contract](../research/first-memory-architecture.md#return-range-and-extraction)
 
 ## 7. Error Handling
 

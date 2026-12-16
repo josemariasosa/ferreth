@@ -30,10 +30,10 @@ fn assert_publishers(code: &[u8], pcs: &[u64], mut offset: usize, roles: &[Publi
         let prefix = [0x8004_0313_u32, 0x8003_0313, 0x0093_3823];
         let stores: &[u32] = match role {
             Normal => &[
-                0x0003_3423,
                 0x0203_3283,
                 0x0253_3423,
                 0x0010_0293,
+                0x0453_3023,
                 0x0053_3023,
             ],
             Underflow | Overflow | OutOfGas => &[

@@ -153,7 +153,7 @@ pub(crate) fn generate_symbolic_mstore(
     SymbolicFragment::new(source, entry, externals, locals, Fragment::Mstore)
 }
 
-fn emit_constant(source: &mut String, value: u64, chunks: u32) {
+pub(super) fn emit_constant(source: &mut String, value: u64, chunks: u32) {
     debug_assert!(value >> (11 * chunks) == 0);
     let first = value >> (11 * (chunks - 1));
     writeln!(source, "    addi t2, zero, {first}").unwrap();
@@ -163,7 +163,7 @@ fn emit_constant(source: &mut String, value: u64, chunks: u32) {
     }
 }
 
-fn emit_cost(source: &mut String, words: &str, result: &str) {
+pub(super) fn emit_cost(source: &mut String, words: &str, result: &str) {
     writeln!(
         source,
         "    mulhu a5, {words}, {words}

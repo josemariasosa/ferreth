@@ -16,6 +16,7 @@ pub enum Instruction {
     Dup1,
     Gas,
     Mstore,
+    Return,
 }
 
 /// One decoded EVM instruction with source metadata for compiler diagnostics.
@@ -39,6 +40,9 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Dup1 {
+        offset: usize,
+    },
+    Return {
         offset: usize,
     },
     Mstore {
@@ -89,7 +93,7 @@ impl std::error::Error for DecodeError {}
 /// Projects the execution decoder's Cancun subset into [`Instruction`] values.
 /// Use [`decode_detailed`] to retain opcodes and byte offsets.
 ///
-/// Decoding ends at the first `STOP`, so bytes after it are unreachable and
+/// Decoding ends at the first `STOP` or `RETURN`, so bytes after it are unreachable and
 /// intentionally not interpreted as EVM instructions.
 pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
     decode_detailed(bytecode).map(|instructions| {
@@ -102,6 +106,7 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Sub { .. } => Instruction::Sub,
                 DecodedInstruction::Pop { .. } => Instruction::Pop,
                 DecodedInstruction::Dup1 { .. } => Instruction::Dup1,
+                DecodedInstruction::Return { .. } => Instruction::Return,
                 DecodedInstruction::Mstore { .. } => Instruction::Mstore,
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
             })
@@ -124,6 +129,7 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             0x01 => DecodedInstruction::Add { offset },
             0x03 => DecodedInstruction::Sub { offset },
             0x50 => DecodedInstruction::Pop { offset },
+            0xf3 => DecodedInstruction::Return { offset },
             0x52 => DecodedInstruction::Mstore { offset },
             0x5a => DecodedInstruction::Gas { offset },
             0x80 => DecodedInstruction::Dup1 { offset },
@@ -143,9 +149,12 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             }
             _ => return Err(DecodeError::UnsupportedOpcode { offset, opcode }),
         };
-        let is_stop = matches!(instruction, DecodedInstruction::Stop { .. });
+        let is_terminal = matches!(
+            instruction,
+            DecodedInstruction::Stop { .. } | DecodedInstruction::Return { .. }
+        );
         instructions.push(instruction);
-        if is_stop {
+        if is_terminal {
             break;
         }
     }

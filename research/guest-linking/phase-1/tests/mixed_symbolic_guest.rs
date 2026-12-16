@@ -31,7 +31,9 @@ fn entry_name(op: Instruction, index: usize) -> String {
         Instruction::Push(_) => format!("guest_push1_{index}"),
         Instruction::Pop => format!("guest_pop_{index}"),
         Instruction::Dup1 => format!("guest_dup1_{index}"),
-        Instruction::Gas | Instruction::Mstore => panic!("{op:?} is outside this replay subset"),
+        Instruction::Gas | Instruction::Mstore | Instruction::Return => {
+            panic!("{op:?} is outside this replay subset")
+        }
         Instruction::Add | Instruction::Sub => format!("guest_arithmetic_{index}"),
     }
 }
@@ -114,7 +116,7 @@ fn experimental_source(ops: &[Instruction]) -> String {
     jal zero, {OVERFLOW}"#
             )
             .unwrap(),
-            Instruction::Gas | Instruction::Mstore => {
+            Instruction::Gas | Instruction::Mstore | Instruction::Return => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {
@@ -302,7 +304,7 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 Instruction::Push(_) => 44,
                 Instruction::Pop => 16,
                 Instruction::Dup1 => 64,
-                Instruction::Gas | Instruction::Mstore => {
+                Instruction::Gas | Instruction::Mstore | Instruction::Return => {
                     panic!("{op:?} is outside this replay subset")
                 }
                 Instruction::Add | Instruction::Sub => 172,
@@ -399,7 +401,7 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                     [under, over]
                 );
             }
-            Instruction::Gas | Instruction::Mstore => {
+            Instruction::Gas | Instruction::Mstore | Instruction::Return => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {
@@ -480,7 +482,8 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
         assert!(sites.insert(pc), "duplicate publisher site for {name}");
         let prefix = [0x8004_0313_u32, 0x8003_0313, 0x0093_3823];
         let code_words: &[u32] = match name {
-            NORMAL => &[0x0003_3423],
+            NORMAL if experimental => &[0x0003_3423],
+            NORMAL => &[],
             OVERFLOW => &[0x0010_0293, 0x0053_3423],
             UNDERFLOW => &[0x0020_0293, 0x0053_3423],
             OOG => &[0x0030_0293, 0x0053_3423],
@@ -502,7 +505,9 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
             .iter()
             .chain(code_words)
             .chain(gas_words)
-            .chain(&[status, 0x0053_3023, 0xffc3_0067])
+            .chain(std::iter::once(&status))
+            .chain((!experimental && name == NORMAL).then_some(&0x0453_3023))
+            .chain(&[0x0053_3023, 0xffc3_0067])
             .flat_map(|word| word.to_le_bytes())
             .collect();
         expected_pc += words.len() as u64;

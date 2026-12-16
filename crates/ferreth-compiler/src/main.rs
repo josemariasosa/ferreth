@@ -67,6 +67,15 @@ fn execute(args: &[String]) -> ExitCode {
             let guest = result.guest_result();
             println!("Decoded instructions: {instructions:?}");
             println!("Final status: {:?}", guest.status());
+            if let Some(reason) = guest.success_reason() {
+                println!("Success reason: {reason:?}");
+                if reason == ferreth_compiler::rv64::guest::GuestSuccessReason::Return {
+                    if let Err(error) = print_return_data(guest.return_data()) {
+                        eprintln!("could not write return data: {error}");
+                        return ExitCode::FAILURE;
+                    }
+                }
+            }
             if guest.status() == GuestExecutionStatus::GuestException {
                 let code = guest.exception_code();
                 let name = match code {
@@ -107,6 +116,16 @@ fn execute(args: &[String]) -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn print_return_data(bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut stdout = std::io::stdout().lock();
+    write!(stdout, "Return data: 0x")?;
+    for &byte in bytes {
+        write!(stdout, "{byte:02x}")?;
+    }
+    writeln!(stdout)
 }
 
 /// Prints static Cancun disassembly, including instructions beyond `STOP`.

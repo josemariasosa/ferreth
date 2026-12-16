@@ -76,7 +76,7 @@ fn cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input() {
         );
         assert_eq!(
             cli_stdout("execute", bytecode, &["--gas", "4"]),
-            "Decoded instructions: [Push(171), Stop]\nFinal status: Normal\nInitial frame gas: 4\nRemaining frame gas: 1\nGross gas used: 3\nFinal stack: [171]\nDynamic RV64 instruction count: 27\n"
+            "Decoded instructions: [Push(171), Stop]\nFinal status: Normal\nSuccess reason: Stop\nInitial frame gas: 4\nRemaining frame gas: 1\nGross gas used: 3\nFinal stack: [171]\nDynamic RV64 instruction count: 27\n"
         );
     }
     assert_eq!(
@@ -85,7 +85,7 @@ fn cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input() {
     );
     assert_eq!(
         cli_stdout("execute", "", &["--gas", "0"]),
-        "Decoded instructions: []\nFinal status: Normal\nInitial frame gas: 0\nRemaining frame gas: 0\nGross gas used: 0\nFinal stack: []\nDynamic RV64 instruction count: 9\n"
+        "Decoded instructions: []\nFinal status: Normal\nSuccess reason: Stop\nInitial frame gas: 0\nRemaining frame gas: 0\nGross gas used: 0\nFinal stack: []\nDynamic RV64 instruction count: 9\n"
     );
 }
 
@@ -199,7 +199,7 @@ fn cli_show_rv64_preserves_failure_diagnostics() {
 
 #[test]
 fn cli_reports_normal_and_exceptional_frame_results() {
-    let normal = "Decoded instructions: [Gas, Stop]\nFinal status: Normal\nInitial frame gas: 2\nRemaining frame gas: 0\nGross gas used: 2\nFinal stack: [0]\nDynamic RV64 instruction count: 27\n";
+    let normal = "Decoded instructions: [Gas, Stop]\nFinal status: Normal\nSuccess reason: Stop\nInitial frame gas: 2\nRemaining frame gas: 0\nGross gas used: 2\nFinal stack: [0]\nDynamic RV64 instruction count: 27\n";
     for budget in ["2", "0x2"] {
         assert_eq!(cli_stdout("execute", "5a00", &["--gas", budget]), normal);
     }
@@ -263,7 +263,7 @@ fn cli_passes_resolved_budget_to_guest() {
     ] {
         assert_eq!(
             cli_stdout("execute", "00", args),
-            format!("Decoded instructions: [Stop]\nFinal status: Normal\nInitial frame gas: {expected}\nRemaining frame gas: {expected}\nGross gas used: 0\nFinal stack: []\nDynamic RV64 instruction count: 10\n")
+            format!("Decoded instructions: [Stop]\nFinal status: Normal\nSuccess reason: Stop\nInitial frame gas: {expected}\nRemaining frame gas: {expected}\nGross gas used: 0\nFinal stack: []\nDynamic RV64 instruction count: 10\n")
         );
     }
 }
@@ -537,7 +537,7 @@ fn gas_image_and_cli_default_are_budget_independent() {
     );
     assert_eq!(
         default,
-        "Decoded instructions: [Gas, Stop]\nFinal status: Normal\nInitial frame gas: 18446744073709551615\nRemaining frame gas: 18446744073709551613\nGross gas used: 2\nFinal stack: [18446744073709551613]\nDynamic RV64 instruction count: 27\n"
+        "Decoded instructions: [Gas, Stop]\nFinal status: Normal\nSuccess reason: Stop\nInitial frame gas: 18446744073709551615\nRemaining frame gas: 18446744073709551613\nGross gas used: 2\nFinal stack: [18446744073709551613]\nDynamic RV64 instruction count: 27\n"
     );
 }
 

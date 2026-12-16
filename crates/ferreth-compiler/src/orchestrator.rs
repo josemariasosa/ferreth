@@ -11,8 +11,9 @@ use crate::{
     rv64::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
         guest::{
-            initialize_guest_state, read_guest_result, read_resource_request, write_evm_word,
-            GuestInitializationError, GuestMemoryError, GuestResult, GuestResultError,
+            initialize_guest_state, read_guest_result, read_resource_request,
+            read_verified_guest_result, write_evm_word, GuestInitializationError, GuestMemoryError,
+            GuestResult, GuestResultError, GuestTerminalRoute,
         },
         memory::{
             LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC, UNASSIGNED_REGION,
@@ -271,9 +272,10 @@ pub fn execute_guest_dup1_with_initial_stack(
 ///
 /// The verified RV64 program owns the stack and charges each positive-cost
 /// opcode before stack validation. STOP and EOF complete without an additional
-/// charge. A validated guest exception is returned in the result with zero
-/// settled remaining gas. Compilation, executor, and result validation
-/// failures return [`OrchestratorError`].
+/// charge. RETURN pays for memory expansion and yields owned return bytes.
+/// A validated guest exception has zero settled remaining gas and no success
+/// reason. Compilation, executor, validation and extraction failures return
+/// [`OrchestratorError`].
 pub fn execute_guest_evm_bytecode(
     bytecode: &[u8],
     gas_limit: u64,
@@ -315,16 +317,15 @@ fn execute_verified_program(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    let resource_pc = image.resource_pc();
-    let available_words = image.available_words();
-    let (machine_code, publisher_pcs) = image.into_execution_parts(window_bytes)?;
+    let parts = image.into_execution_parts(window_bytes)?;
     execute_program(
         assembly,
-        machine_code,
+        parts.bytes,
         PublisherStops {
-            entries: &publisher_pcs,
-            resource_pc,
-            available_words,
+            entries: &parts.publisher_pcs,
+            terminal_routes: Some(&parts.terminal_routes),
+            resource_pc: parts.resource_pc,
+            available_words: parts.available_words,
         },
         initial_stack,
         gas_limit,
@@ -333,6 +334,7 @@ fn execute_verified_program(
 
 struct PublisherStops<'a> {
     entries: &'a [u64],
+    terminal_routes: Option<&'a [Option<GuestTerminalRoute>]>,
     resource_pc: Option<u64>,
     available_words: u64,
 }
@@ -350,6 +352,7 @@ fn execute_raw_program(
         machine_code,
         PublisherStops {
             entries: termination_entry_pcs,
+            terminal_routes: None,
             resource_pc: None,
             available_words: 0,
         },
@@ -408,7 +411,25 @@ fn execute_program(
             available_words: stops.available_words,
         });
     }
-    let guest_result = read_guest_result(&mut executor, &termination_report, gas_limit)?;
+    let guest_result = if let Some(routes) = stops.terminal_routes {
+        let route = stops
+            .entries
+            .iter()
+            .zip(routes)
+            .find_map(|(&pc, &route)| (pc == body_report.exit_pc).then_some(route).flatten())
+            .ok_or(OrchestratorError::Link {
+                description: "missing verified EVM terminal route".into(),
+            })?;
+        read_verified_guest_result(
+            &mut executor,
+            &termination_report,
+            gas_limit,
+            route,
+            stops.available_words,
+        )?
+    } else {
+        read_guest_result(&mut executor, &termination_report, gas_limit)?
+    };
     let total = body_report
         .executed_instructions
         .checked_add(termination_report.executed_instructions)
@@ -607,3 +628,6 @@ mod tests {
 
 #[cfg(test)]
 mod mstore_tests;
+
+#[cfg(test)]
+mod return_tests;

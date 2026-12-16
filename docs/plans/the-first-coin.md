@@ -90,7 +90,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
-  3. Verified RETURN, owned extraction and public reporting.
+  3. [Verified RETURN, owned extraction and public reporting](#checkpoint-3-implementation-and-qualification-plan).
   4. Combined qualification.
 
 ### Checkpoint 2 implementation and qualification plan
@@ -326,3 +326,7 @@ commands, RED/GREEN evidence, structural diffstat, fragment and publisher
 sizes, API changes, lockfile comparison and limitations. Update ADRs, the
 Cancun opcode matrix, CLI runbook and bitácora with the qualified scope.
 Submit the candidate for maintainer acceptance.
+
+The candidate adds the verified opcode, publication, owned extraction and
+reporting described above. Independent review and maintainer acceptance are pending.
+[Implementation evidence and limitations](../bitacora/2026-12-16.md#checkpoint-3-qualification)

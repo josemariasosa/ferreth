@@ -33,6 +33,12 @@ pub const GUEST_METADATA_ENCODED_SIZE: usize = 48;
 /// Offset of the tagged resource publication word.
 pub(crate) const GUEST_METADATA_RESOURCE_OFFSET: usize = 0x30;
 /// Size of the full initialized metadata record, including the memory fields.
+const ACTIVE_WORDS_OFFSET: usize = 0x38;
+const SUCCESS_REASON_OFFSET: usize = 0x40;
+const RETURN_OFFSET: usize = 0x48;
+const RETURN_LENGTH_OFFSET: usize = 0x50;
+const RETURN_FIELDS_SIZE: usize = 0x20;
+
 pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 88;
 
 /// Exact byte width of one EVM word in guest memory.
@@ -554,9 +560,30 @@ impl PublishedGuestMetadata {
 pub struct GuestResult {
     metadata: PublishedGuestMetadata,
     stack: Vec<U256>,
+    success_reason: Option<GuestSuccessReason>,
+    return_data: Vec<u8>,
+}
+
+/// Reason a frame with normal status completed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GuestSuccessReason {
+    /// Explicit STOP or end of bytecode.
+    Stop,
+    /// RETURN, including a zero-length payload.
+    Return,
 }
 
 impl GuestResult {
+    /// The successful terminal reason. Guest exceptions have no success reason.
+    pub const fn success_reason(&self) -> Option<GuestSuccessReason> {
+        self.success_reason
+    }
+
+    /// Exact bytes from RETURN, owned independently of the executor.
+    pub fn return_data(&self) -> &[u8] {
+        &self.return_data
+    }
+
     /// Settled remaining frame gas published by the guest.
     pub const fn remaining_gas(&self) -> u64 {
         self.metadata.metadata.published_remaining
@@ -611,6 +638,14 @@ pub enum GuestResultError {
         published_s1: u64,
         live_s1: u64,
     },
+    ReturnAllocation {
+        length: usize,
+    },
+    ReturnRead {
+        address: u64,
+        length: usize,
+        error: ExecutorError,
+    },
     StackWord {
         slot_index: usize,
         error: GuestMemoryError,
@@ -636,6 +671,17 @@ impl fmt::Display for GuestResultError {
             } => write!(
                 f,
                 "published final s1 0x{published_s1:016x} does not match live s1 0x{live_s1:016x}"
+            ),
+            Self::ReturnAllocation { length } => {
+                write!(f, "could not allocate {length} return bytes")
+            }
+            Self::ReturnRead {
+                address,
+                length,
+                error,
+            } => write!(
+                f,
+                "could not read {length} return bytes at {address:#x}: {error}"
             ),
             Self::StackWord { slot_index, error } => {
                 write!(
@@ -669,6 +715,9 @@ impl From<GuestMetadataError> for GuestResultError {
 
 /// Reads and validates a terminal EVM guest result after a successful run.
 ///
+/// This low-level reader handles legacy, STOP/EOF and exceptional results.
+/// Returned byte ranges require the canonical verified orchestration path.
+///
 /// Supply the actual terminal [`ExecutionReport`] from this executor running
 /// a trusted image with the original host budget and ABI initialization.
 /// This reader checks the reported sentinel, metadata, and stack registers.
@@ -682,6 +731,29 @@ pub fn read_guest_result(
     execution_report: &ExecutionReport,
     original_limit: u64,
 ) -> Result<GuestResult, GuestResultError> {
+    let result = read_guest_result_prefix(executor, execution_report, original_limit)?;
+    let mut encoded = [0; 8];
+    executor.read_memory(
+        METADATA_REGION.start() + SUCCESS_REASON_OFFSET as u64,
+        &mut encoded,
+    )?;
+    let reason = u64::from_le_bytes(encoded);
+    match (result.status(), reason) {
+        (GuestExecutionStatus::Normal, 0 | 1) | (GuestExecutionStatus::GuestException, 0) => {
+            Ok(result)
+        }
+        _ => Err(GuestMetadataError::UnboundSuccessReason(reason).into()),
+    }
+}
+
+fn read_guest_result_prefix(
+    executor: &mut impl Rv64Executor,
+    execution_report: &ExecutionReport,
+    original_limit: u64,
+) -> Result<GuestResult, GuestResultError> {
+    if execution_report.exit_pc != super::memory::EXIT_PC {
+        return Err(GuestMetadataError::ExitBoundaryNotVerified.into());
+    }
     METADATA_REGION.validate_aligned_access(
         METADATA_REGION.start(),
         GUEST_METADATA_ENCODED_SIZE,
@@ -690,10 +762,7 @@ pub fn read_guest_result(
     let mut encoded_metadata = [0; GUEST_METADATA_ENCODED_SIZE];
     executor.read_memory(METADATA_REGION.start(), &mut encoded_metadata)?;
     let metadata = GuestMetadata::decode(&encoded_metadata)?;
-    let published_metadata = metadata.validate_published_terminal(
-        execution_report.exit_pc == super::memory::EXIT_PC,
-        original_limit,
-    )?;
+    let published_metadata = metadata.validate_published_terminal(true, original_limit)?;
 
     let expected_s0 = EVM_STACK_REGION.start();
     let live_s0 = executor.read_register(IntegerRegister::EVM_STACK_BASE);
@@ -725,7 +794,121 @@ pub fn read_guest_result(
     Ok(GuestResult {
         metadata: published_metadata,
         stack,
+        success_reason: (published_metadata.status() == GuestExecutionStatus::Normal)
+            .then_some(GuestSuccessReason::Stop),
+        return_data: Vec::new(),
     })
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum GuestTerminalRoute {
+    Stop,
+    Return,
+    Exception(u64),
+}
+
+pub(crate) fn read_verified_guest_result(
+    executor: &mut impl Rv64Executor,
+    execution_report: &ExecutionReport,
+    original_limit: u64,
+    route: GuestTerminalRoute,
+    available_words: u64,
+) -> Result<GuestResult, GuestResultError> {
+    let mut result = read_guest_result_prefix(executor, execution_report, original_limit)?;
+    let mut fields = [0; RETURN_FIELDS_SIZE];
+    executor.read_memory(
+        METADATA_REGION.start() + ACTIVE_WORDS_OFFSET as u64,
+        &mut fields,
+    )?;
+    let (reason, range) = validate_return_fields(
+        &fields,
+        route,
+        result.status(),
+        result.exception_code(),
+        available_words,
+    )?;
+    result.success_reason = reason;
+    if let Some((address, length)) = range {
+        result.return_data = extract_return_data(
+            address,
+            length,
+            |buffer, length| buffer.try_reserve_exact(length).map_err(|_| ()),
+            |address, buffer| executor.read_memory(address, buffer),
+        )?;
+    }
+    Ok(result)
+}
+
+type ValidatedReturnFields = (Option<GuestSuccessReason>, Option<(u64, usize)>);
+
+fn validate_return_fields(
+    fields: &[u8; RETURN_FIELDS_SIZE],
+    route: GuestTerminalRoute,
+    status: GuestExecutionStatus,
+    exception_code: u64,
+    available_words: u64,
+) -> Result<ValidatedReturnFields, GuestMetadataError> {
+    let active_words = read_u64(fields, 0);
+    let reason = read_u64(fields, SUCCESS_REASON_OFFSET - ACTIVE_WORDS_OFFSET);
+    let offset = read_u64(fields, RETURN_OFFSET - ACTIVE_WORDS_OFFSET);
+    let length = read_u64(fields, RETURN_LENGTH_OFFSET - ACTIVE_WORDS_OFFSET);
+    let invalid = GuestMetadataError::InvalidReturnPublication {
+        reason,
+        offset,
+        length,
+        active_words,
+    };
+    if active_words > available_words {
+        return Err(invalid);
+    }
+    let reason = match (route, status, reason, offset, length) {
+        (GuestTerminalRoute::Stop, GuestExecutionStatus::Normal, 1, 0, 0) => {
+            return Ok((Some(GuestSuccessReason::Stop), None));
+        }
+        (GuestTerminalRoute::Exception(code), GuestExecutionStatus::GuestException, 0, 0, 0)
+            if code == exception_code =>
+        {
+            return Ok((None, None))
+        }
+        (GuestTerminalRoute::Return, GuestExecutionStatus::Normal, 2, 0, 0) => {
+            return Ok((Some(GuestSuccessReason::Return), None));
+        }
+        (GuestTerminalRoute::Return, GuestExecutionStatus::Normal, 2, _, 1..) => {
+            GuestSuccessReason::Return
+        }
+        _ => return Err(invalid),
+    };
+    let active_bytes = active_words.checked_mul(EVM_WORD_SIZE).ok_or(invalid)?;
+    let usable_bytes = available_words.checked_mul(EVM_WORD_SIZE).ok_or(invalid)?;
+    let end = offset.checked_add(length).ok_or(invalid)?;
+    if end > active_bytes || end > usable_bytes {
+        return Err(invalid);
+    }
+    let base = EVM_STACK_REGION.end();
+    let address = base.checked_add(offset).ok_or(invalid)?;
+    base.checked_add(end).ok_or(invalid)?;
+    let length = usize::try_from(length).map_err(|_| invalid)?;
+    if length > isize::MAX as usize {
+        return Err(invalid);
+    }
+    Ok((Some(reason), Some((address, length))))
+}
+
+fn extract_return_data(
+    address: u64,
+    length: usize,
+    reserve: impl FnOnce(&mut Vec<u8>, usize) -> Result<(), ()>,
+    read: impl FnOnce(u64, &mut [u8]) -> Result<(), ExecutorError>,
+) -> Result<Vec<u8>, GuestResultError> {
+    let mut buffer = Vec::new();
+    reserve(&mut buffer, length).map_err(|()| GuestResultError::ReturnAllocation { length })?;
+    buffer.resize(length, 0);
+    read(address, &mut buffer).map_err(|error| GuestResultError::ReturnRead {
+        address,
+        length,
+        error,
+    })?;
+    Ok(buffer)
 }
 
 /// Interpret the resource marker before reading a completed EVM result.
@@ -794,6 +977,13 @@ pub enum GuestMetadataError {
     },
     ExceptionalRemainingGas(u64),
     ExitBoundaryNotVerified,
+    UnboundSuccessReason(u64),
+    InvalidReturnPublication {
+        reason: u64,
+        offset: u64,
+        length: u64,
+        active_words: u64,
+    },
     InvalidResourcePublication {
         status: u64,
         marker: u64,
@@ -834,6 +1024,12 @@ impl fmt::Display for GuestMetadataError {
                 write!(f, "remaining gas {remaining} exceeds limit {limit}")
             }
             Self::ExceptionalRemainingGas(gas) => write!(f, "exceptional halt retains {gas} gas"),
+            Self::UnboundSuccessReason(reason) => write!(
+                f, "success reason {reason} requires a verified publisher route"
+            ),
+            Self::InvalidReturnPublication { reason, offset, length, active_words } => write!(
+                f, "invalid terminal range offset {offset}, length {length}, reason {reason}, active words {active_words}"
+            ),
             Self::InvalidResourcePublication { status, marker, resource_route } => write!(
                 f, "invalid resource publication {marker:#018x} with EVM status {status} and resource route {resource_route}"
             ),
@@ -1102,3 +1298,6 @@ mod tests {
         assert_eq!(stack_memory, [0xa5_u8; EVM_WORD_ENCODED_SIZE]);
     }
 }
+
+#[cfg(test)]
+mod return_tests;

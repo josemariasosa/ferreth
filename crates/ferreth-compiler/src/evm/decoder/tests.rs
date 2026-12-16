@@ -116,7 +116,7 @@ fn mstore_admission_preserves_push_boundaries_and_first_stop() {
         ]),
     );
     assert_eq!(decode(&[0x52]), Ok(vec![Instruction::Mstore]));
-    for opcode in [0x51, 0x53, 0x59, 0xf3] {
+    for opcode in [0x51, 0x53, 0x59, 0xfd] {
         assert_eq!(
             decode_detailed(&[0x52, opcode]),
             Err(DecodeError::UnsupportedOpcode { offset: 1, opcode }),

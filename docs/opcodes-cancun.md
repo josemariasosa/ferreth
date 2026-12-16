@@ -170,7 +170,7 @@ when changing opcode coverage.
 | `JUMPI` | `0x57` | Unimplemented |
 | `PC` | `0x58` | Unimplemented |
 | `JUMPDEST` | `0x5b` | Unimplemented |
-| `RETURN` | `0xf3` | Unimplemented |
+| `RETURN` | `0xf3` | Implemented |
 | `REVERT` | `0xfd` | Unimplemented |
 | `INVALID` | `0xfe` | Unimplemented |
 | `SELFDESTRUCT` | `0xff` | Unimplemented |

@@ -13,6 +13,7 @@ pub(super) enum Publisher {
     Underflow,
     OutOfGas,
     Resource,
+    Return,
 }
 
 impl Publisher {
@@ -22,6 +23,7 @@ impl Publisher {
             Self::Overflow => "push1_stack_overflow_exit",
             Self::Underflow => "binary_stack_underflow_exit",
             Self::OutOfGas => "out_of_gas_exit",
+            Self::Return => "return_exit",
             Self::Resource => "memory_capacity_exit",
         }
     }
@@ -29,7 +31,7 @@ impl Publisher {
     pub(super) fn assembly(self) -> String {
         let label = self.label();
         if matches!(self, Self::Resource) {
-            // a1 carries the checked, rounded request from MSTORE.
+            // a1 carries the checked, rounded memory request.
             return format!(
                 "{label}:
     addi t1, s0, -2048
@@ -49,7 +51,7 @@ impl Publisher {
              \x20   sd s1, 16(t1)\n"
         );
         let code = match self {
-            Self::Normal => None,
+            Self::Normal | Self::Return => None,
             Self::Resource => unreachable!(),
             Self::Overflow => Some(PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE),
             Self::Underflow => Some(PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE),
@@ -60,15 +62,20 @@ impl Publisher {
             source.push_str("    sd zero, 32(t1)\n    sd zero, 40(t1)\n");
             GuestExecutionStatus::GuestException
         } else {
-            source.push_str("    sd zero, 8(t1)\n    ld t0, 32(t1)\n    sd t0, 40(t1)\n");
+            // Fresh metadata supplies the zero exception code on either success route.
+            source.push_str("    ld t0, 32(t1)\n    sd t0, 40(t1)\n");
+            if matches!(self, Self::Return) {
+                source.push_str("    sd a0, 72(t1)\n    sd a7, 80(t1)\n    addi t0, zero, 2\n");
+                source.push_str("    sd t0, 64(t1)\n");
+            }
             GuestExecutionStatus::Normal
         };
         let status = status.as_u64();
-        writeln!(
-            source,
-            "    addi t0, zero, {status}\n    sd t0, 0(t1)\n    jalr zero, -4(t1)"
-        )
-        .unwrap();
+        writeln!(source, "    addi t0, zero, {status}").unwrap();
+        if matches!(self, Self::Normal) {
+            source.push_str("    sd t0, 64(t1)\n");
+        }
+        source.push_str("    sd t0, 0(t1)\n    jalr zero, -4(t1)\n");
         source
     }
 }

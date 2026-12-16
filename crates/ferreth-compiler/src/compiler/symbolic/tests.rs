@@ -121,8 +121,10 @@ fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Dup1 { .. } => (64, 3),
                 DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => (172, 3),
                 DecodedInstruction::Stop { .. } => return None,
-                DecodedInstruction::Gas { .. } | DecodedInstruction::Mstore { .. } => {
-                    panic!("GAS and MSTORE are outside the stack and arithmetic fixtures")
+                DecodedInstruction::Gas { .. }
+                | DecodedInstruction::Mstore { .. }
+                | DecodedInstruction::Return { .. } => {
+                    panic!("GAS, MSTORE and RETURN are outside the stack and arithmetic fixtures")
                 }
             };
             let site = at;
@@ -146,10 +148,10 @@ fn observe_publication(
     entry: u64,
     words: u64,
 ) -> (ExecutionReport, Vec<[u8; GUEST_METADATA_ENCODED_SIZE]>) {
-    // Check store words even when writing the initialized value makes a
-    // store invisible in the byte snapshots (e.g. normal exception code 0).
+    // Check the publisher stores independently of the prefix snapshots,
+    // which do not include the success reason.
     let stores = if words == 9 {
-        [(8, 0x0093_3823), (12, 0x0003_3423), (28, 0x0053_3023)]
+        [(8, 0x0093_3823), (24, 0x0453_3023), (28, 0x0053_3023)]
     } else {
         [(8, 0x0093_3823), (16, 0x0053_3423), (32, 0x0053_3023)]
     };
@@ -858,12 +860,12 @@ fn normal_publisher_writes_remaining_before_status() {
         );
         assert_eq!(trace[0], record(GuestExecutionStatus::Running, u64::MAX));
         assert_eq!(
-            &trace[0..6],
-            &[record(GuestExecutionStatus::Running, u64::MAX); 6]
+            &trace[0..5],
+            &[record(GuestExecutionStatus::Running, u64::MAX); 5]
         );
         assert_eq!(
-            &trace[6..8],
-            &[record(GuestExecutionStatus::Running, limit); 2]
+            &trace[5..8],
+            &[record(GuestExecutionStatus::Running, limit); 3]
         );
         assert_eq!(
             trace[trace.len() - 2],
@@ -1143,3 +1145,5 @@ mod verifier_data_path {
 }
 
 mod mstore;
+
+mod evm_return;

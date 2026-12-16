@@ -159,7 +159,7 @@ fn encode_program(program: &[Instruction]) -> Vec<u8> {
             }
             Add => bytecode.push(Opcode::Add.evm_byte()),
             Sub => bytecode.push(Opcode::Sub.evm_byte()),
-            Instruction::Gas | Instruction::Mstore => {
+            Instruction::Gas | Instruction::Mstore | Instruction::Return => {
                 panic!("{instruction:?} is outside this replay subset")
             }
             Instruction::Pop => panic!("PUSH32 migration contains unexpected POP"),

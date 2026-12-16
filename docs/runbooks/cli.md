@@ -68,14 +68,21 @@ exit 1.
 Both `execute` and `decode` accept zero or more pairs of ASCII digits
 `0–9`, `a–f`, or `A–F` in `--bytecode`. Pass an empty string as `''`.
 Odd lengths, whitespace, signs, prefixes such as `0x`, and non-ASCII
-characters are invalid. During execution decoding, the first `STOP` ends
-the program. Trailing bytecode text must still satisfy the hex grammar.
+characters are invalid. During execution decoding, the first `STOP` or `RETURN`
+ends the program. Trailing bytecode text must still satisfy the hex grammar.
 Missing trailing PUSH immediate bytes are zero-padded.
 
 Place an optional `--gas` after the bytecode argument. The budget is an
 unsigned 64-bit value in decimal or hexadecimal with a lowercase `0x`
 prefix. For example, `--gas 2` and `--gas 0x2` are equivalent. Omitting
 `--gas` uses `u64::MAX` (18446744073709551615).
+
+Successful frames report `Success reason: Stop` for STOP/EOF or
+`Success reason: Return` for RETURN. The latter also reports `Return data:`
+followed by an exact lowercase hex value, including `0x` for an empty
+return. Guest exceptions report their exception name and code with no
+success reason. Host validation or extraction failures exit with status 1
+and report the error on stderr.
 
 Add `--show-rv64` after the bytecode argument, either before or after the
 optional `--gas U64`. The CLI appends the complete linked RV64 assembly,
@@ -95,6 +102,7 @@ cargo run --frozen -p ferreth-compiler -- execute --bytecode 5a00 --gas 0x2
 ```text
 Decoded instructions: [Gas, Stop]
 Final status: Normal
+Success reason: Stop
 Initial frame gas: 2
 Remaining frame gas: 0
 Gross gas used: 2
@@ -176,7 +184,7 @@ stderr. The RV64 limit is internal to the CLI.
 | Canonical Cancun frame decoding and execution | [Cancun coverage matrix](../opcodes-cancun.md) |
 | Static disassembly | Broader Cancun opcode inventory, including bytes outside the execution subset |
 
-Canonical execution meters Cancun frames including MSTORE expansion. An
-affordable MSTORE past the usable memory window reports the requested and
+Canonical execution meters Cancun frames including MSTORE and RETURN
+expansion. An affordable memory request past the usable window reports the requested and
 available words on stderr and exits with status 1. Transaction intrinsic gas,
 refunds, jumps, storage and calls are outside the milestone. [ADR-002](../adr/002-cancun-evm-gas-metering.md)

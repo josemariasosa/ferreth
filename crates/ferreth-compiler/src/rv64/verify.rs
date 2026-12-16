@@ -1,11 +1,19 @@
 //! Final-image instruction and layout checks for the symbolic guest composer.
 
+mod evm_return;
 mod mstore;
 
-use crate::{evm::opcodes::push_width, DecodedInstruction};
+use crate::{
+    compiler::{
+        OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
+        PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
+    },
+    evm::opcodes::push_width,
+    DecodedInstruction,
+};
 
 use super::{
-    guest::GUEST_STATE_ENCODED_SIZE,
+    guest::{GuestTerminalRoute, GUEST_STATE_ENCODED_SIZE},
     memory::{
         validate_evm_stack_layout, validate_generated_code, EvmMemoryWindow, LayoutError, ENTRY_PC,
         METADATA_REGION, RV64_INSTRUCTION_SIZE,
@@ -40,6 +48,7 @@ pub(crate) enum Fragment {
     MeteredArithmetic(ArithmeticCore),
     Stop,
     Mstore,
+    Return,
 }
 
 #[derive(Clone, Copy)]
@@ -145,6 +154,15 @@ pub(crate) struct VerifiedImage {
     publisher_pcs: Vec<u64>,
     window: EvmMemoryWindow,
     resource_pc: Option<u64>,
+    terminal_routes: Vec<Option<GuestTerminalRoute>>,
+}
+
+pub(crate) struct VerifiedExecutionParts {
+    pub bytes: Vec<u8>,
+    pub publisher_pcs: Vec<u64>,
+    pub terminal_routes: Vec<Option<GuestTerminalRoute>>,
+    pub resource_pc: Option<u64>,
+    pub available_words: u64,
 }
 
 impl VerifiedImage {
@@ -167,6 +185,7 @@ impl VerifiedImage {
         let mut underflow = false;
         let mut overflow = false;
         let mut resource = false;
+        let mut has_return = false;
         for fragment in fragments.clone() {
             match fragment {
                 Fragment::MeteredPush0
@@ -177,6 +196,11 @@ impl VerifiedImage {
                 Fragment::MeteredDup1 => {
                     underflow = true;
                     overflow = true;
+                }
+                Fragment::Return => {
+                    underflow = true;
+                    resource = true;
+                    has_return = true;
                 }
                 Fragment::Mstore => {
                     underflow = true;
@@ -191,23 +215,49 @@ impl VerifiedImage {
             (false, true) => PublisherLayout::SymbolicNormalOverflowOutOfGas,
             (true, true) => PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas,
         };
+        let (return_pc, remaining_pcs) = if has_return {
+            let (&pc, remaining) = publisher_pcs
+                .split_last()
+                .ok_or("missing RETURN publisher")?;
+            (Some(pc), remaining)
+        } else {
+            (None, publisher_pcs.as_slice())
+        };
         let (evm_pcs, capacity) = if resource {
-            let (&resource_pc, evm_pcs) = publisher_pcs
+            let (&resource_pc, evm_pcs) = remaining_pcs
                 .split_last()
                 .ok_or("missing resource publisher")?;
             (evm_pcs, Some((resource_pc, window)))
         } else {
-            (publisher_pcs.as_slice(), None)
+            (remaining_pcs, None)
         };
-        verify_image(&bytes, fragments, layout, evm_pcs, capacity)?;
+        verify_image(&bytes, fragments, layout, evm_pcs, capacity, return_pc)?;
         if capacity.is_some() {
             verify_physical_pc_graph(&bytes)?;
         }
+        let terminal_routes = [
+            Some(GuestTerminalRoute::Stop),
+            underflow.then_some(GuestTerminalRoute::Exception(
+                PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
+            )),
+            overflow.then_some(GuestTerminalRoute::Exception(
+                PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
+            )),
+            (underflow || overflow)
+                .then_some(GuestTerminalRoute::Exception(OUT_OF_GAS_EXCEPTION_CODE)),
+        ]
+        .into_iter()
+        .flatten()
+        .map(Some)
+        .chain(resource.then_some(None))
+        .chain(has_return.then_some(Some(GuestTerminalRoute::Return)))
+        .collect();
         Ok(Self {
             bytes,
             publisher_pcs,
             window,
             resource_pc: capacity.map(|(pc, _)| pc),
+            terminal_routes,
         })
     }
 
@@ -219,18 +269,10 @@ impl VerifiedImage {
         &self.publisher_pcs
     }
 
-    pub(crate) const fn resource_pc(&self) -> Option<u64> {
-        self.resource_pc
-    }
-
-    pub(crate) const fn available_words(&self) -> u64 {
-        self.window.available_words()
-    }
-
     pub(crate) fn into_execution_parts(
         self,
         requested_bytes: u64,
-    ) -> Result<(Vec<u8>, Vec<u64>), LayoutError> {
+    ) -> Result<VerifiedExecutionParts, LayoutError> {
         let requested = EvmMemoryWindow::new(requested_bytes)?;
         if requested != self.window {
             return Err(LayoutError::EvmMemoryWindowMismatch {
@@ -238,7 +280,13 @@ impl VerifiedImage {
                 requested_bytes,
             });
         }
-        Ok((self.bytes, self.publisher_pcs))
+        Ok(VerifiedExecutionParts {
+            bytes: self.bytes,
+            publisher_pcs: self.publisher_pcs,
+            terminal_routes: self.terminal_routes,
+            resource_pc: self.resource_pc,
+            available_words: self.window.available_words(),
+        })
     }
 }
 
@@ -251,7 +299,7 @@ pub(crate) fn verify_final_image(
     layout: PublisherLayout,
     publisher_pcs: &[u64],
 ) -> Result<(), String> {
-    verify_image(bytes, fragments, layout, publisher_pcs, None)
+    verify_image(bytes, fragments, layout, publisher_pcs, None, None)
 }
 
 fn verify_image(
@@ -260,6 +308,7 @@ fn verify_image(
     layout: PublisherLayout,
     publisher_pcs: &[u64],
     capacity: Option<(u64, EvmMemoryWindow)>,
+    return_pc: Option<u64>,
 ) -> Result<(), String> {
     let (normal, overflow, underflow, oog) = match (layout, publisher_pcs) {
         (PublisherLayout::Symbolic, &[normal]) => (normal, None, None, None),
@@ -281,7 +330,22 @@ fn verify_image(
     };
     let mut pc = ENTRY_PC;
     for fragment in fragments {
-        pc = if matches!(fragment, Fragment::Mstore) {
+        pc = if matches!(fragment, Fragment::Return) {
+            let (resource, window) = capacity.ok_or("RETURN requires a resource publisher")?;
+            let next = evm_return::verify_body(
+                &image,
+                pc,
+                window,
+                underflow.ok_or("missing RETURN underflow route")?,
+                oog.ok_or("missing RETURN OOG route")?,
+                resource,
+                return_pc.ok_or("missing RETURN success route")?,
+            )?;
+            if next != normal {
+                return Err("RETURN must end the opcode body".to_owned());
+            }
+            next
+        } else if matches!(fragment, Fragment::Mstore) {
             let (resource_pc, window) = capacity.ok_or("MSTORE requires a resource publisher")?;
             let oog = oog.ok_or("MSTORE requires an OOG publisher")?;
             mstore::verify_body(
@@ -303,6 +367,7 @@ fn verify_image(
         .chain([underflow, overflow].into_iter().flatten())
         .chain(oog)
         .chain(capacity.map(|(entry, _)| (entry, Publisher::Resource)))
+        .chain(return_pc.map(|entry| (entry, Publisher::Return)))
     {
         if entry != pc {
             return Err(format!(
@@ -437,6 +502,7 @@ impl Fragment {
             DecodedInstruction::Dup1 { .. } => Self::MeteredDup1,
             DecodedInstruction::Gas { .. } => Self::Gas,
             DecodedInstruction::Mstore { .. } => Self::Mstore,
+            DecodedInstruction::Return { .. } => Self::Return,
         }
     }
 
@@ -460,6 +526,7 @@ impl Fragment {
             Self::MeteredDup1 => (BodyLayout::Dup1, Some(3)),
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
             Self::Stop => (BodyLayout::Stop, None),
+            Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
             Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),
         };
         let start = match cost {
@@ -695,6 +762,7 @@ enum Publisher {
     Underflow,
     OutOfGas,
     Resource,
+    Return,
 }
 
 impl Publisher {
@@ -716,11 +784,22 @@ impl Publisher {
                 0x0253_3823, // OR with requested words; sd to +0x30
                 0xffc3_0067, // sentinel
             ],
+            Self::Return => &[
+                0x0203_3283,
+                0x0253_3423,
+                0x04a3_3423,
+                0x0513_3823,
+                0x0020_0293,
+                0x0453_3023,
+                0x0010_0293,
+                0x0053_3023,
+                0xffc3_0067,
+            ],
             Self::Normal => &[
-                0x0003_3423,
                 0x0203_3283,
                 0x0253_3423,
                 0x0010_0293,
+                0x0453_3023,
                 0x0053_3023,
                 0xffc3_0067,
             ],
@@ -729,7 +808,7 @@ impl Publisher {
                     Self::Overflow => 0x0010_0293,
                     Self::Underflow => 0x0020_0293,
                     Self::OutOfGas => 0x0030_0293,
-                    Self::Normal | Self::Resource => unreachable!(),
+                    Self::Normal | Self::Resource | Self::Return => unreachable!(),
                 },
                 0x0053_3423,
                 0x0203_3023,

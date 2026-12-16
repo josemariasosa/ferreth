@@ -14,7 +14,7 @@ const MEMORY_BASE: u64 = EVM_STACK_REGION.end();
 const MSTORE: &[u8] = &[0x52];
 const TAG: u64 = 1 << 63;
 
-fn seeded(program: &CompiledRv64Program, stack: &[U256], gas: u64) -> RvemuExecutor {
+pub(super) fn seeded(program: &CompiledRv64Program, stack: &[U256], gas: u64) -> RvemuExecutor {
     let mut executor = RvemuExecutor::new().unwrap();
     executor.load_code(program.machine_code()).unwrap();
     executor
@@ -31,13 +31,13 @@ fn seeded(program: &CompiledRv64Program, stack: &[U256], gas: u64) -> RvemuExecu
     executor
 }
 
-fn read(executor: &mut RvemuExecutor, address: u64, len: usize) -> Vec<u8> {
+pub(super) fn read(executor: &mut RvemuExecutor, address: u64, len: usize) -> Vec<u8> {
     let mut bytes = vec![0; len];
     executor.read_memory(address, &mut bytes).unwrap();
     bytes
 }
 
-fn metadata(executor: &mut RvemuExecutor, offset: u64) -> u64 {
+pub(super) fn metadata(executor: &mut RvemuExecutor, offset: u64) -> u64 {
     u64::from_le_bytes(
         read(executor, METADATA_REGION.start() + offset, 8)
             .try_into()
@@ -45,7 +45,7 @@ fn metadata(executor: &mut RvemuExecutor, offset: u64) -> u64 {
     )
 }
 
-fn trace(
+pub(super) fn trace(
     executor: &mut RvemuExecutor,
     program: &CompiledRv64Program,
     entry: u64,
@@ -75,7 +75,7 @@ fn trace(
     (pc, trace)
 }
 
-fn check_stack(executor: &mut RvemuExecutor, stack: &[U256]) {
+pub(super) fn check_stack(executor: &mut RvemuExecutor, stack: &[U256]) {
     assert_eq!(
         executor.read_register(IntegerRegister::EVM_STACK_NEXT_FREE),
         EVM_STACK_REGION.start() + stack.len() as u64 * 32,
@@ -239,7 +239,7 @@ fn mstore_capacity_preflight_comes_after_affordability_with_prior_memory() {
     }
 }
 
-fn integer_cost(words: u64) -> u128 {
+pub(super) fn integer_cost(words: u64) -> u128 {
     let w = u128::from(words);
     3 * w + w * w / 512
 }
@@ -474,6 +474,7 @@ fn mstore_resource_publication_rejects_inconsistent_records_and_incomplete_execu
             bytes,
             PublisherStops {
                 entries,
+                terminal_routes: None,
                 resource_pc: entries.last().copied(),
                 available_words: 2,
             },

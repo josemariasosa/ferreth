@@ -3,7 +3,7 @@
 - **Status** — Accepted and implemented. Ferreth v0.2.0 extends the original seven-opcode Cancun subset to include PUSH32. [Giant Word implementation](../plans/giant-word.md#implementation-checkpoint)
 - **Maintainer approval date** — 2026-11-23.
 - **Originally proposed** — 2026-11-17. Reconciled against v0.1.0 and the subsequent reference experiment.
-- **Decision** — Apply guest-authoritative Cancun frame metering. The original fixed-cost decision is extended by the accepted First Coin MSTORE contract below.
+- **Decision** — Apply guest-authoritative Cancun frame metering. The original fixed-cost decision is extended by the First Coin MSTORE and RETURN contracts below.
 
 ## Context and evidence
 
@@ -85,3 +85,28 @@ Verified physical PCs do not repeat, including along arithmetic leaf returns.
 Both stages share the image-word budget with the publisher receiving only the
 remaining steps. Frame gas, RV64 instruction counts and host errors are separate.
 [Accepted Phase 2A disposition](../research/first-memory-architecture.md#final-phase-2a-disposition)
+
+
+## First Coin RETURN metering
+
+RETURN has zero static cost. Check depth two before loading the range
+operands. The top word is the offset and the next is the length. If all
+four length limbs are zero, ignore the offset, retire both operands and
+complete with the empty descriptor. Gas and active words are preserved.
+
+For nonempty output, require zero upper limbs for both operands. Check
+`length <= T` and `offset <= T-length` before computing the exclusive end.
+Use the same exact difference of floored memory totals as MSTORE, with a
+zero-delta reuse path and unsigned affordability before rounded capacity.
+Successful paid growth updates the active word count. Success retires
+both operands and carries the relative range to the RETURN publisher.
+Failed preflight preserves both operands and prior memory state. EVM
+exceptions settle to zero. An affordable capacity stop has no expansion
+debit and follows the typed resource route.
+
+RETURN cuts execution decoding at its opcode boundary. The final-image
+verifier checks the operand and charging sequence, all success/failure
+edges, and publisher register and store dataflow. Both execution stages
+share the image-word budget under physical-PC nonrepetition. Owned output
+extraction occurs on the host after the sentinel.
+[Return publication and extraction](001-evm-guest-state-abi.md#first-coin-return-publication-and-extraction)
