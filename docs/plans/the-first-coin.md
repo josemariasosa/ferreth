@@ -72,7 +72,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   · [Leaf-bound evidence](../research/first-memory-architecture.md#physical-pc-nonrepetition-in-the-existing-image)
 - **Phase 2B Checkpoint 1 accepted on December 16, 2026.** The maintainer
   accepted the layout, initialization and verified image binding.
-  Checkpoint 2 remains unauthorized. Each subsequent checkpoint requires
+  Checkpoint 2 was unauthorized at that handoff. Each subsequent checkpoint requires
   separate maintainer authorization. Lowering and its independent
   verification land together.
   [Checkpoint 1 evidence](../bitacora/2026-12-16.md)
@@ -85,7 +85,8 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 
 ### Checkpoint 2 implementation and qualification plan
 
-**Gate — Awaiting explicit implementation authorization.** Start from accepted
+**Gate — Implementation authorized after the review-condition documentation
+commit and a clean-worktree check. Checkpoint acceptance remains pending.** Start from accepted
 Checkpoint 1 at `cd074703387b682814acd94d11615462371a692d`. Use the
 [accepted Checkpoint 2 contract](../research/first-memory-architecture.md#checkpoint-2--verified-mstore-and-resource-termination),
 [Phase 2A disposition](../research/first-memory-architecture.md#final-phase-2a-disposition),
@@ -93,6 +94,12 @@ Checkpoint 1 at `cd074703387b682814acd94d11615462371a692d`. Use the
 and [ADR-002 execution semantics](../adr/002-cancun-evm-gas-metering.md#execution-semantics).
 Scope ends at MSTORE and resource termination. RETURN, additional memory opcodes,
 emulator development, performance work and housekeeping are outside this checkpoint.
+
+The independent pre-implementation review returned **APPROVE WITH CONDITIONS**
+with zero blockers, zero major findings and two minor findings. The maintainer
+accepted the disposition and both conditions. The crossed precedence cases and
+exact offset specimens below resolve the planning findings. Their RED/GREEN
+execution is part of implementation qualification.
 
 #### TDD increments
 
@@ -108,8 +115,16 @@ independent final-image verification together, including the resource publisher.
    occurrence-local labels and continuation into another MSTORE, ordinary opcode
    or normal publisher. Charge 3 unsigned before the depth-two guard and any
    operand read. The top word is the offset and the next word is the value. Test
-   depths zero and one with insufficient and sufficient static gas. With depth
-   two, reject a nonzero bit in each upper offset limb even when its low limb
+   the following crossed cases with a malformed offset containing an upper-limb
+   bit. At depths one and two, gas 2 reaches static OOG without an operand read
+   or static debit. At depth one, gas 3 debits static gas and reaches underflow
+   without an operand read. At depth two, gas 3 debits static gas and reaches the
+   full-width rejection after the depth check. Include depth zero at gas 2 and 3.
+   Observe the verified paths before publisher settlement to distinguish static
+   OOG from range OOG. Check that every failure preserves `s1`, live operand
+   slots, active words and prior memory, with no dynamic debit. Verify read and
+   write dominance against final words and executed instruction paths. With
+   depth two, reject a nonzero bit in each upper offset limb even when its low limb
    appears valid. Keep all four value limbs. Include maximal U256, low-limb
    `u64::MAX` and an end that would exceed U256. Check surviving stack prefixes,
    `s0`, native `sp` and `ra`. Only the success edge retreats `s1` by 64 bytes.
@@ -132,7 +147,10 @@ independent final-image verification together, including the resource publisher.
    `w'=2^32`, offset `137_438_953_440`. Budgets `36_028_809_903_865_858`
    and `36_028_809_903_865_859` yield OOG and a typed capacity error respectively.
    This executes a nonzero high product half without writing at the large offset.
-   Repeat the boundary at `W` and exercise `W+1` at maximum entry gas.
+   At `T-32` the exclusive end is `T` and the range guard admits `W` words.
+   Require OOG at `C(W)+2` and a `W`-word capacity request at `C(W)+3` and
+   `u64::MAX`. At `T-31` the exclusive end would be `T+1`. With `u64::MAX`,
+   require range OOG before forming the end or evaluating expansion or capacity.
 3. **Capacity, active words and byte effects.** Bind `K=floor(B/32)` from the
    validated window to the verified image. Only the affordable edge checks
    `w' <= K`. Only its success edge debits the dynamic charge once or takes the
