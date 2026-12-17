@@ -75,7 +75,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   Checkpoint 2 was unauthorized at that handoff. Each subsequent checkpoint requires
   separate maintainer authorization. Lowering and its independent
   verification land together.
-  [Checkpoint 1 evidence](../bitacora/2026-12-16.md)
+  [Checkpoint 1 evidence](../bitacora/2026-12-16.md#checkpoint-1--the-foundations)
   · [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
 - **Phase 2B Checkpoint 2 accepted on December 16, 2026.** The maintainer
   accepted the independent **APPROVE** disposition for
@@ -85,13 +85,22 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   targets. It added CLI witnesses at `T-32` and `T-31` with `u64::MAX` gas.
   The incomplete semantic RED/GREEN history and redundant metadata reads
   are non-blocking observations. Strict Clippy, Wasm compilation and rustdoc
-  are constructor-reported results. Checkpoint 3 — Verified RETURN remains
-  unauthorized. [Review evidence and qualification limits](../bitacora/2026-12-16.md#checkpoint-2-independent-review-and-acceptance)
+  are constructor-reported results.
+  [Review evidence](../bitacora/2026-12-16.md#checkpoint-2-independent-review-and-acceptance)
+- **Phase 2B Checkpoint 3 accepted on December 16, 2026.** The maintainer
+  accepted the independent **APPROVE** disposition for
+  `ea50a3f9cef22eb0373e5559d0f65eaeab947c06` with no mandatory corrections.
+  The reviewer reproduced 362 passed, 0 failed and 8 ignored across 43
+  targets and confirmed the first end-to-end MSTORE-to-RETURN CLI result
+  and its one-gas-short boundary. The [opcode atlas](../opcodes-cancun.md)
+  records 41 accepted Cancun opcodes.
+  [Independent review and acceptance](../bitacora/2026-12-16.md#checkpoint-3-independent-review-and-acceptance) ·
+  [CLI witness](../bitacora/2026-12-16.md#first-accepted-mstore-to-return-witness)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
   3. [Verified RETURN, owned extraction and public reporting](#checkpoint-3-implementation-and-qualification-plan).
-  4. Combined qualification.
+  4. [Combined qualification](../research/first-memory-architecture.md#checkpoint-4--combined-qualification) — awaiting explicit maintainer authorization.
 
 ### Checkpoint 2 implementation and qualification plan
 
@@ -258,11 +267,10 @@ differential specimens and linked-image mutations.
 
 ### Checkpoint 3 implementation and qualification plan
 
-**Status — Maintainer authorized implementation on
-`78638830c5b2cba6793772496d2d2babaf92432c`.** Checkpoints 1 and 2
-are accepted foundations. Checkpoint 3 ends at its maintainer acceptance
-gate. No push, Checkpoint 4, additional opcodes, emulator work, optimization,
-or housekeeping is authorized. Apply the [accepted Checkpoint 3 contract](../research/first-memory-architecture.md#checkpoint-3--verified-return-owned-extraction-and-public-reporting)
+**Status — Accepted at `ea50a3f9cef22eb0373e5559d0f65eaeab947c06`.**
+The maintainer authorized implementation on
+`78638830c5b2cba6793772496d2d2babaf92432c`. The scope followed the
+[accepted Checkpoint 3 contract](../research/first-memory-architecture.md#checkpoint-3--verified-return-owned-extraction-and-public-reporting)
 and ADRs [001](../adr/001-evm-guest-state-abi.md) and
 [002](../adr/002-cancun-evm-gas-metering.md). Keep MSTORE lowering and
 verification intact. Reuse the window binding, fresh backing, resource route,
@@ -327,6 +335,10 @@ sizes, API changes, lockfile comparison and limitations. Update ADRs, the
 Cancun opcode matrix, CLI runbook and bitácora with the qualified scope.
 Submit the candidate for maintainer acceptance.
 
-The candidate adds the verified opcode, publication, owned extraction and
-reporting described above. Independent review and maintainer acceptance are pending.
-[Implementation evidence and limitations](../bitacora/2026-12-16.md#checkpoint-3-qualification)
+The accepted increment adds the verified opcode, publication, owned
+extraction and reporting described above. Review the Combined Qualification
+contract and obtain explicit maintainer authorization before starting
+Checkpoint 4. First Memory combined qualification and ERC-20 conformance
+remain open.
+[Implementation evidence](../bitacora/2026-12-16.md#checkpoint-3-qualification) ·
+[Qualification limits](../bitacora/2026-12-16.md#qualification-limits)

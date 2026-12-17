@@ -13,11 +13,13 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The current scope is bounded, straight-line frames with a 1,024-word stack,
-guest-authoritative frame gas metering including MSTORE expansion, and normal
-completion at `STOP` or EOF. RV64 image, assembler, execution and guest memory
-limits apply. Dynamic control flow, storage, calls, and transaction accounting
-are outside this scope.
+The current scope covers 41 implemented Cancun opcodes in bounded,
+straight-line frames with a 1,024-word stack. Guest-authoritative frame gas
+metering includes memory expansion for `MSTORE` and `RETURN`. Normal
+completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
+`RETURN`. RV64 image, assembler, execution and guest memory limits apply.
+Dynamic control flow, storage, calls, and transaction accounting are outside
+this scope.
 [Compiler limits](../README.md#current-status) ·
 [Guest ABI](adr/001-evm-guest-state-abi.md) ·
 [Cancun frame metering](adr/002-cancun-evm-gas-metering.md)
