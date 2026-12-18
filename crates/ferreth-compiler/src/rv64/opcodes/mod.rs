@@ -13,3 +13,4 @@ pub(crate) mod mstore;
 pub mod pop;
 pub mod push;
 pub mod sub;
+pub(crate) mod swap;

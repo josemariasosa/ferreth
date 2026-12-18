@@ -53,7 +53,11 @@ decimal or `0x`-prefixed hexadecimal. Omission passes `u64::MAX`, and an
 explicit zero passes zero. STOP and EOF complete without an extra charge.
 RETURN has zero static cost and pays for memory expansion before publishing
 its exact output range.
-The guest debits 3 for PUSH1–PUSH32, ADD, SUB and DUP1–DUP16, and 2 for PUSH0, POP and GAS.
+The guest debits 3 for PUSH1–PUSH32, ADD, SUB, DUP1–DUP16 and SWAP1–SWAP16,
+and 2 for PUSH0, POP and GAS. SWAPn requires n+1 words and preserves stack height, including at full capacity.
+The public execution decoder exposes SWAP through `Instruction::Swap(u8)`
+and `DecodedInstruction::Swap { index, offset }`. Exhaustive matches must
+account for these variants.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.
 MSTORE charges 3 before checking operands and pays the exact expansion debit.

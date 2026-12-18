@@ -20,6 +20,7 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | PUSH1–PUSH32 | 3 | Check capacity and push the big-endian immediate. Append zero bytes on the right if EOF truncates the immediate. |
 | POP | 2 | Require one word and retire it. |
 | DUP1–DUP16 | 3 | Require depth at least n and one free slot, then append the nth word from the top. |
+| SWAP1–SWAP16 | 3 | Require depth at least n+1, exchange the top and (n+1)th words, preserve height. |
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |
 | SUB | 3 | Require two words, replace them with top minus next modulo 2^256. |
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
@@ -34,7 +35,15 @@ depth and overflow code 1 for capacity, consistent with the pinned EELS
 cross-check. Underfunded paths use code 3 before stack validation. Compare
 exceptional termination and zero settled gas while retaining raw reference
 diagnostics. The parameterized DUP implementation was accepted on 2026-12-17 at
-`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
+`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings.
+
+All sixteen SWAP indices likewise charge 3 before validating depth.
+Paid insufficient depth publishes underflow code 2, including SWAP16
+with only 16 words. The reference matrix observes raw REVM
+`StackUnderflow` in these cases. Budgets below 3 publish OOG code 3
+at every valid depth. Full-depth SWAP is admissible after charging;
+there is no capacity debit or overflow route. The SWAP candidate awaits
+independent review. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
 ## Guest state and publication
 

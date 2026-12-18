@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1 and 2 are accepted; Checkpoint 3 is authorized; Checkpoint 4 remains gated.
+Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1 and 2 are accepted; Checkpoint 3 SWAP is frozen for independent review; Checkpoint 4 remains gated.
 
 ## Objective
 
@@ -55,7 +55,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 ## Indexed stack increment proposed plan
 
 Status — approved by the maintainer, 2026-12-17. Checkpoint 1 reference
-completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is authorized; Checkpoint 4 remains gated.
+completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is frozen for independent review; Checkpoint 4 remains gated.
 Baseline `3ec9197a28a47ac2aecccadfc345e6e312408462`, clean `main`
 equal to local `origin/main` at review start. First Memory is accepted.
 Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
@@ -77,7 +77,7 @@ guest-owned stack, static gas contract, memory ABI and execution bound.
 The increment adds 31 encodings to the currently accepted set of 41.
 Update the [opcode atlas](../opcodes-cancun.md) on implementation and
 qualification, yielding 72 implemented encodings and 77 unimplemented
-if the complete proposal is accepted. The accepted DUP increment implements 15 additional encodings (56 total).
+if the complete proposal is accepted. The accepted DUP increment implements 15 additional encodings (56 total). The qualified SWAP candidate admits the remaining 16 (72 total), pending independent acceptance.
 
 The pinned reference replay reproduced 297 constructor steps and 100
 balance-read steps, with 27 and 19 distinct missing opcodes respectively.
@@ -174,11 +174,12 @@ load/store words, a continuation and an underflow transfer.
 | DUP2–DUP16 | 25 | 22 |
 | SWAP1–SWAP16 | 28 | 26 |
 
-The deeper-family counts are design predictions. Derive and verify the
-actual layouts and all failure-path counts independently during qualification.
+The deeper-family counts were design predictions. The DUP and SWAP checkpoint qualifications independently verified these layouts and failure paths.
 
 The feasibility argument is source-derived. Actual assembly, verifier
-acceptance and differential execution of these layouts remain pending.
+acceptance and differential execution are recorded in the December 17
+[DUP](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2) and
+[SWAP](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) qualifications.
 [DUP1 emitter](../../crates/ferreth-compiler/src/rv64/opcodes/dup.rs) ·
 [Static charging](../../crates/ferreth-compiler/src/rv64/opcodes/gas.rs) ·
 [Decoder](../../crates/ferreth-compiler/src/evm/decoder.rs)
@@ -264,8 +265,7 @@ gas contract and stack semantics. Run the reference first and retain
 its actual observations before treating them as established regressions.
 IS-01–IS-07 are provisional requirement identifiers local to this
 increment. [DUP checkpoint traceability](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2)
-records the completed DUP portion; SWAP guest execution and combined
-family qualification remain pending.
+records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. Combined family qualification remains gated.
 
 #### Reference diagnostics and normalization
 
@@ -336,7 +336,7 @@ required. Confirm the existing pinned environment before invoking it.
    the result and split instruction counts with the corresponding library
    execution and retain the exact commands and outputs.
 
-Checkpoints 1 and 2 are accepted and Checkpoint 3 is explicitly authorized. Freeze SWAP for independent review and maintainer acceptance before Checkpoint 4. Implement within a focused
+Checkpoints 1 and 2 are accepted and Checkpoint 3 is qualified and frozen for independent review and maintainer acceptance before Checkpoint 4. Implement within a focused
 candidate, with lowering and verifier admitted together
 at each family checkpoint. Use focused passing regressions as the basis
 for progression and require independent review and explicit maintainer
@@ -416,7 +416,7 @@ and independent verifier contract, DUP1 compatibility, qualification
 matrix and revised copy dependency on 2026-12-17. Publish the planning
 documentation on `origin/main`, establish the pinned reference evidence,
 and freeze the qualified DUP1–DUP16 candidate for independent review.
-The maintainer accepted the frozen DUP candidate following independent APPROVE with zero findings, authorized its documentation closure and publication, and authorized Checkpoint 3. Stop at the SWAP independent review gate. Checkpoint 4 remains pending.
+The maintainer accepted the frozen DUP candidate following independent APPROVE with zero findings, authorized its documentation closure and publication, and authorized Checkpoint 3. The SWAP candidate is frozen at the independent review gate. Checkpoint 4 remains pending.
 
 ## First Memory increment checkpoint
 

@@ -101,7 +101,11 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "M25" => vec![U256::ZERO, U256::MAX],
             "combined-short" => vec![U256::from(65), U256::ZERO],
             "dup-memory-short" => vec![U256::from(42), U256::from(32)],
-            "dup-memory-underflow" | "dup-memory-oog" => vec![U256::ONE],
+            "swap-memory-short" => vec![U256::from(7), U256::from(32)],
+            "dup-memory-underflow"
+            | "dup-memory-oog"
+            | "swap-memory-underflow"
+            | "swap-memory-oog" => vec![U256::ONE],
             _ => panic!("{id}: missing Ferreth failure stack"),
         };
         assert_eq!(guest.stack(), preserved, "{id} Ferreth failure stack");
@@ -379,5 +383,51 @@ fn operand_errors_and_terminal_boundaries() {
         expect(InvalidOperandOOG, 2, 0, 35),
         "",
         &[],
+    );
+}
+
+#[test]
+fn indexed_swap_memory_dataflow_and_prior_effects() {
+    let code = "602a60079081015f5260205ff3";
+    check(
+        "swap-memory-exact",
+        code,
+        28,
+        expect(Return, 0, 32, 13),
+        &format!("{}31", "00".repeat(31)),
+        &[7],
+    );
+    check(
+        "swap-memory-short",
+        code,
+        27,
+        expect(OutOfGas, 0, 32, 12),
+        "",
+        &[],
+    );
+    let code = "602a5f52600190";
+    check(
+        "swap-memory-underflow",
+        code,
+        17,
+        expect(StackUnderflow, 0, 32, 7),
+        "",
+        &[],
+    );
+    check(
+        "swap-memory-oog",
+        code,
+        16,
+        expect(OutOfGas, 0, 32, 7),
+        "",
+        &[],
+    );
+    check(
+        "swap-gas-stop",
+        "60016002905a00",
+        12,
+        expect(Stop, 1, 0, 7),
+        "",
+        &[2, 1, 1],
     );
 }

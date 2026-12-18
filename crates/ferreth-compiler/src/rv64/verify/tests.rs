@@ -929,3 +929,63 @@ fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
         "marker published before tag and count merge"
     );
 }
+
+#[test]
+fn indexed_swap_verifier_checks_source_and_all_machine_words() {
+    for distance in 1..=16u8 {
+        let code = [0x8f + distance];
+        let decoded = crate::decode_detailed(&code).unwrap();
+        let expected = Fragment::from_decoded(&decoded[0], &code).unwrap();
+        let program = compile_evm_bytecode(&code).unwrap();
+        let canonical = program.machine_code();
+        let entries = program.termination_entry_pcs();
+        let verify = |bytes: Vec<u8>, fragment| {
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+        };
+        verify(canonical.to_vec(), expected).unwrap();
+        verify_physical_pc_graph(canonical).unwrap();
+        assert_eq!(entries, &[ENTRY_PC + 112, ENTRY_PC + 148, ENTRY_PC + 188]);
+        assert_eq!(program.instruction_limit(), 57);
+        for (index, word) in canonical.as_chunks::<4>().0.iter().enumerate() {
+            let original = u32::from_le_bytes(*word);
+            for replacement in [NOP, original ^ (1 << 20)] {
+                if original == replacement {
+                    continue;
+                }
+                let mut bytes = canonical.to_vec();
+                replace_word(&mut bytes, index * 4, replacement);
+                assert!(
+                    verify(bytes, expected).is_err(),
+                    "SWAP{distance} word {index}"
+                );
+            }
+        }
+        let other = if distance == 16 { 15 } else { distance + 1 };
+        let neighbor = compile_evm_bytecode(&[other + 0x8f]).unwrap();
+        assert_eq!(neighbor.termination_entry_pcs(), entries);
+        assert!(verify(neighbor.machine_code().to_vec(), expected).is_err());
+        for invalid in [0, other, 17, 255] {
+            assert!(Fragment::from_decoded(
+                &DecodedInstruction::Swap {
+                    index: invalid,
+                    offset: 0
+                },
+                &code
+            )
+            .is_err());
+        }
+        for invalid in [0, 17, 255] {
+            assert!(verify(canonical.to_vec(), Fragment::MeteredSwap(invalid)).is_err());
+        }
+    }
+    for code in [vec![], vec![0x8f], vec![0xa0]] {
+        assert!(Fragment::from_decoded(
+            &DecodedInstruction::Swap {
+                index: 1,
+                offset: 0
+            },
+            &code
+        )
+        .is_err());
+    }
+}

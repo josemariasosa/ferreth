@@ -22,6 +22,7 @@ use crate::{
             pop::generate_symbolic_pop,
             push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
             sub::generate_symbolic_sub,
+            swap::generate_symbolic_swap,
         },
         verify::{verify_declared_transfers, DeclaredTransfer, Fragment, Transfer, VerifiedImage},
     },
@@ -159,6 +160,7 @@ fn lower_decoded(
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
                 Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
                 Some(DecodedInstruction::Dup { index, .. }) => format!("guest_dup{index}_{next}"),
+                Some(DecodedInstruction::Swap { index, .. }) => format!("guest_swap{index}_{next}"),
                 Some(DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. }) => {
                     format!("guest_arithmetic_{next}")
                 }
@@ -212,6 +214,9 @@ fn lower_decoded(
                 DecodedInstruction::Dup { index: depth, .. } => {
                     generate_symbolic_dup(index, *depth, continuation())
                 }
+                DecodedInstruction::Swap {
+                    index: distance, ..
+                } => generate_symbolic_swap(index, *distance, continuation()),
             }
         })
         .collect()

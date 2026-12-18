@@ -120,6 +120,7 @@ fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Pop { .. } => (16, 2),
                 DecodedInstruction::Dup1 { .. } => (64, 3),
                 DecodedInstruction::Dup { .. } => (68, 3),
+                DecodedInstruction::Swap { .. } => (80, 3),
                 DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => (172, 3),
                 DecodedInstruction::Stop { .. } => return None,
                 DecodedInstruction::Gas { .. }

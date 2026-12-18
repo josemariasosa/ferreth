@@ -34,8 +34,7 @@ fn depths(n: usize, swap: bool) -> Vec<usize> {
     depths
 }
 
-// Reference-only SWAP coverage is included in Checkpoint 1. Guest execution
-// remains restricted to the authorized DUP checkpoint.
+// Independent Cancun stack oracle for both indexed families.
 fn expected(opcode: u8, initial: &[U256], gas: u64) -> (u64, Vec<U256>) {
     let mut stack = initial.to_vec();
     let depth = stack.len();
@@ -123,7 +122,7 @@ fn dup_family_admits_every_index() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    assert!(compile_evm_bytecode(&[0x90]).is_err());
+    assert!(compile_evm_bytecode(&[0xa0]).is_err());
 }
 
 fn check_dup_frame(
@@ -134,14 +133,26 @@ fn check_dup_frame(
     remaining: u64,
     stack: &[U256],
 ) {
-    let id = format!("code={code:02x?} depth={} gas={gas}", initial.len());
-    let (interpreter, raw) = revm_frame::run_cancun_frame(&id, code, initial, gas).unwrap();
     let reason = match exception {
         0 => InstructionResult::Stop,
         1 | 2 => InstructionResult::StackOverflow,
         3 => InstructionResult::OutOfGas,
         _ => unreachable!(),
     };
+    check_indexed_frame(code, initial, gas, exception, remaining, stack, reason);
+}
+
+fn check_indexed_frame(
+    code: &[u8],
+    initial: &[U256],
+    gas: u64,
+    exception: u64,
+    remaining: u64,
+    stack: &[U256],
+    reason: InstructionResult,
+) {
+    let id = format!("code={code:02x?} depth={} gas={gas}", initial.len());
+    let (interpreter, raw) = revm_frame::run_cancun_frame(&id, code, initial, gas).unwrap();
     assert_eq!(raw.result, reason, "{id}");
     if exception == 0 {
         assert_eq!(interpreter.stack.data(), stack, "{id}");
@@ -225,4 +236,91 @@ fn dup_family_mixed_successors() {
         stack.push(stack[stack.len() - n]);
     }
     check_dup_frame(&code, &initial, 48, 0, 0, &stack);
+}
+
+#[test]
+fn swap_family_admits_every_index() {
+    let mut failures = Vec::new();
+    for opcode in 0x90..=0x9f {
+        if let Err(error) = compile_evm_bytecode(&[0x60, 0x9f, opcode, 0x00]) {
+            failures.push(format!("SWAP opcode {opcode:02x}: {error}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn swap_family_boundary_matrix() {
+    let mut rows = 0;
+    for opcode in 0x90..=0x9f {
+        let n = usize::from(opcode - 0x8f);
+        for depth in depths(n, true) {
+            let initial = seed(depth);
+            for gas in [0, 1, 2, 3, 4, u64::MAX] {
+                let (code, stack) = expected(opcode, &initial, gas);
+                let reason = match code {
+                    0 => InstructionResult::Stop,
+                    2 => InstructionResult::StackUnderflow,
+                    3 => InstructionResult::OutOfGas,
+                    _ => unreachable!(),
+                };
+                check_indexed_frame(
+                    &[opcode, 0],
+                    &initial,
+                    gas,
+                    code,
+                    if code == 0 { gas - 3 } else { 0 },
+                    &stack,
+                    reason,
+                );
+                rows += 1;
+            }
+        }
+    }
+    assert_eq!(rows, 666);
+    assert!(matches!(
+        execute_guest_evm_bytecode_with_initial_stack(&[0x9f], &seed(1025), 3),
+        Err(OrchestratorError::InitialStackTooDeep { depth: 1025 })
+    ));
+}
+
+#[test]
+fn swap_family_identity_and_successors() {
+    for opcode in 0x90..=0x9f {
+        let n = usize::from(opcode - 0x8f);
+        let mut initial = seed(n + 1);
+        check_indexed_frame(
+            &[opcode, opcode],
+            &initial,
+            6,
+            0,
+            0,
+            &initial,
+            InstructionResult::Stop,
+        );
+        initial[0] = U256::MAX;
+        initial[n] = U256::ZERO;
+        let mut stack = initial.clone();
+        stack.swap(0, n);
+        stack.push(U256::from(u64::MAX - 5));
+        check_indexed_frame(
+            &[opcode, 0x5a, 0],
+            &initial,
+            u64::MAX,
+            0,
+            u64::MAX - 5,
+            &stack,
+            InstructionResult::Stop,
+        );
+        initial[n] = U256::MAX;
+        check_indexed_frame(
+            &[opcode],
+            &initial,
+            3,
+            0,
+            0,
+            &initial,
+            InstructionResult::Stop,
+        );
+    }
 }

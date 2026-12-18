@@ -151,7 +151,16 @@ the next-free slot at `s1` in their existing order, then increment `s1`
 by 32. On failed preflight preserve the complete allocation and pointer.
 The DUP1 machine layout and ABI remain compatible with the existing
 singleton entry point. The maintainer accepted the parameterized implementation on 2026-12-17 at
-`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
+`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings.
+
+The approved SWAPn contract (1 through 16) requires depth at least n+1
+after static gas charging. Exchange the four corresponding limbs at
+`s1 - 32` and `s1 - 32*(n+1)`, loading both original limbs before either
+store in each pair. Preserve `s1`, every other stack slot and protected
+ABI state. All valid depths from n+1 through 1,024 permit the operation.
+Failed preflight preserves the complete stack allocation and pointer.
+The parameterized SWAP implementation is frozen for independent review.
+[Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
 
 ### Initial rvemu physical layout
 

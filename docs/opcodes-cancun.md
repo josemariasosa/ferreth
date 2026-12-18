@@ -13,7 +13,8 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The accepted DUP increment covers 56 implemented Cancun opcodes in bounded,
+The SWAP qualification candidate covers 72 implemented Cancun opcodes (56
+accepted through DUP and 16 awaiting independent SWAP review) in bounded,
 straight-line frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
@@ -127,22 +128,22 @@ when changing opcode coverage.
 | `DUP14` | `0x8d` | Implemented |
 | `DUP15` | `0x8e` | Implemented |
 | `DUP16` | `0x8f` | Implemented |
-| `SWAP1` | `0x90` | Unimplemented |
-| `SWAP2` | `0x91` | Unimplemented |
-| `SWAP3` | `0x92` | Unimplemented |
-| `SWAP4` | `0x93` | Unimplemented |
-| `SWAP5` | `0x94` | Unimplemented |
-| `SWAP6` | `0x95` | Unimplemented |
-| `SWAP7` | `0x96` | Unimplemented |
-| `SWAP8` | `0x97` | Unimplemented |
-| `SWAP9` | `0x98` | Unimplemented |
-| `SWAP10` | `0x99` | Unimplemented |
-| `SWAP11` | `0x9a` | Unimplemented |
-| `SWAP12` | `0x9b` | Unimplemented |
-| `SWAP13` | `0x9c` | Unimplemented |
-| `SWAP14` | `0x9d` | Unimplemented |
-| `SWAP15` | `0x9e` | Unimplemented |
-| `SWAP16` | `0x9f` | Unimplemented |
+| `SWAP1` | `0x90` | Implemented |
+| `SWAP2` | `0x91` | Implemented |
+| `SWAP3` | `0x92` | Implemented |
+| `SWAP4` | `0x93` | Implemented |
+| `SWAP5` | `0x94` | Implemented |
+| `SWAP6` | `0x95` | Implemented |
+| `SWAP7` | `0x96` | Implemented |
+| `SWAP8` | `0x97` | Implemented |
+| `SWAP9` | `0x98` | Implemented |
+| `SWAP10` | `0x99` | Implemented |
+| `SWAP11` | `0x9a` | Implemented |
+| `SWAP12` | `0x9b` | Implemented |
+| `SWAP13` | `0x9c` | Implemented |
+| `SWAP14` | `0x9d` | Implemented |
+| `SWAP15` | `0x9e` | Implemented |
+| `SWAP16` | `0x9f` | Implemented |
 
 ## Memory
 

@@ -45,6 +45,7 @@ pub(crate) enum Fragment {
     Gas,
     MeteredPop,
     MeteredDup(u8),
+    MeteredSwap(u8),
     MeteredArithmetic(ArithmeticCore),
     Stop,
     Mstore,
@@ -192,7 +193,9 @@ impl VerifiedImage {
                 | Fragment::MeteredPush1(_)
                 | Fragment::MeteredWidePush { .. }
                 | Fragment::Gas => overflow = true,
-                Fragment::MeteredPop | Fragment::MeteredArithmetic(_) => underflow = true,
+                Fragment::MeteredPop
+                | Fragment::MeteredSwap(_)
+                | Fragment::MeteredArithmetic(_) => underflow = true,
                 Fragment::MeteredDup(_) => {
                     underflow = true;
                     overflow = true;
@@ -520,6 +523,18 @@ impl Fragment {
                 }
                 Self::MeteredDup(depth)
             }
+            DecodedInstruction::Swap { index, offset } => {
+                let distance = bytecode
+                    .get(offset)
+                    .copied()
+                    .filter(|opcode| (0x90..=0x9f).contains(opcode))
+                    .map(|opcode| opcode - 0x8f)
+                    .ok_or("decoded SWAP does not match source opcode family")?;
+                if index != distance {
+                    return Err("decoded SWAP index does not match source opcode".to_owned());
+                }
+                Self::MeteredSwap(distance)
+            }
             DecodedInstruction::Gas { .. } => Self::Gas,
             DecodedInstruction::Mstore { .. } => Self::Mstore,
             DecodedInstruction::Return { .. } => Self::Return,
@@ -549,6 +564,12 @@ impl Fragment {
                 }
                 (BodyLayout::Dup(depth), Some(3))
             }
+            Self::MeteredSwap(distance) => {
+                if !(1..=16).contains(&distance) {
+                    return Err("invalid SWAP index".to_owned());
+                }
+                (BodyLayout::Swap(distance), Some(3))
+            }
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
             Self::Stop => (BodyLayout::Stop, None),
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
@@ -570,6 +591,7 @@ impl Fragment {
             BodyLayout::WidePush { .. } => 54,
             BodyLayout::Pop => 4,
             BodyLayout::Dup(depth) => 16 + u64::from(depth != 1),
+            BodyLayout::Swap(_) => 20,
             BodyLayout::Stop => 1,
             BodyLayout::Arithmetic => 9 + 34,
         };
@@ -675,6 +697,33 @@ impl Fragment {
                 ]);
                 image.verify_block(start, words, &sites)
             }
+            BodyLayout::Swap(distance) => {
+                let required = (u32::from(distance) + 1) * 32;
+                let mut sites = vec![
+                    Site::fixed(0, (required << 20) | 0x0004_0293),
+                    Site::branch(1, BLTU, S1, T0, pc_at_word(start, 19)?),
+                ];
+                for limb in 0..4 {
+                    let top = (limb * 8 - 32) as u32 & 0xfff;
+                    let other = (limb * 8 - required as i32) as u32 & 0xfff;
+                    let site = 2 + 4 * limb as u64;
+                    // LD t1, top(s1); LD t2, other(s1); SD t2, top(s1); SD t1, other(s1).
+                    sites.extend([
+                        Site::fixed(site, (top << 20) | 0x0004_b303),
+                        Site::fixed(site + 1, (other << 20) | 0x0004_b383),
+                        Site::fixed(
+                            site + 2,
+                            ((top >> 5) << 25) | 0x0074_b023 | ((top & 31) << 7),
+                        ),
+                        Site::fixed(
+                            site + 3,
+                            ((other >> 5) << 25) | 0x0064_b023 | ((other & 31) << 7),
+                        ),
+                    ]);
+                }
+                sites.extend([Site::jal(18, ZERO, next), Site::jal(19, ZERO, underflow()?)]);
+                image.verify_block(start, words, &sites)
+            }
             BodyLayout::Arithmetic => image.verify_block(
                 start,
                 words,
@@ -725,6 +774,7 @@ enum BodyLayout {
     Gas,
     Pop,
     Dup(u8),
+    Swap(u8),
     Arithmetic,
     Stop,
 }

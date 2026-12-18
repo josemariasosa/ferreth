@@ -65,12 +65,13 @@ fn decodes_indexed_dup_with_exact_offsets_and_terminal_cutoffs() {
         );
         assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
     }
-    for opcode in [0x90, 0x9f, 0xa0] {
-        assert_eq!(
-            decode(&[opcode]),
-            Err(DecodeError::UnsupportedOpcode { offset: 0, opcode })
-        );
-    }
+    assert_eq!(
+        decode(&[0xa0]),
+        Err(DecodeError::UnsupportedOpcode {
+            offset: 0,
+            opcode: 0xa0
+        })
+    );
 }
 
 #[test]
@@ -148,5 +149,29 @@ fn mstore_admission_preserves_push_boundaries_and_first_stop() {
             decode_detailed(&[0x52, opcode]),
             Err(DecodeError::UnsupportedOpcode { offset: 1, opcode }),
         );
+    }
+}
+
+#[test]
+fn decodes_indexed_swap_with_exact_offsets_and_terminal_cutoffs() {
+    for index in 1..=16u8 {
+        let opcode = 0x8f + index;
+        assert_eq!(decode(&[opcode]), Ok(vec![Instruction::Swap(index)]));
+        let mut bytes = vec![0x7f];
+        bytes.extend([opcode; 32]);
+        bytes.extend([opcode, 0xf3, 0xa0]);
+        assert_eq!(
+            decode_detailed(&bytes),
+            Ok(vec![
+                DecodedInstruction::Push {
+                    value: U256::from_be_bytes([opcode; 32]),
+                    opcode: 0x7f,
+                    offset: 0
+                },
+                DecodedInstruction::Swap { index, offset: 33 },
+                DecodedInstruction::Return { offset: 34 },
+            ])
+        );
+        assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
     }
 }

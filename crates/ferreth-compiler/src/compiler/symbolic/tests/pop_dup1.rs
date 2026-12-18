@@ -933,3 +933,165 @@ fn unfunded_pop_and_dup1_preserve_stack_allocation() {
         assert_eq!(observed.termination.executed_instructions, 10);
     }
 }
+
+#[test]
+fn indexed_swap_rejects_coherent_guard_limb_and_route_mutations() {
+    let fragments = lower(&[0x9f, 0x50]).unwrap();
+    let publishers = publisher_inventory(&fragments);
+    let check = |fragments: &[SymbolicFragment]| {
+        let source = emit(fragments, &publishers);
+        let image = assemble_image(&source).unwrap();
+        verified_program(fragments, &publishers, source, image)
+    };
+    check(&fragments).unwrap();
+    for (old, new) in [
+        ("addi t0, s0, 544", "addi t0, s0, 512"),
+        ("ld t2, -544(s1)", "ld t2, -512(s1)"),
+        ("sd t2, -32(s1)", "sd t1, -32(s1)"),
+        (
+            "ld t2, -544(s1)\n    sd t2, -32(s1)",
+            "sd t2, -32(s1)\n    ld t2, -544(s1)",
+        ),
+        ("sd t1, -520(s1)", "sd t1, -512(s1)"),
+        ("sd t1, -520(s1)", "addi s1, s1, 32"),
+    ] {
+        let mut mutant = fragments.clone();
+        mutant[0].source = mutant[0].source.replace(old, new);
+        assert_ne!(mutant[0].source, fragments[0].source);
+        assert!(check(&mutant).is_err(), "{old} -> {new}");
+    }
+    // A forward branch that skips the depth failure and continues.
+    let mut mutant = fragments.clone();
+    mutant[0].source = mutant[0].source.replace(
+        "bltu s1, t0, swap16_underflow_0",
+        "bltu s1, t0, guest_pop_1",
+    );
+    mutant[0]
+        .local_transfers
+        .iter_mut()
+        .find(|site| site.site_word == 9)
+        .unwrap()
+        .target_symbol = "guest_pop_1".to_owned();
+    assert!(check(&mutant).is_err());
+
+    let mut mutant = fragments.clone();
+    mutant[0].source = mutant[0]
+        .source
+        .replace("jal zero, guest_pop_1", "jal zero, guest_swap16_0");
+    mutant[0]
+        .local_transfers
+        .iter_mut()
+        .find(|site| site.site_word == 26)
+        .unwrap()
+        .target_symbol = "guest_swap16_0".to_owned();
+    assert!(check(&mutant).is_err());
+
+    let mut mutant = fragments.clone();
+    mutant[0].source = mutant[0].source.replace(
+        PublisherRole::Underflow.label(),
+        PublisherRole::OutOfGas.label(),
+    );
+    mutant[0]
+        .external_references
+        .iter_mut()
+        .find(|site| site.site_word == 27)
+        .unwrap()
+        .role = PublisherRole::OutOfGas;
+    assert!(check(&mutant).is_err());
+}
+
+#[test]
+fn indexed_swap_preserves_fault_state_and_full_stack() {
+    let underflow = funded_path(&[(0, 0x13), (4, 0x63), (76, 0x6f)]);
+    let full: Vec<_> = (0..1024)
+        .map(|i| U256::from_limbs([i + 1, i + 1025, u64::MAX - i, i + 2049]))
+        .collect();
+    for opcode in 0x90..=0x9f {
+        let distance = usize::from(opcode - 0x8f);
+        let program = compile(&[0x50, opcode]).unwrap();
+        let publishers = program.termination_entry_pcs();
+        assert_eq!(publishers.len(), 3);
+        // POP retires a nonzero word and leaves depth n, one below SWAP's minimum.
+        for (limit, code, publisher, path, live) in [
+            (4, 3, publishers[2], OOG_CHARGE_PATH, 2),
+            (10, 2, publishers[1], underflow.as_slice(), 5),
+        ] {
+            let observed = observe_guest(
+                &program,
+                &full[..distance + 1],
+                publisher,
+                code,
+                Some((48, path)),
+                &[],
+                limit,
+            );
+            assert_eq!(observed.guest.stack(), &full[..distance]);
+            assert_eq!(observed.guest.exception_code(), code);
+            assert_eq!(observed.guest.remaining_gas(), 0);
+            assert_eq!(observed.body.executed_instructions, 10 + path.len() as u64);
+            assert_eq!(
+                observed.trace[5],
+                GuestMetadata::new(
+                    GuestExecutionStatus::Running,
+                    code,
+                    observed.guest.final_s1(),
+                    limit,
+                    live,
+                    0
+                )
+                .encode()
+            );
+        }
+        let program = compile(&[opcode]).unwrap();
+        let publishers = program.termination_entry_pcs();
+        let observed = observe_guest(
+            &program,
+            &full,
+            publishers[2],
+            3,
+            Some((0, OOG_CHARGE_PATH)),
+            &[],
+            2,
+        );
+        assert_eq!(observed.guest.stack(), full);
+        assert_eq!(observed.guest.remaining_gas(), 0);
+        assert_eq!(
+            observed.trace[5],
+            GuestMetadata::new(
+                GuestExecutionStatus::Running,
+                3,
+                EVM_STACK_REGION.end(),
+                2,
+                2,
+                0
+            )
+            .encode()
+        );
+        assert_eq!(observed.body.executed_instructions, 6);
+        assert_eq!(observed.termination.executed_instructions, 10);
+        let observed = observe_guest(&program, &full, publishers[0], 0, None, &[], 3);
+        let mut expected = full.clone();
+        expected.swap(1023, 1023 - distance);
+        assert_eq!(observed.guest.stack(), expected);
+        assert_eq!(observed.guest.final_s1(), EVM_STACK_REGION.end());
+        assert_eq!(observed.guest.remaining_gas(), 0);
+        assert_eq!(observed.body.executed_instructions, 26);
+        assert_eq!(observed.termination.executed_instructions, 9);
+    }
+}
+
+#[test]
+fn indexed_swap_far_publishers_and_image_reservation() {
+    let mut code = vec![0x9f; 9361];
+    let program = compile(&code).unwrap();
+    assert_eq!(program.instruction_limit(), 262_137);
+    for (gas, exception, body) in [(2, 3, 6), (3, 2, 10)] {
+        let result = crate::orchestrator::execute_guest_evm_bytecode(&code, gas).unwrap();
+        assert_eq!(result.guest_result().exception_code(), exception);
+        assert_eq!(result.guest_result().remaining_gas(), 0);
+        assert_eq!(result.instruction_metrics().opcode_body(), body);
+        assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    }
+    code.push(0x90);
+    assert!(compile(&code).is_err());
+}
