@@ -159,7 +159,8 @@ after static gas charging. Exchange the four corresponding limbs at
 store in each pair. Preserve `s1`, every other stack slot and protected
 ABI state. All valid depths from n+1 through 1,024 permit the operation.
 Failed preflight preserves the complete stack allocation and pointer.
-The parameterized SWAP implementation is frozen for independent review.
+The maintainer accepted the parameterized SWAP implementation on 2026-12-17
+at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE.
 [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
 
 ### Initial rvemu physical layout

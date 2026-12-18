@@ -42,8 +42,9 @@ Paid insufficient depth publishes underflow code 2, including SWAP16
 with only 16 words. The reference matrix observes raw REVM
 `StackUnderflow` in these cases. Budgets below 3 publish OOG code 3
 at every valid depth. Full-depth SWAP is admissible after charging;
-there is no capacity debit or overflow route. The SWAP candidate awaits
-independent review. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
+there is no capacity debit or overflow route. The maintainer accepted SWAP
+on 2026-12-17 at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following
+independent APPROVE. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
 ## Guest state and publication
 
