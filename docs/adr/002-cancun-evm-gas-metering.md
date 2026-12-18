@@ -44,7 +44,9 @@ with only 16 words. The reference matrix observes raw REVM
 at every valid depth. Full-depth SWAP is admissible after charging;
 there is no capacity debit or overflow route. The maintainer accepted SWAP
 on 2026-12-17 at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following
-independent APPROVE. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
+independent APPROVE. Combined qualification was accepted at
+`66a3594457036b129204dc9db30a780ff87eb0f7` after independent APPROVE
+with zero new findings. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
 ## Guest state and publication
 

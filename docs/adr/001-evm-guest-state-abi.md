@@ -161,7 +161,11 @@ ABI state. All valid depths from n+1 through 1,024 permit the operation.
 Failed preflight preserves the complete stack allocation and pointer.
 The maintainer accepted the parameterized SWAP implementation on 2026-12-17
 at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE.
-[Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
+The combined Indexed Stack increment was accepted at
+`66a3594457036b129204dc9db30a780ff87eb0f7` following independent APPROVE
+with zero new findings. The accepted ABI is preserved.
+[Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract) ·
+[Combined evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
 
 ### Initial rvemu physical layout
 

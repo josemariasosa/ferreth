@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1–3 are accepted. Checkpoint 4 is frozen for independent review.
+Status — living roadmap, updated 2026-12-17. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. The next objective is the remaining traced U256 word operations.
 
 ## Objective
 
@@ -15,7 +15,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | Stage | Capability and work | Observable outcome |
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
-| 1 — The Word | `PUSH0`–`PUSH32` are implemented. Resume with the proposed indexed stack increment, followed by the traced U256 comparisons, bitwise operations and shifts. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack proposal](#indexed-stack-increment-proposed-plan) |
+| 1 — The Word | `PUSH0`–`PUSH32`, `DUP1`–`DUP16` and `SWAP1`–`SWAP16` are accepted. Next, plan and review the traced U256 comparisons, bitwise operations and shifts. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) |
 | 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. After The Word, extend fixed-width memory access with `MLOAD`, establish frame inputs and distinguish REVERT with byte output. | Exact memory round trips, frame input and output, preserved gas on REVERT, and exceptional settlement. Follow the execution-bound gate in Stage 3 for variable-length copying. |
 | 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
@@ -55,7 +55,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 ## Indexed stack increment proposed plan
 
 Status — approved by the maintainer, 2026-12-17. Checkpoint 1 reference
-completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is accepted at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE. Checkpoint 4 is frozen for independent review.
+completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is accepted at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE. Checkpoint 4 is accepted at `66a3594457036b129204dc9db30a780ff87eb0f7` following independent APPROVE with zero new findings. The Indexed Stack increment is closed.
 Baseline `3ec9197a28a47ac2aecccadfc345e6e312408462`, clean `main`
 equal to local `origin/main` at review start. First Memory is accepted.
 Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
@@ -74,10 +74,10 @@ Complete Cancun `DUP1`–`DUP16` and `SWAP1`–`SWAP16` using one
 parameterized lowering per family and independently parameterized
 final-image verification. Preserve the existing public DUP1 behavior,
 guest-owned stack, static gas contract, memory ABI and execution bound.
-The increment adds 31 encodings to the currently accepted set of 41.
-Update the [opcode atlas](../opcodes-cancun.md) on implementation and
-qualification, yielding 72 implemented encodings and 77 unimplemented
-if the complete proposal is accepted. The accepted DUP increment implements 15 additional encodings (56 total). The accepted SWAP increment admits the remaining 16 (72 total).
+The accepted increment adds 31 encodings to the First Memory baseline of
+41. The [opcode atlas](../opcodes-cancun.md) records 72 implemented
+encodings and 77 unimplemented, including the 15 added DUP encodings and
+16 added SWAP encodings.
 
 The pinned reference replay reproduced 297 constructor steps and 100
 balance-read steps, with 27 and 19 distinct missing opcodes respectively.
@@ -260,12 +260,12 @@ Specific mixed-frame witnesses, with empty initial memory and stack:
 | Same | 16 | OOG before SWAP1 depth validation, settled 0, stack `[1]`, prior store of 42 intact. |
 | `60016002905a00` | 12 | SWAP1 followed by GAS and STOP, final stack `[2,1,1]`, remaining 1. |
 
-The table contains proposed expectations calculated from the accepted
-gas contract and stack semantics. Run the reference first and retain
-its actual observations before treating them as established regressions.
+The five expectations in the table were established through the direct
+Cancun reference and Ferreth execution observations recorded in the
+[SWAP handoff](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3).
 IS-01–IS-07 are provisional requirement identifiers local to this
 increment. [DUP checkpoint traceability](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2)
-records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. [Combined qualification](../bitacora/2026-12-17.md#indexed-stack-checkpoint-4-combined-qualification) is frozen for independent review.
+records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. [Combined qualification](../bitacora/2026-12-17.md#indexed-stack-checkpoint-4-combined-qualification) reconciles all seven requirements. Independent APPROVE with zero new findings satisfied the maintainer acceptance gate.
 
 #### Reference diagnostics and normalization
 
@@ -336,16 +336,14 @@ required. Confirm the existing pinned environment before invoking it.
    the result and split instruction counts with the corresponding library
    execution and retain the exact commands and outputs.
 
-Checkpoints 1–3 are accepted. Checkpoint 4 is authorized, with acceptance conditional on independent APPROVE with no new findings. Implement within a focused
-candidate, with lowering and verifier admitted together
-at each family checkpoint. Use focused passing regressions as the basis
-for progression and require independent review and explicit maintainer
-acceptance of the combined candidate before integration. An unexpected
-need to alter the ABI, backend, execution bound or dependency pins
-requires a new architectural disposition.
+All four checkpoints are accepted. Each family landed lowering and
+verification together, and combined qualification added tests and evidence
+without changing production source. Independent review of the frozen
+combined candidate returned APPROVE with zero new findings. The maintainer
+authorized acceptance and publication under this condition. The accepted
+ABI, backend, execution bound and dependency pins carry forward.
 
-Prospective focused targets and the existing frozen qualification suite
-(the indexed-stack test target name is proposed):
+Focused targets and the frozen qualification suite:
 
 ```sh
 cargo test --frozen -p ferreth-compiler --lib -- --test-threads=1
@@ -369,14 +367,24 @@ required case coverage if tests are split across targets or invocations.
 Capture exact revision/tree, lockfile digest, toolchain, host platform,
 commands, raw reference observations, candidate counts, and skipped or
 failed checks. Qualify native Darwin arm64 and Linux arm64 at the same
-candidate source and lockfile. Obtain separate evidence for any platform
-exception before acceptance. Wasm qualification is compile-only.
+candidate source and lockfile. At acceptance, constructor and independent
+Darwin qualification both passed 390 tests across 44 targets. The
+production- and test-identical published closure is the planned Linux
+qualification target. Prior First Memory and DUP Linux runs succeeded.
+Exact combined Linux execution remains pending at acceptance under the
+maintainer-authorized publication condition. Wasm is compile-only.
+[Final disposition and CI evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
 
 ### Roadmap ordering and copy dependency
 
-Resume The Word with indexed stack families ahead of comparisons,
-bitwise operations and shifts. Then exploit the established First Memory
-preflight for MLOAD. Frame inputs can establish immutable caller/value
+The full indexed stack families are accepted. Replay of the existing pinned
+Profile D reference and comparison with the accepted atlas leaves 23
+distinct missing encodings across the constructor and balance-read paths.
+The next development objective is to plan and review the traced fixed-cost
+word operations (LT, GT, SLT, EQ, ISZERO, AND, OR, NOT, SHL and SHR), with
+62 executed occurrences across both reference paths. Implementation
+requires the next maintainer authorization. [Roadmap reconciliation](../bitacora/2026-12-17.md#post-increment-roadmap-reassessment)
+Then exploit the established First Memory preflight for MLOAD. Frame inputs can establish immutable caller/value
 and calldata data sources (including CALLDATALOAD zero padding); REVERT
 can extend the range publisher and preserve unused gas for stateless
 frames. Rollback of storage and logs requires the later Ledger contract.
@@ -416,7 +424,11 @@ and independent verifier contract, DUP1 compatibility, qualification
 matrix and revised copy dependency on 2026-12-17. Publish the planning
 documentation on `origin/main`, establish the pinned reference evidence,
 and freeze the qualified DUP1–DUP16 candidate for independent review.
-The maintainer accepted the frozen DUP candidate following independent APPROVE with zero findings, authorized its documentation closure and publication, and authorized Checkpoint 3. The maintainer subsequently accepted SWAP following independent APPROVE and authorized Checkpoint 4. Final acceptance is authorized upon independent APPROVE with no new findings. Publication of the accepted closure is authorized.
+The maintainer accepted DUP following independent APPROVE with zero findings,
+accepted SWAP following independent APPROVE, and authorized Checkpoint 4.
+The independent combined review returned APPROVE with zero new findings at
+`66a3594457036b129204dc9db30a780ff87eb0f7`, satisfying the maintainer
+condition for acceptance and publication. [Final disposition](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
 
 ## First Memory increment checkpoint
 
