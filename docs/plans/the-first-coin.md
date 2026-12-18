@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status: proposed, living roadmap · 2026-12-09
+Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1 and 2 are authorized; Checkpoints 3 and 4 await authorization.
 
 ## Objective
 
@@ -15,9 +15,9 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | Stage | Capability and work | Observable outcome |
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
-| 1 — The Word | `PUSH0`–`PUSH32` are implemented. The maintainer accepted The Empty Word, which completes the PUSH family. Add indexed stack operations, U256 comparisons, bitwise operations and shifts as the traced slices require them. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) |
-| 2 — The Memory | Define byte memory, expansion gas, frame inputs, byte output, and distinct success, revert and exceptional outcomes. Design execution bounds here as well, since memory helpers can revisit RV64 instructions. | Start with a small `MSTORE` to `RETURN` frame. Explore `CODECOPY` and returned runtime bytes with stateless init code while the memory interface is still small. |
-| 3 — The Labyrinth | Map EVM byte PCs to valid destinations, implement dynamic jumps and loops, and apply the execution bounds designed alongside Memory. | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. |
+| 1 — The Word | `PUSH0`–`PUSH32` are implemented. Resume with the proposed indexed stack increment, followed by the traced U256 comparisons, bitwise operations and shifts. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack proposal](#indexed-stack-increment-proposed-plan) |
+| 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. After The Word, extend fixed-width memory access with `MLOAD`, establish frame inputs and distinguish REVERT with byte output. | Exact memory round trips, frame input and output, preserved gas on REVERT, and exceptional settlement. Follow the execution-bound gate in Stage 3 for variable-length copying. |
+| 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
 | 5 — The Ledger | Establish state ownership and commit/rollback before adding storage and logs. Cover Cancun warmth, dynamic charges, and refunds as required. | A successful frame persists its effects. A reverted frame discards writes and logs and preserves unused gas. |
 | 6 — The Genesis | Run full FerrumToken init code after Ledger can handle constructor writes and logs. Keep init-frame gas, code deposit and transaction accounting distinct. | Install the exact runtime and commit the expected constructor state and mint event. |
@@ -26,7 +26,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 
 ## Architecture checkpoints
 
-- Review memory, frame publication and execution bounds together before expanding control flow. Revisit the bounds after the first looping slice.
+- Review memory, frame publication and execution bounds together before expanding control flow or adopting a variable-length copy implementation that revisits physical PCs. Qualify the first looping slice and revisit the bounds before relying on them for copying. See the [ordering rationale](#roadmap-ordering-and-copy-dependency).
 - Review persistence, gas settlement and rollback after the first stateful slice, before full deployment. If stateless Cancun frames are already useful and stateful work needs more time, consider an intermediate release.
 - Review actual conformance and limitations before publication. Use these checkpoints to adjust the engineering sequence as evidence changes.
 
@@ -51,6 +51,367 @@ cargo test --frozen -p ferreth-conformance --test first_coin_reference -- --noca
 ```
 
 Both traced paths hit `MSTORE` before their first branch and later use jumps, Keccak and storage. This motivated the small straight-line `MSTORE` to `RETURN` slice, with exact bytes, frame gas and out-of-gas boundaries measured against REVM. The constructor executes `SSTORE`, `LOG3` and `CODECOPY`, while the read uses calldata dispatch and `SLOAD`. These two successful paths leave other selectors, revert, rollback and `MCOPY` coverage open.
+
+## Indexed stack increment proposed plan
+
+Status — approved by the maintainer, 2026-12-17. Checkpoints 1 and 2 authorized.
+Baseline `3ec9197a28a47ac2aecccadfc345e6e312408462`, clean `main`
+equal to local `origin/main` at review start. First Memory is accepted.
+Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
+`d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`, asm-rs 0.2.0 and
+ferrum-rv v0.2.0 at `552f7f9ca0894bedaa683d220bb20a0ce3606c41`.
+Use the tracked lockfile and existing executor. Freeze the qualified DUP
+candidate for independent review before beginning SWAP.
+
+### Objective and scope
+
+Complete Cancun `DUP1`–`DUP16` and `SWAP1`–`SWAP16` using one
+parameterized lowering per family and independently parameterized
+final-image verification. Preserve the existing public DUP1 behavior,
+guest-owned stack, static gas contract, memory ABI and execution bound.
+The increment adds 31 encodings to the currently accepted set of 41.
+Update the [opcode atlas](../opcodes-cancun.md) on implementation and
+qualification, yielding 72 implemented encodings and 77 unimplemented
+if the complete proposal is accepted. The atlas retains its current
+status during planning.
+
+The pinned reference replay reproduced 297 constructor steps and 100
+balance-read steps, with 27 and 19 distinct missing opcodes respectively.
+Their union has 30 missing encodings. `DUP2`–`DUP4` and `SWAP1`–`SWAP4`
+account for seven of those and 70 executed opcode occurrences (63 in
+the constructor and seven in the read). The full constructor and runtime
+code inventories also require deeper indexed operations, including
+`DUP9` and `SWAP7`. Supporting the entire families is feasible within
+the existing stack representation. It eliminates the need for another
+depth-specific implementation increment. Comparisons, bitwise operations,
+shifts, MLOAD, branching, frame inputs, copying and state remain subsequent
+capabilities. [Reference test](../../crates/ferreth-conformance/tests/first_coin_reference.rs) ·
+[Profile D constructor inventory](../../research/erc20/captures/D/creation.tsv) ·
+[Profile D runtime inventory](../../research/erc20/captures/D/runtime.tsv)
+
+### Semantic and layout contract
+
+Use the accepted [guest stack ABI](../adr/001-evm-guest-state-abi.md#operand-stack-representation)
+and [charge-first contract](../adr/002-cancun-evm-gas-metering.md#execution-semantics).
+Let `d` be the valid initial depth, `S` the bottom-to-top stack, `n`
+the opcode's one-based index (1 through 16), `B = s0`, and
+`s1 = B + 32*d`. The stack has 1,024 slots of 32 bytes, each storing
+four little-endian 64-bit limbs at offsets 0, 8, 16, 24.
+
+| Family | Encodings | Minimum depth | Capacity | Successful effect |
+| --- | --- | --- | --- | --- |
+| DUPn | `0x7f+n` | `n` | `d < 1024` | Append `S[d-n]` to S, advance `s1` by 32. |
+| SWAPn | `0x8f+n` | `n+1` | `d <= 1024` | Exchange `S[d-1]` with `S[d-1-n]`, preserve `s1`. |
+
+Both opcodes are one byte, consume no immediate and cost exactly 3
+Cancun gas. The guest first checks unsigned remaining gas against 3.
+If affordable, debit exactly 3 before stack validation. On a paid DUP
+check depth first and then room for one additional word. On a paid SWAP
+check depth. A full stack is valid for every SWAP. For valid input depth
+the DUP underflow and overflow predicates are mutually exclusive.
+
+| Gas at entry | Input stack condition | Ferreth outcome | Settled remaining |
+| --- | --- | --- | --- |
+| 0, 1 or 2 | Any valid depth | OutOfGas (3) | 0 |
+| >=3 | DUP depth below n or SWAP depth below n+1 | StackUnderflow (2) | 0 |
+| >=3 | DUP at depth 1024 | StackOverflow (1) | 0 |
+| >=3 | All preconditions satisfied | Continue | entry gas minus 3 |
+
+Equality permits execution. On every failed preflight, preserve `s1`,
+the complete stack allocation, prior memory effects and all protected
+ABI state; the selected publisher settles frame gas to zero. The host
+validates the initial stack and retains its existing typed rejection for
+an invalid initial depth above 1,024. Such an input lies outside an EVM
+opcode's valid execution domain. Host compilation, execution and resource
+failures retain their existing classification.
+
+#### Feasibility of parameterized lowering
+
+- DUP reads the four limbs at `s1-32*n + {0,8,16,24}` and writes
+  them to `s1 + {0,8,16,24}` before the one pointer increment.
+  SWAP exchanges the corresponding four limbs at `s1-32` and
+  `s1-32*(n+1)`, loading both limbs of a pair before either store.
+  All four pair exchanges occur after the depth guard. Distinct slots
+  cannot overlap because `n >= 1`.
+- The largest depth threshold is 544 bytes for SWAP16. The most negative
+  limb displacement is -544; the deepest DUP source is -512. All stack
+  displacements and depth thresholds fit signed RV64 12-bit immediates.
+  A depth guard can compare `s1` against `s0+32*n` or
+  `s0+32*(n+1)` using unsigned address comparison. The existing
+  stack-end computation (`s0+32768`) supplies DUP's overflow guard.
+  Alignment and bounds follow from the initial and inductive stack ABI.
+- Generate fixed, inline instruction sequences using existing RV64
+  arithmetic, branches, aligned loads and stores. The four limb pairs
+  can be emitted using a Rust iteration with a fixed count. Each linked
+  occurrence has its own code and labels. Use existing temporary-register
+  conventions and preserve `s0`, `sp`, `ra` and protected registers.
+  SWAP uses two scratch limbs per pair; DUP can retain its four scratch
+  limbs. No memory growth, additional ABI field, guest helper, host
+  service, backend instruction or dependency is required by this design.
+- Preserve the public `Instruction::Dup1`, `DecodedInstruction::Dup1`
+  and existing isolated DUP1 entry points. Admit deeper DUP and all SWAP
+  indices using parameterized variants with decoded byte offsets. Map
+  DUP1 to index one in the shared lowering and verifier. Retain its
+  compact `s0 >= s1` depth guard as the index-one case, preserving its
+  current machine words, transfer layout and instruction counts. Wider
+  depths use the threshold guard above. New public enum variants require
+  exhaustive downstream matches to be updated; review all workspace
+  callers and document that API effect.
+
+The proposed shapes have the following expected sizes, excluding other
+fragments and publishers. The static charge has eight encoded words and
+executes seven on the paid path. The deeper DUP guard adds one word
+relative to DUP1. The SWAP body uses two depth-check words, sixteen
+load/store words, a continuation and an underflow transfer.
+
+| Fragment | Encoded RV64 words | Successful RV64 steps before successor |
+| --- | ---: | ---: |
+| DUP1 (existing layout) | 24 | 21 |
+| DUP2–DUP16 | 25 | 22 |
+| SWAP1–SWAP16 | 28 | 26 |
+
+The deeper-family counts are design predictions. Derive and verify the
+actual layouts and all failure-path counts independently during qualification.
+
+The feasibility argument is source-derived. Actual assembly, verifier
+acceptance and differential execution of these layouts remain pending.
+[DUP1 emitter](../../crates/ferreth-compiler/src/rv64/opcodes/dup.rs) ·
+[Static charging](../../crates/ferreth-compiler/src/rv64/opcodes/gas.rs) ·
+[Decoder](../../crates/ferreth-compiler/src/evm/decoder.rs)
+
+### Independent verification obligations
+
+Extend the independent expected fragment layouts from decoded bytecode.
+Derive the family and index directly from the source opcode and compare
+them with decoded metadata. Reject an out-of-range or inconsistent
+index. The verifier computes required depth, source/destination limb
+displacements, guard encodings, fixed word count and expected transfers
+independently of lowering helpers, assembler labels and declarations.
+
+- Verify the complete three-gas prologue and all preflight branches.
+  Prove that every stack access follows successful gas and depth guards,
+  and every DUP write follows the capacity guard. Prove no effects or
+  pointer update occur on any failure edge.
+- Check every load and store's base register, signed displacement, width,
+  source/destination register and order. Check all four limbs are copied
+  or exchanged exactly, with both original values read before overwriting
+  each pair. Verify DUP's sole pointer update and SWAP's stable pointer.
+- Derive publisher inventory independently: DUP requires Underflow,
+  Overflow and OutOfGas; SWAP requires Underflow and OutOfGas. Preserve
+  normal and other publisher roles as determined by the whole program.
+  Verify selected publisher entries, terminal route, stores, status-last
+  ordering and sentinel transfer. Every reachable body edge must be a
+  verified local forward edge, the following fragment or a valid publisher.
+- Verify linked words and relocation reach, including distant exception
+  publishers and mixed memory/RETURN programs. Preserve the 262,143-word
+  code reservation and shared body/publisher instruction budget. The
+  full fixed-block checks establish nonrepetition for indexed-only images;
+  also exercise the existing physical-PC graph checker in representative
+  indexed-only verifier tests. The production graph check already applies
+  to memory-bearing images. The new fragments introduce no leaf calls,
+  backward edges or shared helper addresses.
+- Enumerate the actual generated words for all 32 opcode encodings and
+  independently check layout and paths. Reject a single-word corruption
+  at every site using the existing mutation-test pattern, including
+  publishers. Exercise coherent emitter/declaration mutations that change
+  the selected depth, guard, source/destination address, limb ordering,
+  store order, stack update, continuation or failure route. Verify that
+  valid neighboring depths with the same layout still fail when checked
+  against the original opcode. Reject branch bypasses and sentinel or
+  publisher misdirection through the independently expected contract.
+
+[Final-image verifier](../../crates/ferreth-compiler/src/rv64/verify.rs) ·
+[Existing verifier mutation tests](../../crates/ferreth-compiler/src/rv64/verify/tests.rs) ·
+[Accepted execution bound](../research/first-memory-architecture.md#physical-pc-nonrepetition-in-the-existing-image)
+
+### Differential conformance and regression requirements
+
+Reuse `run_cancun_frame` and `execute_guest_evm_bytecode_with_initial_stack`
+with identical bytecode, valid bottom-to-top input stack and u64 frame
+budget. Build a deterministic input stack with distinct per-slot values
+and distinct nonzero limbs, including high bits. Derive the complete
+expected output stack from the input vector using the family semantics
+above. Include zero, maximum U256 and repeated equal values in separate
+controls. Compare the independent expected stack, REVM and Ferreth on
+every successful frame, including depth and final `s1`.
+
+| Requirement | Proposed vectors and acceptance |
+| --- | --- |
+| IS-01 Encoding and admission | Every byte `0x80`–`0x9f` with one-byte offsets, correct mnemonic and index; neighboring PUSH32 and PUSH data containing family bytes; neighboring unsupported byte `0xa0`; mixed successor, STOP/RETURN cutoff, EOF. Preserve DUP1 callers and old binary/layout witnesses. |
+| IS-02 Required depth | For each DUPn use depths `0`, `n-1`, `n`, `n+1`, `1023`, `1024`; for each SWAPn use `0`, `n-1`, `n`, `n+1`, `n+2`, `1023`, `1024`. Deduplicate identical rows. Correct depth-boundary success or underflow according to the contract. |
+| IS-03 Gas and capacity | Cross IS-02 with budgets `0`, `1`, `2`, `3`, `4`, `u64::MAX`. For success expect remaining `G-3`; for exceptions expect settled zero. At depth 1023 DUP succeeds and fills slot 1023, at 1024 it overflows; every SWAP succeeds at both capacities with enough gas. |
+| IS-04 Exact word and stack effects | All four limbs and all unaffected slots match the independent stack oracle. Include nonzero retired-slot reuse (`POP; DUPn`), repeat DUP until full, `SWAPn; SWAPn` identity with 6 gas, and mixed families with depths changing between operations. |
+| IS-05 Failure preservation | Seed guards around the stack, nonzero unused slots and protected registers; step each failure route through the verified image. Check stack bytes and `s1` at every step before publication. Check live gas before the publisher (unchanged on OOG, entry-minus-3 on paid stack faults) and terminal metadata. Reject invalid host seed depth 1025 before execution. |
+| IS-06 Composition | Run seeded and ordinary empty-stack bytecode paths. Mix with PUSH, POP, ADD, SUB, GAS, MSTORE and RETURN. Check a successor GAS sees the correct debit, including unsigned high-budget cases. Check STOP and EOF, exact return bytes, memory extent, capacity and OOG routes, preservation of earlier memory effects. |
+| IS-07 Linked-image integrity and limits | Execute all families through canonical compilation and orchestration; perform the independent word, transfer and mutation checks above. Test far publishers, boundary-sized and oversize images, observed body and publisher counts, nonrepeating physical PCs, malformed route and sentinel rejection. |
+
+Specific mixed-frame witnesses, with empty initial memory and stack:
+
+| Bytecode | Frame budget | Expected outcome |
+| --- | ---: | --- |
+| `602a60079081015f5260205ff3` | 28 | SWAP1 and DUP2 feed ADD, then MSTORE and RETURN. Return the 32-byte word 49, final stack `[7]`, active memory 32 bytes, settled remaining 0. |
+| Same | 27 | OOG on the final PUSH0, settled 0, preserved stack `[7,32]`, prior store of 49 and 32 active bytes intact. |
+| `602a5f52600190` | 17 | Paid SWAP1 underflow, settled 0, stack `[1]`, prior store of 42 intact. |
+| Same | 16 | OOG before SWAP1 depth validation, settled 0, stack `[1]`, prior store of 42 intact. |
+| `60016002905a00` | 12 | SWAP1 followed by GAS and STOP, final stack `[2,1,1]`, remaining 1. |
+
+The table contains proposed expectations calculated from the accepted
+gas contract and stack semantics. Run the reference first and retain
+its actual observations before treating them as established regressions.
+IS-01–IS-07 are provisional requirement identifiers local to this
+increment; all are pending implementation and verification (including
+new family coverage), with existing DUP1 evidence carried forward.
+
+#### Reference diagnostics and normalization
+
+The pinned interpreter's gas table assigns 3 to all 32 encodings. Its
+`instructions/stack.rs::dup<N>` maps either failure of `stack.dup(N)`
+to `StackOverflow`; `interpreter/stack.rs::dup` fails for insufficient
+depth or capacity. The SWAP handler maps failed `exchange(0,N)` to
+`StackUnderflow`. These observations are source-derived for the wider
+families. The existing V15 regression already records the observed
+DUP1 empty-stack discrepancy with REVM and EELS.
+
+For every paid DUP with insufficient depth, expect REVM's raw
+`StackOverflow` and require Ferreth's guest code 2. A paid full-stack
+DUP expects REVM `StackOverflow` and Ferreth code 1. SWAP depth faults
+expect REVM `StackUnderflow` and Ferreth code 2. Underfunded paths expect
+REVM `OutOfGas` and Ferreth code 3. Validate these diagnostic expectations
+against actual reference runs. Preserve raw instruction result, raw gas,
+PC and stack alongside the explicit normalization. Compare success or
+exceptional termination, exact settled frame gas, gross used and exact
+successful stack. Exceptional stack equality across engines is diagnostic;
+Ferreth's stronger failure preservation remains mandatory. Normalize
+exceptional remaining gas to zero under the existing frame-settlement
+policy. Keep transaction accounting and RV64 steps distinct.
+
+Reuse the pinned EELS frame runner for a small independent diagnostic
+cross-check using ordinary bytecode with PUSH prefixes. For each family
+cover indices 1 and 16 at one-short and exact depth, sufficient and
+insufficient opcode gas, plus full-stack DUP overflow and SWAP success.
+Include one interior index to check depth interpretation and limb order.
+Retain raw EELS diagnostics and use the conformance policy for any
+instruction-order discrepancy. No new EELS dependency or runner API is
+required. Confirm the existing pinned environment before invoking it.
+
+[V15 and settlement evidence](../research/adr-002-reference-corpus.md#interpretation-and-limits) ·
+[Existing observed REVM regression](../../crates/ferreth-conformance/tests/rc_revm_conformance.rs) ·
+[Direct frame harness](../../crates/ferreth-conformance/tests/support/revm_frame.rs) ·
+[EELS runner](../../research/eels-cancun/run_frame.py)
+
+### Prospective implementation and qualification checkpoints
+
+1. **Reference and RED.** Establish the full boundary matrix against the
+   pinned REVM source and direct frame harness. Cross-check the selected
+   EELS vectors. Capture raw results, input vectors, settled gas and
+   expected Ferreth diagnostics. Demonstrate current rejection of new
+   encodings at their opcode boundary. Retain existing DUP1 successes and
+   failures as baseline controls. Reconcile any discrepancy at review
+   before depending on it.
+2. **Parameterized DUP.** Extend decoder and symbolic dispatch, then land
+   the shared DUP emission and independent expected fragment verifier in
+   the same increment. Preserve DUP1 bytes and tests. Exercise all DUP
+   cases, mutations and publisher routes. Audit public callers, CLI and
+   standalone convenience paths. Require a passing focused qualification
+   before moving to SWAP.
+3. **Parameterized SWAP.** Extend decoder, lowering and independent
+   verification together for all SWAP indices. Prove that a full stack
+   remains admissible and SWAP-only images require no overflow publisher.
+   Execute all SWAP cases, including exact depth 17 for SWAP16 and full
+   capacity, as well as same-layout substitutions and corruption tests.
+4. **Combined qualification.** Run the mixed witnesses, all 32 encodings in
+   one linked image, exact instruction count/limit and far-transfer cases.
+   Re-run prior arithmetic, gas and First Memory coverage. Record all
+   results and reconcile IS-01–IS-07. Update the atlas and the applicable
+   ADR sections upon qualified implementation. Keep the accepted memory
+   scope and existing resource limitation.
+
+   Include manual CLI execution of the 28-gas mixed witness and its
+   one-short control through the normal empty-stack entry point. Compare
+   the result and split instruction counts with the corresponding library
+   execution and retain the exact commands and outputs.
+
+Checkpoints 1 and 2 are explicitly authorized. Implement within a focused
+candidate, with lowering and verifier admitted together
+at each family checkpoint. Use focused passing regressions as the basis
+for progression and require independent review and explicit maintainer
+acceptance of the combined candidate before integration. An unexpected
+need to alter the ABI, backend, execution bound or dependency pins
+requires a new architectural disposition.
+
+Prospective focused targets and the existing frozen qualification suite
+(the indexed-stack test target name is proposed):
+
+```sh
+cargo test --frozen -p ferreth-compiler --lib -- --test-threads=1
+cargo test --frozen -p ferreth-compiler --test rv64_dup1 -- --test-threads=1
+cargo test --frozen -p ferreth-compiler --test rv64_frame_gas -- --test-threads=1
+cargo test --frozen -p ferreth-conformance --test indexed_stack_conformance -- --nocapture --test-threads=1
+cargo test --frozen -p ferreth-conformance --test first_memory_reference -- --test-threads=1
+cargo test --frozen -p ferreth-conformance --test first_coin_reference -- --nocapture
+cargo fmt --all -- --check
+cargo clippy --frozen --workspace --all-targets -- -D warnings
+env -u FERRETH_AUD002_ENDURANCE cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null
+cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib
+RUSTDOCFLAGS='-D warnings' cargo doc --frozen --workspace --no-deps
+git diff --check
+```
+
+The existing executor allocates fresh contiguous 1 GiB DRAM for each
+frame. Use serial execution for the deterministic boundary matrix and
+record actual test duration and resource failures. Preserve the complete
+required case coverage if tests are split across targets or invocations.
+Capture exact revision/tree, lockfile digest, toolchain, host platform,
+commands, raw reference observations, candidate counts, and skipped or
+failed checks. Qualify native Darwin arm64 and Linux arm64 at the same
+candidate source and lockfile. Obtain separate evidence for any platform
+exception before acceptance. Wasm qualification is compile-only.
+
+### Roadmap ordering and copy dependency
+
+Resume The Word with indexed stack families ahead of comparisons,
+bitwise operations and shifts. Then exploit the established First Memory
+preflight for MLOAD. Frame inputs can establish immutable caller/value
+and calldata data sources (including CALLDATALOAD zero padding); REVERT
+can extend the range publisher and preserve unused gas for stateless
+frames. Rollback of storage and logs requires the later Ledger contract.
+
+The earlier roadmap placed stateless CODECOPY before The Labyrinth.
+The accepted First Memory execution bound is now explicitly founded on
+physical-PC nonrepetition. General CODECOPY and MCOPY can require
+variable-length loops, with repeated RV64 PCs and memory-dependent gas.
+Even a stateless guest can therefore exceed the encoded image-word
+count. A verified copy requires source and destination confinement,
+zero padding where applicable, an exact copy/expansion charge and a
+bound for setup, iterations and tails. MCOPY additionally needs overlap
+semantics. CODECOPY must use the original EVM bytes including embedded
+runtime payload. Neither the 1,488-byte FerrumToken payload nor a
+successful two-frame trace establishes a general execution bound.
+
+The proposed ordering puts the Labyrinth execution-bound checkpoint
+before general variable-length copying, followed by a stateless
+CODECOPY/RETURN specimen and subsequent MCOPY when needed. The shared
+dependency is the justified repeated-execution bound. If an independently
+qualified copy-specific proof can retain or extend the bound earlier,
+the copy slice could be reviewed before full dynamic jump implementation.
+Retain the distinction between EVM gas exhaustion, host watchdog or
+resource errors and code reservation. Hashing follows the approved
+memory and execution contracts. The Ledger establishes state ownership,
+warmth, gas, refunds and rollback before Genesis installs the runtime
+and commits constructor effects. Full First Coin conformance remains
+conditional on further traced paths.
+
+[First Memory bound disposition](../research/first-memory-architecture.md#final-phase-2a-disposition) ·
+[Loop and copy accounting research](../research/first-memory-architecture.md#frontier-d--execution-bounds)
+
+### Planning review gate
+
+The maintainer approved the indexed stack family scope, proposed emitter
+and independent verifier contract, DUP1 compatibility, qualification
+matrix and revised copy dependency on 2026-12-17. Publish the planning
+documentation on `origin/main`, establish the pinned reference evidence,
+and freeze the qualified DUP1–DUP16 candidate for independent review.
+Checkpoints 3 and 4 remain pending. Stop at the DUP qualification gate.
 
 ## First Memory increment checkpoint
 
