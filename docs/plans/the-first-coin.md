@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status — living roadmap, updated 2026-12-17. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. The next objective is the remaining traced U256 word operations.
+Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The next objective is to plan and review the remaining traced U256 word operations.
 
 ## Objective
 
@@ -369,11 +369,15 @@ commands, raw reference observations, candidate counts, and skipped or
 failed checks. Qualify native Darwin arm64 and Linux arm64 at the same
 candidate source and lockfile. At acceptance, constructor and independent
 Darwin qualification both passed 390 tests across 44 targets. The
-production- and test-identical published closure is the planned Linux
-qualification target. Prior First Memory and DUP Linux runs succeeded.
-Exact combined Linux execution remains pending at acceptance under the
-maintainer-authorized publication condition. Wasm is compile-only.
-[Final disposition and CI evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
+production- and test-identical published closure
+`fad211f2866ea61cc35111e56175f2c11ea2d6ff` passed native Linux arm64
+CI with 390 passed, 0 failed, 8 ignored and 0 filtered across 44 targets.
+The run completed December 17 at 21:35:52 CST (UTC−06:00), and its logs
+were verified December 18. All six combined regressions passed on Linux.
+The prior First Memory and DUP Linux runs also succeeded. Wasm remains
+compile-only and the existing qualification limitations carry forward.
+[Final acceptance](../bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
+[Linux qualification and closure verification](../bitacora/2026-12-18.md#native-linux-qualification)
 
 ### Roadmap ordering and copy dependency
 

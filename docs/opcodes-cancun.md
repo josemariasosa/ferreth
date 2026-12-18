@@ -13,14 +13,16 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The accepted Indexed Stack increment brings coverage to 72 implemented Cancun
-opcodes in bounded, straight-line frames with a 1,024-word stack. Guest-authoritative frame gas
+The Indexed Stack increment, accepted and qualified on December 17, 2026,
+brings coverage to 72 implemented Cancun opcodes in bounded, straight-line
+frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
 `RETURN`. RV64 image, assembler, execution and guest memory limits apply.
 Dynamic control flow, storage, calls, and transaction accounting are outside
 this scope.
 [Indexed Stack acceptance](bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
+[Native Darwin and Linux qualification](bitacora/2026-12-18.md#native-linux-qualification) ·
 [Compiler limits](../README.md#current-status) ·
 [Guest ABI](adr/001-evm-guest-state-abi.md) ·
 [Cancun frame metering](adr/002-cancun-evm-gas-metering.md)
