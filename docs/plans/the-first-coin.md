@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The next objective is to plan and review the remaining traced U256 word operations.
+Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) is approved for Checkpoints 1 and 2.
 
 ## Objective
 
@@ -433,6 +433,201 @@ accepted SWAP following independent APPROVE, and authorized Checkpoint 4.
 The independent combined review returned APPROVE with zero new findings at
 `66a3594457036b129204dc9db30a780ff87eb0f7`, satisfying the maintainer
 condition for acceptance and publication. [Final disposition](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
+
+## Remaining The Word implementation and qualification plan
+
+**Status — Approved on 2026-12-18. Checkpoints 1 and 2 authorized.**
+Baseline `314070d9941bd221776fdc6eedf2f1024bbb6738`, tree
+`a5f81cd675c8e3e5e058a9cc66bff3bd37798746`. The accepted Indexed Stack
+candidate and its native Darwin/Linux qualification carry forward.
+[Closure](../bitacora/2026-12-18.md#native-linux-qualification)
+
+### Scope and contract
+
+Complete the ten word encodings accounting for 62 executed occurrences
+in the pinned Profile D constructor and balance read. Successful closure
+would take the [Cancun atlas](../opcodes-cancun.md) from 72 to 82 implemented
+encodings, leaving 13 of the 23 distinct traced gaps. The other comparison,
+bitwise, arithmetic and shift encodings, and the subsequent Memory and
+Labyrinth work, require separate authorization.
+
+All ten are single-byte, immediate-free instructions costing 3 Cancun gas.
+Let `A` be the top U256 and `B` the next word. Under
+[ADR-001](../adr/001-evm-guest-state-abi.md#5-register-convention-and-abi-invariants)
+and [ADR-002](../adr/002-cancun-evm-gas-metering.md#execution-semantics),
+check unsigned live gas first, debit 3 once if affordable, then validate
+depth before any operand access. Binary operations replace B at `s1-64`
+with the result and decrement `s1` by 32 exactly once; unary operations
+replace A at `s1-32` and preserve `s1`. Full depth 1,024 is valid for both.
+Gas 0–2 selects OOG (3) at every valid depth; paid insufficient depth
+selects underflow (2). Both settle remaining gas to zero and preserve the
+complete stack allocation, `s1`, protected registers and earlier memory
+effects. On success remaining gas is entry gas minus 3. Initial depth
+above 1,024 retains the typed host rejection.
+
+| Opcode | Result and minimum depth | Required semantic cases |
+| --- | --- | --- |
+| LT `0x10`, GT `0x11` | Unsigned `A < B`, `A > B`, depth 2 | Equality, operand reversal, highest differing limb at every position, conflicting lower limbs, zero and max. |
+| SLT `0x12` | Signed two's-complement `A < B`, depth 2 | Opposite signs, equal negatives, same-sign unequal values, `-2^255`, `2^255-1`, `-1`, zero; lower limbs compare unsigned when the top limb agrees. |
+| EQ `0x14`, ISZERO `0x15` | `A == B` (depth 2), `A == 0` (depth 1) | Equal nonzero full words, single-bit differences/nonzero bits in each limb. All five predicates write canonical U256 0 or 1 with three zero upper limbs. |
+| AND `0x16`, OR `0x17`, NOT `0x19` | `A & B`, `A \| B` (depth 2), `~A` (depth 1) | Zero, all ones, complementary and alternating masks, distinct bits across all limbs; NOT complements exactly 256 bits. |
+| SHL `0x1b`, SHR `0x1c` | `(B << A) mod 2^256`, logical `B >> A`, depth 2 | Full-width count >=256 yields zero; zero count is identity. Cross-limb carries, counts 1, 63/64/65, 127/128/129, 191/192/193, 255/256/257, high-limb counts and max; SHR zero-fills even with bit 255 set. |
+
+### Reuse and proposed RV64 design
+
+- Extend the existing [execution decoder](../../crates/ferreth-compiler/src/evm/decoder.rs)
+  and symbolic continuation dispatch. The static disassembler already
+  names all ten. Preserve offsets, PUSH payload parsing, STOP/RETURN cutoff
+  and reachable unsupported-byte errors. Public enum additions affect
+  exhaustive downstream matches; retain historical variants and review
+  that compatibility impact explicitly as for Indexed Stack.
+- Reuse `emit_static_charge`, ADD/SUB's binary depth guard and operand
+  order, POP's unary depth guard, the four-limb stack access pattern and
+  existing continuation/publisher machinery. Prefer inline, occurrence-local
+  bodies with shared arity handling. Preserve the existing standalone
+  arithmetic core interface and its 34-word ADD/SUB leaves. The current
+  arithmetic wrapper has hard-coded leaf length and return-site declarations;
+  the graph verifier also resolves each leaf return at entry plus 33 words.
+  Inline bodies avoid extending that call/return model.
+- Compare limbs from offset 24 down to 0, using `sltu` for unsigned limbs
+  and `slt` only for SLT's most significant limb. GT reverses the comparison.
+  Use local forward conditionals to select the first unequal limb, then
+  write the full boolean word. For EQ reduce four XOR differences with OR;
+  ISZERO OR-reduces all limbs; `sltiu rd, rs, 1` produces a boolean.
+  AND/OR operate independently on each limb; NOT uses `xori` with -1.
+- For shifts, reject any nonzero count upper limb or low limb >=256 into
+  a four-zero-store success path. Decompose a valid count into `q = A >> 6`
+  whole limbs and `r = A & 63` bits. Use four fixed, forward-dispatched
+  cases for q, explicitly handle r=0, and combine adjacent limbs using
+  `sll`, `srl` and `or` for r in 1–63. Missing source limbs are zero.
+  Because RV64 masks register shift counts to six bits, the r=0 path
+  must avoid evaluating a complementary 64-bit shift. Load each required
+  source before overwriting B (high-to-low destinations for SHL,
+  low-to-high for SHR, or snapshot the source limbs in scratch registers).
+  Join at the common stack update and continuation. No guest loops or
+  table-driven indirect jumps are needed.
+- Required candidate instructions are RV64I: established `ld`, `sd`,
+  `addi`, `sub`, `sltu`, `or`, `slli`, `srli`, branch and `jal` forms,
+  plus proposed `slt`, `xor`, `sltiu`, `and`, `xori`, `andi`, `sll`, `srl`.
+  The latter are new to the current canonical emitted subset. The pinned
+  asm-rs 0.2.0 RV64 encoder and ferrum-rv `552f7f9` CPU have corresponding
+  source implementations; qualify their exact encodings and execution,
+  especially signed comparison, sign-extended immediates and six-bit shift
+  masking. No additional ISA extension is anticipated. The accepted
+  MSTORE/RETURN `MUL`/`MULHU` scope remains sufficient. Any additional ISA
+  extension, register reservation, native stack use, shared leaf, indirect
+  transfer or repeated-PC scheme requires maintainer review.
+
+### Independent final-image qualification
+
+Extend [the verifier](../../crates/ferreth-compiler/src/rv64/verify.rs)
+from source opcode and decoded offset, independently of emitted assembly
+and declared transfers, as for DUP/SWAP. Determine arity, operation, gas,
+fragment size and publisher inventory from that expectation. Check every
+machine word and successor, charge and depth guard dominance, exact limb
+addresses and operand order, arithmetic and boolean semantics, all shift
+dispatch and zero-count/overshift paths, defined scratch dataflow,
+alias-safe writes, protected state, pointer update and continuation. Verify
+the shared OOG/underflow publisher roles and terminal sentinel transfer.
+Use the existing complete-word and coherent declaration mutation patterns,
+including swapped operands, signed/unsigned and shift-direction changes,
+missing upper zero writes, incorrect masks, dispatch targets and source
+limb offsets, skipped guards and cross-fragment entry.
+
+Preserve the fixed 32-bit image and 262,143-word reservation. Each local
+path must be acyclic, each occurrence has its own physical PCs, and
+continuations advance through the source sequence or terminate. Run the
+existing physical-PC graph pass for word-bearing images, including pure
+word frames (currently the production graph pass is conditional on a
+memory capacity publisher) and mixed ADD/SUB and memory images. Retain
+the independently verified graph's existing ADD/SUB return handling.
+Check distant publisher reach, maximum admitted reservation and one-word
+oversize, using existing exact-size padding or direct reservation tests.
+Derive expected fragment sizes and body/publisher steps for each branch class,
+including both faults and mixed successes. Witness distinct traversed PCs
+and the bound `N = image_bytes/4`, with publisher budget `N-body_steps`;
+count the publisher entry only in stage two and exclude the sentinel.
+Preserve the 88-byte initializer, 48-byte metadata prefix, fresh contiguous
+memory, active extent and output publication, full u64 gas interface and
+bytecode-only compilation. No new memory reads/writes beyond guarded stack
+slots and existing metering/publication are needed.
+
+### Shared reference and regression strategy
+
+Use pinned Cancun REVM 43.0.3 / interpreter 43.0.2 and
+[the direct frame harness](../../crates/ferreth-conformance/tests/support/revm_frame.rs).
+The local interpreter `instructions/bitwise.rs` and `instructions.rs` confirm
+the table above, including charge 3. The pinned EELS 2.19.0 revision
+`d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3` comparison and bitwise sources
+pop before charging; REVM charges before dispatch. These are source
+observations. The new reference matrix and execution results are pending.
+
+| Regression | Planned evidence |
+| --- | --- |
+| W-01 Admission | All ten exact encodings/offsets, PUSH immediate controls, STOP/EOF and RETURN cutoff, and rejection of SGT, XOR, BYTE and SAR. Capture admission RED before enabling a family and retain semantic assertions independently. |
+| W-02 Metering and depth | One shared matrix for arities 1/2, depths 0, 1, 2, 3, 1023, 1024 and budgets 0, 1, 2, 3, 4, `2^63`, `u64::MAX`; invalid seed 1025. Use distinctive surviving prefixes, exact/one-short gas and GAS successor at available capacity. Step paid underflow and OOG to check allocation, retired slots, guards, live debit and settlement. |
+| W-03 Word semantics | Use the table's directed values, single-bit witnesses for predicates and masks, paired operand reversals, reproducibly seeded full-width random pairs and exhaustive valid count 0–255 per shift on distinctive four-limb words. Add high count in each upper limb, including low bits 0/1, and all-ones and sign-bit values. Check explicit expected values from integer semantics (signed conversion at bit 255, 256-bit mask, logical shift and count saturation) plus direct REVM. |
+| W-04 Composition | Mix all ten with PUSH32, DUP/SWAP, ADD/SUB, POP and GAS; include repeated unary/binary execution and reuse of retired slots. Feed comparison, mask and shift results into existing MSTORE/RETURN; compare exact bytes, stack and gas, and preserve earlier writes and active extent across later underflow/OOG. Use normal, EOF and RETURN paths with exact/one-short budgets, and reuse existing resource cases. |
+| W-05 Image and bound | All actual images, source-derived templates, corruption controls, graph, reservation and split counts described above. |
+
+Record one deterministic reference corpus with input bytecode, seed in
+bottom-to-top order, budget, independent expected outcome and raw reference
+result, PC, gas and stack. Require matching success/exception classification,
+settled remaining and gross gas, exact successful stack and output bytes
+where applicable. Normalize exceptional remaining gas to zero under
+ADR-002. Preserve raw diagnostics and assert Ferreth's stronger failure
+preservation directly. Do not require EELS's pop-first diagnostic parity.
+
+Cross-check a directed subset of the same logical cases with the existing
+[EELS runner](../../research/eels-cancun/README.md), using PUSH32 prefixes
+for seeded stacks (3 gas per push) and adjusting budgets equally in all
+engines. Cover each opcode, paid exact/one-short and insufficient depth,
+signed/limb edges, canonical false/true and shift counts around 64 and 256
+including upper-limb counts. Compare full frame gas in the prefixed runs;
+keep direct `u64::MAX` budget cases in REVM/Ferreth because including a
+prefix would exceed the canonical budget domain. Retain diagnostic
+differences, especially underfunded+underflow precedence and partial pops.
+Use existing indexed and First Memory observations, mutation helpers,
+stepped execution and frozen regressions, without duplicating captures.
+
+### Proposed checkpoints and acceptance gate
+
+1. **Reference and RED.** Establish W-01–W-03 shared vectors, direct REVM
+   reference and EELS subset against the accepted baseline; record raw and
+   normalized results and baseline admission failures. Review discrepancies
+   before implementation. Qualify newly used RV64I instruction forms in
+   focused assembler/executor tests as each family is introduced.
+2. **Comparisons and bitwise.** Land the eight operations in focused
+   changes, extending verifier and tests with each family. Complete their
+   W-01–W-03 and W-05 paths including unary/binary and boolean writebacks.
+   Record semantic RED/GREEN where practical, distinguishing admission
+   RED and deliberate mutation controls from actual semantic failures.
+   Freeze an independently reviewable candidate for maintainer acceptance
+   before progressing to shifts.
+3. **Shifts.** Implement both directions using the bounded dispatch above,
+   complete the valid/oversized shift matrix, independent image and stepped
+   paths, and mixed arithmetic/memory dataflow. Freeze for independent
+   review and maintainer acceptance before combined closure.
+4. **Combined qualification.** Close W-01–W-05 with minimal integration
+   regressions and carry forward accepted evidence. Freeze an exact
+   revision/tree with unchanged lockfile, reproduce focused tests and
+   `cargo test --frozen --workspace --no-fail-fast -- --test-threads=1`
+   with `FERRETH_AUD002_ENDURANCE` unset and stdin closed. Run formatting,
+   strict all-target Clippy, strict rustdoc and Wasm compiler-library check.
+   Record exact commands, totals, ignored tests, failures, RED/GREEN
+   evidence and limitations. Independently review the candidate with no
+   unresolved findings, seek maintainer acceptance and publication, and
+   reconcile native Linux arm64 qualification for the published source.
+   Update the ADR implementation status, READMEs as applicable, atlas,
+   roadmap and bitácora in the corresponding increments. Existing
+   resource/allocator limitations, optional probes and compile-only Wasm
+   disposition carry forward.
+
+The maintainer approved the plan, including the decoder enum impact, inline
+lowering and graph verification scope. Checkpoints 1 and 2 are authorized.
+Freeze the qualified comparison/bitwise candidate for independent review;
+Checkpoints 3 and 4 remain gated. The Memory and Labyrinth gates remain
+in the accepted roadmap order.
 
 ## First Memory increment checkpoint
 
