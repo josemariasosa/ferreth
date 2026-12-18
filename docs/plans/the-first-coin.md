@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) is approved for Checkpoints 1 and 2.
+Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) has completed the reference and comparison/bitwise implementation checkpoints; the qualified candidate awaits independent review.
 
 ## Objective
 
@@ -15,7 +15,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | Stage | Capability and work | Observable outcome |
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
-| 1 — The Word | `PUSH0`–`PUSH32`, `DUP1`–`DUP16` and `SWAP1`–`SWAP16` are accepted. Next, plan and review the traced U256 comparisons, bitwise operations and shifts. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) |
+| 1 — The Word | `PUSH0`–`PUSH32`, `DUP1`–`DUP16` and `SWAP1`–`SWAP16` are accepted. The comparison and bitwise candidate awaits independent review; shifts remain gated. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) |
 | 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. After The Word, extend fixed-width memory access with `MLOAD`, establish frame inputs and distinguish REVERT with byte output. | Exact memory round trips, frame input and output, preserved gas on REVERT, and exceptional settlement. Follow the execution-bound gate in Stage 3 for variable-length copying. |
 | 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
@@ -436,7 +436,7 @@ condition for acceptance and publication. [Final disposition](../bitacora/2026-1
 
 ## Remaining The Word implementation and qualification plan
 
-**Status — Approved on 2026-12-18. Checkpoints 1 and 2 authorized.**
+**Status — Approved on 2026-12-18. Checkpoint 1 complete; Checkpoint 2 candidate awaits independent review and acceptance.**
 Baseline `314070d9941bd221776fdc6eedf2f1024bbb6738`, tree
 `a5f81cd675c8e3e5e058a9cc66bff3bd37798746`. The accepted Indexed Stack
 candidate and its native Darwin/Linux qualification carry forward.
@@ -625,7 +625,8 @@ stepped execution and frozen regressions, without duplicating captures.
 
 The maintainer approved the plan, including the decoder enum impact, inline
 lowering and graph verification scope. Checkpoints 1 and 2 are authorized.
-Freeze the qualified comparison/bitwise candidate for independent review;
+The qualified comparison/bitwise candidate is held at the independent
+review gate. [Evidence](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
 Checkpoints 3 and 4 remain gated. The Memory and Labyrinth gates remain
 in the accepted roadmap order.
 

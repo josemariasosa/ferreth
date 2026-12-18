@@ -2,6 +2,7 @@
 
 mod evm_return;
 mod mstore;
+mod word;
 
 use crate::{
     compiler::{
@@ -9,7 +10,7 @@ use crate::{
         PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
     },
     evm::opcodes::push_width,
-    DecodedInstruction,
+    DecodedInstruction, WordOp,
 };
 
 use super::{
@@ -47,6 +48,7 @@ pub(crate) enum Fragment {
     MeteredDup(u8),
     MeteredSwap(u8),
     MeteredArithmetic(ArithmeticCore),
+    MeteredWord(WordOp),
     Stop,
     Mstore,
     Return,
@@ -187,6 +189,7 @@ impl VerifiedImage {
         let mut overflow = false;
         let mut resource = false;
         let mut has_return = false;
+        let mut has_word = false;
         for fragment in fragments.clone() {
             match fragment {
                 Fragment::MeteredPush0
@@ -196,6 +199,10 @@ impl VerifiedImage {
                 Fragment::MeteredPop
                 | Fragment::MeteredSwap(_)
                 | Fragment::MeteredArithmetic(_) => underflow = true,
+                Fragment::MeteredWord(_) => {
+                    underflow = true;
+                    has_word = true;
+                }
                 Fragment::MeteredDup(_) => {
                     underflow = true;
                     overflow = true;
@@ -235,7 +242,7 @@ impl VerifiedImage {
             (remaining_pcs, None)
         };
         verify_image(&bytes, fragments, layout, evm_pcs, capacity, return_pc)?;
-        if capacity.is_some() {
+        if capacity.is_some() || has_word {
             verify_physical_pc_graph(&bytes)?;
         }
         let terminal_routes = [
@@ -348,6 +355,13 @@ fn verify_image(
                 return Err("RETURN must end the opcode body".to_owned());
             }
             next
+        } else if let Fragment::MeteredWord(op) = fragment {
+            word::verify_body(
+                &image,
+                verify_charge(&image, pc, 3, oog.ok_or("missing word OOG route")?)?,
+                op,
+                underflow.ok_or("missing word underflow route")?,
+            )?
         } else if matches!(fragment, Fragment::Mstore) {
             let (resource_pc, window) = capacity.ok_or("MSTORE requires a resource publisher")?;
             let oog = oog.ok_or("MSTORE requires an OOG publisher")?;
@@ -505,6 +519,12 @@ impl Fragment {
             DecodedInstruction::Add { .. } => Self::MeteredArithmetic(ArithmeticCore::Add),
             DecodedInstruction::Sub { .. } => Self::MeteredArithmetic(ArithmeticCore::Sub),
             DecodedInstruction::Pop { .. } => Self::MeteredPop,
+            DecodedInstruction::Word { op, offset } => {
+                if bytecode.get(offset) != Some(&(op as u8)) {
+                    return Err("decoded word operation does not match source opcode".to_owned());
+                }
+                Self::MeteredWord(op)
+            }
             DecodedInstruction::Dup1 { offset } => {
                 if bytecode.get(offset) != Some(&0x80) {
                     return Err("decoded DUP1 does not match source opcode".to_owned());
@@ -571,6 +591,9 @@ impl Fragment {
                 (BodyLayout::Swap(distance), Some(3))
             }
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
+            Self::MeteredWord(_) => {
+                return Err("word operation requires independent body verification".to_owned())
+            }
             Self::Stop => (BodyLayout::Stop, None),
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
             Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),

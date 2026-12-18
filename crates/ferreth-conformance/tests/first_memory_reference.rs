@@ -102,6 +102,8 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "combined-short" => vec![U256::from(65), U256::ZERO],
             "indexed-combined-short" => vec![U256::from(7), U256::from(65), U256::ZERO],
             "dup-memory-short" => vec![U256::from(42), U256::from(32)],
+            "word-memory-short" => vec![U256::from(32)],
+            "word-memory-underflow" | "word-memory-oog" => vec![U256::ONE],
             "swap-memory-short" => vec![U256::from(7), U256::from(32)],
             "dup-memory-underflow"
             | "dup-memory-oog"
@@ -453,6 +455,63 @@ fn combined_indexed_stack_arithmetic_memory_dataflow() {
         43,
         expect(MemoryOOG, 2, 64, 18),
         "",
+        &[],
+    );
+}
+
+#[test]
+fn comparison_bitwise_memory_dataflow_and_prior_effects() {
+    // All eight word operations interact with SWAP, DUP, ADD and SUB. The
+    // final signed predicate produces 1, which is stored and returned.
+    let code = "6007600290018060010310151980176001166001146002115f125f5260205ff3";
+    check(
+        "word-memory-exact",
+        code,
+        72,
+        expect(Return, 0, 32, 32),
+        &format!("{}01", "00".repeat(31)),
+        &[],
+    );
+    check(
+        "word-memory-short",
+        code,
+        71,
+        expect(OutOfGas, 0, 32, 31),
+        "",
+        &[],
+    );
+    let code = "602a5f52600110";
+    check(
+        "word-memory-underflow",
+        code,
+        17,
+        expect(StackUnderflow, 0, 32, 7),
+        "",
+        &[],
+    );
+    check(
+        "word-memory-oog",
+        code,
+        16,
+        expect(OutOfGas, 0, 32, 7),
+        "",
+        &[],
+    );
+    // Full-width NOT flows into big-endian MSTORE and owned RETURN.
+    let code = format!("7f{ASCENDING}195f5260205ff3");
+    let output = hex::encode(
+        hex::decode(ASCENDING)
+            .unwrap()
+            .into_iter()
+            .map(|byte| !byte)
+            .collect::<Vec<_>>(),
+    );
+    check(
+        "not-memory-exact",
+        &code,
+        19,
+        expect(Return, 0, 32, 40),
+        &output,
         &[],
     );
 }

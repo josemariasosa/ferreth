@@ -1031,3 +1031,45 @@ fn combined_indexed_stack_image_graph_and_transfers() {
     replace_word(&mut sentinel, last, 0x0003_0067); // jalr zero, 0(t1)
     assert!(verify(sentinel).is_err());
 }
+
+#[test]
+fn comparison_bitwise_verifier_checks_source_and_every_word() {
+    let ops = [0x10, 0x11, 0x12, 0x14, 0x15, 0x16, 0x17, 0x19];
+    for (opcode, body_words) in ops.into_iter().zip([32, 32, 32, 35, 25, 29, 29, 23]) {
+        let code = [opcode];
+        let decoded = crate::decode_detailed(&code).unwrap();
+        let expected = Fragment::from_decoded(&decoded[0], &code).unwrap();
+        let program = compile_evm_bytecode(&code).unwrap();
+        let canonical = program.machine_code();
+        let entries = program.termination_entry_pcs();
+        assert_eq!(entries.len(), 3);
+        assert_eq!(entries[0], ENTRY_PC + body_words * 4);
+        let verify = |bytes: Vec<u8>, fragment| {
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+        };
+        verify(canonical.to_vec(), expected).unwrap();
+        verify_physical_pc_graph(canonical).unwrap();
+        for (index, word) in canonical.as_chunks::<4>().0.iter().enumerate() {
+            let original = u32::from_le_bytes(*word);
+            for replacement in [NOP, original ^ (1 << 20)] {
+                if original == replacement {
+                    continue;
+                }
+                let mut bytes = canonical.to_vec();
+                replace_word(&mut bytes, index * 4, replacement);
+                assert!(
+                    verify(bytes, expected).is_err(),
+                    "opcode {opcode:02x} word {index}"
+                );
+            }
+        }
+        for other in ops.into_iter().filter(|&other| other != opcode) {
+            let neighbor = compile_evm_bytecode(&[other]).unwrap();
+            assert!(Fragment::from_decoded(&decoded[0], &[other]).is_err());
+            if neighbor.termination_entry_pcs() == entries {
+                assert!(verify(neighbor.machine_code().to_vec(), expected).is_err());
+            }
+        }
+        assert!(Fragment::from_decoded(&decoded[0], &[]).is_err());
+    }
+}

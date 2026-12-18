@@ -175,3 +175,42 @@ fn decodes_indexed_swap_with_exact_offsets_and_terminal_cutoffs() {
         assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
     }
 }
+
+#[test]
+fn decodes_comparison_bitwise_with_exact_offsets() {
+    use super::WordOp;
+    for (opcode, op) in [
+        (0x10, WordOp::Lt),
+        (0x11, WordOp::Gt),
+        (0x12, WordOp::Slt),
+        (0x14, WordOp::Eq),
+        (0x15, WordOp::Iszero),
+        (0x16, WordOp::And),
+        (0x17, WordOp::Or),
+        (0x19, WordOp::Not),
+    ] {
+        assert_eq!(decode(&[opcode]), Ok(vec![Instruction::Word(op)]));
+        let mut code = vec![0x7f];
+        code.extend([opcode; 32]);
+        code.extend([opcode, 0xf3, 0x1b]);
+        assert_eq!(
+            decode_detailed(&code).unwrap(),
+            [
+                DecodedInstruction::Push {
+                    value: U256::from_be_bytes([opcode; 32]),
+                    opcode: 0x7f,
+                    offset: 0
+                },
+                DecodedInstruction::Word { op, offset: 33 },
+                DecodedInstruction::Return { offset: 34 },
+            ]
+        );
+        assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
+    }
+    for opcode in [0x13, 0x18, 0x1a, 0x1b, 0x1c, 0x1d] {
+        assert_eq!(
+            decode(&[0x60, opcode, opcode]),
+            Err(DecodeError::UnsupportedOpcode { offset: 2, opcode })
+        );
+    }
+}

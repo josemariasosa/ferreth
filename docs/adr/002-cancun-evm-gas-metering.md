@@ -23,6 +23,8 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | SWAP1–SWAP16 | 3 | Require depth at least n+1, exchange the top and (n+1)th words, preserve height. |
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |
 | SUB | 3 | Require two words, replace them with top minus next modulo 2^256. |
+| LT, GT, SLT, EQ, AND, OR | 3 | Require depth two, replace the operands with the comparison (canonical 0 or 1) or bitwise result. Top operand is first. SLT is signed over 256 bits. |
+| ISZERO, NOT | 3 | Require depth one, replace the top word with the zero predicate or 256-bit complement. |
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
 
 Portable tests require terminal class, exact settled remaining and gross used, and exact successful stack. Charge-first diagnostic precedence is a Ferreth contract. EELS pops before charging POP, ADD and SUB. REVM charges before dispatch. Terminal PCs, raw exception names and exceptional stacks remain diagnostic across engines. V22's settled REVM value is source-derived. See [observations and normalization](../research/adr-002-reference-corpus.md).
@@ -47,6 +49,15 @@ on 2026-12-17 at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following
 independent APPROVE. Combined qualification was accepted at
 `66a3594457036b129204dc9db30a780ff87eb0f7` after independent APPROVE
 with zero new findings. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
+
+The December 18 comparison and bitwise candidate uses the existing static
+charge emitter and publishers. On budgets below 3, OOG precedes underflow.
+On a paid depth failure, publish underflow; successful operands consume
+exactly 3 gas without a capacity check. The direct REVM matrix agrees on
+termination, settled gas and successful stack. Pinned EELS pops before
+charging these operations, so its raw error label and exceptional stack
+remain diagnostic. The candidate awaits independent review.
+[Qualification](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
 
 ## Guest state and publication
 

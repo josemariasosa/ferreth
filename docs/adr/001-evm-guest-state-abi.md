@@ -167,6 +167,18 @@ with zero new findings. The accepted ABI is preserved.
 [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract) ·
 [Combined evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
 
+The approved December 18 word contract extends the same stack model.
+LT, GT, SLT, EQ, AND and OR require depth two after charging. With top
+operand A and next operand B, store the result in B's four limbs at
+`s1-64`, then decrement `s1` by 32. ISZERO and NOT require one operand,
+replace its four limbs at `s1-32` and preserve `s1`. Predicate results
+are complete U256 words (0 or 1). All eight admit a full stack and use
+occurrence-local RV64I bodies with guarded accesses and scratch t0–t2.
+Failed preflight preserves the complete allocation and stack pointer.
+Their independent image contract checks every word, successor and role,
+including physical-PC nonrepetition for word-bearing images. The candidate
+awaits independent review. [Plan and qualification gate](../plans/the-first-coin.md#remaining-the-word-implementation-and-qualification-plan)
+
 ### Initial rvemu physical layout
 
 The initial rvemu layout uses these **half-open** intervals:

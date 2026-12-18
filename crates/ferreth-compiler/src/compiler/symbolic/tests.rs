@@ -125,8 +125,9 @@ fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Stop { .. } => return None,
                 DecodedInstruction::Gas { .. }
                 | DecodedInstruction::Mstore { .. }
-                | DecodedInstruction::Return { .. } => {
-                    panic!("GAS, MSTORE and RETURN are outside the stack and arithmetic fixtures")
+                | DecodedInstruction::Return { .. }
+                | DecodedInstruction::Word { .. } => {
+                    panic!("GAS, memory and word operations are outside the stack and arithmetic fixtures")
                 }
             };
             let site = at;
@@ -1149,3 +1150,4 @@ mod verifier_data_path {
 mod mstore;
 
 mod evm_return;
+mod word;

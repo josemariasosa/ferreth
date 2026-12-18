@@ -321,3 +321,55 @@ fn canonical_verified_guest_publishes_expected_result() {
     assert_eq!(result.guest_result().gas_used(), 3);
     assert_eq!(result.instruction_metrics().total(), 27);
 }
+
+#[test]
+fn comparison_bitwise_new_rv64i_forms() {
+    // Independent base-RV64 encodings and register-level witnesses. The canonical
+    // image tests additionally qualify the exact registers in the linked bodies.
+    for (asm, word, lhs, rhs, expected) in [
+        ("slt t2, t0, t1", 0x0062_a3b3, 1 << 63, 0, 1),
+        ("slt t2, t0, t1", 0x0062_a3b3, 0, u64::MAX, 0),
+        (
+            "xor t2, t0, t1",
+            0x0062_c3b3,
+            0xaaaa_5555_ffff_0000,
+            0x5555_aaaa_0000_ffff,
+            u64::MAX,
+        ),
+        ("sltiu t2, t0, 1", 0x0012_b393, 0, 0, 1),
+        ("sltiu t2, t0, 1", 0x0012_b393, u64::MAX, 0, 0),
+        (
+            "and t2, t0, t1",
+            0x0062_f3b3,
+            0xaaaa_ffff_0000_5555,
+            0xffff_aaaa_ffff_5555,
+            0xaaaa_aaaa_0000_5555,
+        ),
+        (
+            "xori t2, t0, -1",
+            0xfff2_c393,
+            0x0123_4567_89ab_cdef,
+            0,
+            0xfedc_ba98_7654_3210,
+        ),
+    ] {
+        let bytes = asm_rs::assemble(asm, asm_rs::Arch::Rv64).unwrap();
+        assert_eq!(bytes, program(&[word]), "{asm}");
+        let mut executor = RvemuExecutor::new().unwrap();
+        executor.load_code(&bytes).unwrap();
+        executor.write_register(IntegerRegister::new(5).unwrap(), lhs);
+        executor.write_register(IntegerRegister::new(6).unwrap(), rhs);
+        assert_eq!(
+            executor
+                .execute(ENTRY_PC, ENTRY_PC + 4, 1)
+                .unwrap()
+                .executed_instructions,
+            1
+        );
+        assert_eq!(
+            executor.read_register(IntegerRegister::new(7).unwrap()),
+            expected,
+            "{asm}"
+        );
+    }
+}

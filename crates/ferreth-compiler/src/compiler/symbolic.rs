@@ -23,6 +23,7 @@ use crate::{
             push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
             sub::generate_symbolic_sub,
             swap::generate_symbolic_swap,
+            word::generate_symbolic_word,
         },
         verify::{verify_declared_transfers, DeclaredTransfer, Fragment, Transfer, VerifiedImage},
     },
@@ -164,6 +165,7 @@ fn lower_decoded(
                 Some(DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. }) => {
                     format!("guest_arithmetic_{next}")
                 }
+                Some(DecodedInstruction::Word { .. }) => format!("guest_word_{next}"),
                 None => PublisherRole::Normal.label().to_owned(),
             };
             match instruction {
@@ -204,6 +206,9 @@ fn lower_decoded(
                 }
                 DecodedInstruction::Add { .. } => generate_symbolic_add(index, continuation()),
                 DecodedInstruction::Sub { .. } => generate_symbolic_sub(index, continuation()),
+                DecodedInstruction::Word { op, .. } => {
+                    generate_symbolic_word(index, *op, continuation())
+                }
                 DecodedInstruction::Return { .. } => generate_symbolic_return(index, window),
                 DecodedInstruction::Mstore { .. } => {
                     generate_symbolic_mstore(index, continuation(), window)

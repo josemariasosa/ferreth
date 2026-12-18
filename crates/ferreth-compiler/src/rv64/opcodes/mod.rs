@@ -14,3 +14,4 @@ pub mod pop;
 pub mod push;
 pub mod sub;
 pub(crate) mod swap;
+pub(crate) mod word;

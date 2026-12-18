@@ -17,6 +17,8 @@ pub mod orchestrator;
 pub mod rv64;
 mod standalone_arithmetic;
 
-pub use evm::decoder::{decode, decode_detailed, DecodeError, DecodedInstruction, Instruction};
+pub use evm::decoder::{
+    decode, decode_detailed, DecodeError, DecodedInstruction, Instruction, WordOp,
+};
 pub use evm::disassembler;
 pub use standalone_arithmetic::Opcode;

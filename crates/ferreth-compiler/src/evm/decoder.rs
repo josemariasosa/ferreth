@@ -6,12 +6,27 @@ use alloy_primitives::U256;
 
 use super::opcodes::push_width;
 
+/// Fixed-cost full-width comparison and bitwise operations.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum WordOp {
+    Lt = 0x10,
+    Gt = 0x11,
+    Slt = 0x12,
+    Eq = 0x14,
+    Iszero = 0x15,
+    And = 0x16,
+    Or = 0x17,
+    Not = 0x19,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Instruction {
     Stop,
     Push(U256),
     Add,
     Sub,
+    Word(WordOp),
     Pop,
     Dup1,
     Dup(u8),
@@ -36,6 +51,10 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Sub {
+        offset: usize,
+    },
+    Word {
+        op: WordOp,
         offset: usize,
     },
     Pop {
@@ -114,6 +133,7 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Push { value, .. } => Instruction::Push(value),
                 DecodedInstruction::Add { .. } => Instruction::Add,
                 DecodedInstruction::Sub { .. } => Instruction::Sub,
+                DecodedInstruction::Word { op, .. } => Instruction::Word(op),
                 DecodedInstruction::Pop { .. } => Instruction::Pop,
                 DecodedInstruction::Dup1 { .. } => Instruction::Dup1,
                 DecodedInstruction::Dup { index, .. } => Instruction::Dup(index),
@@ -140,6 +160,38 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             0x00 => DecodedInstruction::Stop { offset },
             0x01 => DecodedInstruction::Add { offset },
             0x03 => DecodedInstruction::Sub { offset },
+            0x10 => DecodedInstruction::Word {
+                op: WordOp::Lt,
+                offset,
+            },
+            0x11 => DecodedInstruction::Word {
+                op: WordOp::Gt,
+                offset,
+            },
+            0x12 => DecodedInstruction::Word {
+                op: WordOp::Slt,
+                offset,
+            },
+            0x14 => DecodedInstruction::Word {
+                op: WordOp::Eq,
+                offset,
+            },
+            0x15 => DecodedInstruction::Word {
+                op: WordOp::Iszero,
+                offset,
+            },
+            0x16 => DecodedInstruction::Word {
+                op: WordOp::And,
+                offset,
+            },
+            0x17 => DecodedInstruction::Word {
+                op: WordOp::Or,
+                offset,
+            },
+            0x19 => DecodedInstruction::Word {
+                op: WordOp::Not,
+                offset,
+            },
             0x50 => DecodedInstruction::Pop { offset },
             0xf3 => DecodedInstruction::Return { offset },
             0x52 => DecodedInstruction::Mstore { offset },

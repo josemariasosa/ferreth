@@ -13,14 +13,16 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The Indexed Stack increment, accepted and qualified on December 17, 2026,
-brings coverage to 72 implemented Cancun opcodes in bounded, straight-line
+The accepted Indexed Stack closure covers 72 encodings. The December 18
+comparison and bitwise candidate adds eight, bringing coverage to 80
+implemented Cancun opcodes (69 unimplemented) in bounded, straight-line
 frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
 `RETURN`. RV64 image, assembler, execution and guest memory limits apply.
 Dynamic control flow, storage, calls, and transaction accounting are outside
 this scope.
+[Comparison and bitwise candidate](bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
 [Indexed Stack acceptance](bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
 [Native Darwin and Linux qualification](bitacora/2026-12-18.md#native-linux-qualification) ·
 [Compiler limits](../README.md#current-status) ·
@@ -55,16 +57,16 @@ when changing opcode coverage.
 
 | Mnemonic | Hex | Canonical execution |
 | --- | --- | --- |
-| `LT` | `0x10` | Unimplemented |
-| `GT` | `0x11` | Unimplemented |
-| `SLT` | `0x12` | Unimplemented |
+| `LT` | `0x10` | Implemented |
+| `GT` | `0x11` | Implemented |
+| `SLT` | `0x12` | Implemented |
 | `SGT` | `0x13` | Unimplemented |
-| `EQ` | `0x14` | Unimplemented |
-| `ISZERO` | `0x15` | Unimplemented |
-| `AND` | `0x16` | Unimplemented |
-| `OR` | `0x17` | Unimplemented |
+| `EQ` | `0x14` | Implemented |
+| `ISZERO` | `0x15` | Implemented |
+| `AND` | `0x16` | Implemented |
+| `OR` | `0x17` | Implemented |
 | `XOR` | `0x18` | Unimplemented |
-| `NOT` | `0x19` | Unimplemented |
+| `NOT` | `0x19` | Implemented |
 | `BYTE` | `0x1a` | Unimplemented |
 | `SHL` | `0x1b` | Unimplemented |
 | `SHR` | `0x1c` | Unimplemented |

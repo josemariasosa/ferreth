@@ -35,7 +35,8 @@ fn entry_name(op: Instruction, index: usize) -> String {
         | Instruction::Mstore
         | Instruction::Return
         | Instruction::Dup(_)
-        | Instruction::Swap(_) => {
+        | Instruction::Swap(_)
+        | Instruction::Word(_) => {
             panic!("{op:?} is outside this replay subset")
         }
         Instruction::Add | Instruction::Sub => format!("guest_arithmetic_{index}"),
@@ -124,7 +125,8 @@ fn experimental_source(ops: &[Instruction]) -> String {
             | Instruction::Mstore
             | Instruction::Return
             | Instruction::Dup(_)
-            | Instruction::Swap(_) => {
+            | Instruction::Swap(_)
+            | Instruction::Word(_) => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {
@@ -316,7 +318,8 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 | Instruction::Mstore
                 | Instruction::Return
                 | Instruction::Dup(_)
-                | Instruction::Swap(_) => {
+                | Instruction::Swap(_)
+                | Instruction::Word(_) => {
                     panic!("{op:?} is outside this replay subset")
                 }
                 Instruction::Add | Instruction::Sub => 172,
@@ -417,7 +420,8 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
             | Instruction::Mstore
             | Instruction::Return
             | Instruction::Dup(_)
-            | Instruction::Swap(_) => {
+            | Instruction::Swap(_)
+            | Instruction::Word(_) => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {
