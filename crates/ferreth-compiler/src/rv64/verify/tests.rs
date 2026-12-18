@@ -6,11 +6,73 @@ const NOP: u32 = 0x0000_0013;
 const MIXED_INPUT: &[u8] = &[0x60, 7, 0x80, 0x50, 0x01, 0x03, 0x00];
 
 #[test]
+fn indexed_dup_verifier_checks_source_and_all_machine_words() {
+    for depth in 1..=16u8 {
+        let opcode = depth + 0x7f;
+        let code = [opcode];
+        let decoded = crate::decode_detailed(&code).unwrap();
+        let expected = Fragment::from_decoded(&decoded[0], &code).unwrap();
+        let program = compile_evm_bytecode(&code).unwrap();
+        let canonical = program.machine_code();
+        let entries = program.termination_entry_pcs();
+        let verify = |bytes: Vec<u8>, fragment| {
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+        };
+        verify(canonical.to_vec(), expected).unwrap();
+        verify_physical_pc_graph(canonical).unwrap();
+        assert_eq!(
+            entries[0],
+            ENTRY_PC + if depth == 1 { 24 * 4 } else { 25 * 4 }
+        );
+        assert_eq!(entries.len(), 4);
+        for (index, word) in canonical.as_chunks::<4>().0.iter().enumerate() {
+            let original = u32::from_le_bytes(*word);
+            for replacement in [NOP, original ^ (1 << 20)] {
+                if original == replacement {
+                    continue;
+                }
+                let mut bytes = canonical.to_vec();
+                replace_word(&mut bytes, index * 4, replacement);
+                assert!(verify(bytes, expected).is_err(), "DUP{depth} word {index}");
+            }
+        }
+        // A valid neighboring depth with the same physical layout is still
+        // semantically incompatible with the original source instruction.
+        if depth > 1 {
+            let other = if depth == 16 { 15 } else { depth + 1 };
+            let neighbor = compile_evm_bytecode(&[other + 0x7f]).unwrap();
+            assert_eq!(neighbor.termination_entry_pcs(), entries);
+            assert!(verify(neighbor.machine_code().to_vec(), expected).is_err());
+            assert!(Fragment::from_decoded(
+                &DecodedInstruction::Dup {
+                    index: other,
+                    offset: 0
+                },
+                &code
+            )
+            .is_err());
+        }
+        for invalid in [0, 17, 255] {
+            assert!(verify(canonical.to_vec(), Fragment::MeteredDup(invalid)).is_err());
+        }
+    }
+    assert!(Fragment::from_decoded(&DecodedInstruction::Dup1 { offset: 0 }, &[0x81]).is_err());
+    assert!(Fragment::from_decoded(
+        &DecodedInstruction::Dup {
+            index: 2,
+            offset: 0
+        },
+        &[0x90]
+    )
+    .is_err());
+}
+
+#[test]
 fn verified_binding_rejects_altered_image_or_publisher_entries() {
     let compiled = compile_evm_bytecode(MIXED_INPUT).unwrap();
     let fragments = [
         Fragment::MeteredPush1(7),
-        Fragment::MeteredDup1,
+        Fragment::MeteredDup(1),
         Fragment::MeteredPop,
         Fragment::MeteredArithmetic(ArithmeticCore::Add),
         Fragment::MeteredArithmetic(ArithmeticCore::Sub),
@@ -311,7 +373,7 @@ fn rejects_missing_gas_stores_and_premature_status() {
         let rejects = |bytes: &[u8]| {
             let error = verify_final_image(
                 bytes,
-                [Fragment::MeteredDup1],
+                [Fragment::MeteredDup(1)],
                 PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas,
                 pcs,
             )
@@ -342,7 +404,7 @@ fn metered_stack_and_arithmetic_reject_corrupted_charge_words_and_targets() {
         ),
         (
             0x80,
-            Fragment::MeteredDup1,
+            Fragment::MeteredDup(1),
             PublisherLayout::SymbolicNormalUnderflowOverflowOutOfGas,
             3,
         ),
@@ -466,7 +528,7 @@ fn gas_rejects_malformed_charge_stack_and_publisher_words() {
 
 const METERED_MIXED_FRAGMENTS: [Fragment; 6] = [
     Fragment::MeteredPush1(7),
-    Fragment::MeteredDup1,
+    Fragment::MeteredDup(1),
     Fragment::MeteredPop,
     Fragment::MeteredArithmetic(ArithmeticCore::Add),
     Fragment::MeteredArithmetic(ArithmeticCore::Sub),
@@ -629,7 +691,7 @@ fn declaration_scan_and_fixed_layout_reject_different_dup1_faults() {
     let scan =
         |bytes: &[u8], decls: &[DeclaredTransfer]| verify_declared_transfers(bytes, pcs[0], decls);
     let fixed = |bytes: &[u8]| {
-        verify_final_image(bytes, [Fragment::MeteredDup1], METERED_MIXED_LAYOUT, &pcs)
+        verify_final_image(bytes, [Fragment::MeteredDup(1)], METERED_MIXED_LAYOUT, &pcs)
     };
     scan(program.machine_code(), &declarations).unwrap();
     fixed(program.machine_code()).unwrap();
@@ -717,7 +779,7 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
             expected: immediate,
         },
         Fragment::MeteredPush0,
-        Fragment::MeteredDup1,
+        Fragment::MeteredDup(1),
         Fragment::MeteredPop,
         Fragment::Gas,
         Fragment::MeteredArithmetic(ArithmeticCore::Add),

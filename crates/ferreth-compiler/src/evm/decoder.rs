@@ -14,6 +14,7 @@ pub enum Instruction {
     Sub,
     Pop,
     Dup1,
+    Dup(u8),
     Gas,
     Mstore,
     Return,
@@ -40,6 +41,10 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Dup1 {
+        offset: usize,
+    },
+    Dup {
+        index: u8,
         offset: usize,
     },
     Return {
@@ -106,6 +111,7 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Sub { .. } => Instruction::Sub,
                 DecodedInstruction::Pop { .. } => Instruction::Pop,
                 DecodedInstruction::Dup1 { .. } => Instruction::Dup1,
+                DecodedInstruction::Dup { index, .. } => Instruction::Dup(index),
                 DecodedInstruction::Return { .. } => Instruction::Return,
                 DecodedInstruction::Mstore { .. } => Instruction::Mstore,
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
@@ -133,6 +139,10 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             0x52 => DecodedInstruction::Mstore { offset },
             0x5a => DecodedInstruction::Gas { offset },
             0x80 => DecodedInstruction::Dup1 { offset },
+            0x81..=0x8f => DecodedInstruction::Dup {
+                index: opcode - 0x7f,
+                offset,
+            },
             0x5f..=0x7f => {
                 let width = push_width(opcode).expect("0x5f..=0x7f are PUSH opcodes");
                 let available = width.min(bytecode.len() - pc);

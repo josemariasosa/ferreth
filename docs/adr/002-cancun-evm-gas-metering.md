@@ -19,12 +19,22 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | PUSH0 | 2 | Check capacity and push a zero word. The instruction has no immediate bytes. |
 | PUSH1–PUSH32 | 3 | Check capacity and push the big-endian immediate. Append zero bytes on the right if EOF truncates the immediate. |
 | POP | 2 | Require one word and retire it. |
-| DUP1 | 3 | Require one word and space, then copy the top word. |
+| DUP1–DUP16 | 3 | Require depth at least n and one free slot, then append the nth word from the top. |
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |
 | SUB | 3 | Require two words, replace them with top minus next modulo 2^256. |
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
 
 Portable tests require terminal class, exact settled remaining and gross used, and exact successful stack. Charge-first diagnostic precedence is a Ferreth contract. EELS pops before charging POP, ADD and SUB. REVM charges before dispatch. Terminal PCs, raw exception names and exceptional stacks remain diagnostic across engines. V22's settled REVM value is source-derived. See [observations and normalization](../research/adr-002-reference-corpus.md).
+
+The maintainer approved the indexed DUP contract on 2026-12-17. All sixteen
+indices charge 3 before depth and capacity validation. The pinned REVM
+43.0.3 interpreter 43.0.2 reports `StackOverflow` for both paid DUP depth
+and capacity failures. Ferreth publishes underflow code 2 for insufficient
+depth and overflow code 1 for capacity, consistent with the pinned EELS
+cross-check. Underfunded paths use code 3 before stack validation. Compare
+exceptional termination and zero settled gas while retaining raw reference
+diagnostics. The parameterized DUP implementation awaits independent
+review. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
 ## Guest state and publication
 

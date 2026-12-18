@@ -1,7 +1,7 @@
-//! Reusable stack-aware RV64 implementation of EVM `DUP1`.
+//! Reusable stack-aware RV64 implementation of EVM `DUP1`–`DUP16`.
 //!
-//! After charging gas, DUP1 checks for underflow and overflow before copying
-//! the top U256 word to the next-free slot and advancing `s1`.
+//! After charging gas, DUP checks depth and capacity before copying
+//! the indexed U256 word to the next-free slot and advancing `s1`.
 
 use crate::{
     compiler::symbolic::{ExternalDeclaration, LocalDeclaration, PublisherRole, SymbolicFragment},
@@ -11,23 +11,60 @@ use std::fmt::Write;
 
 use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
 
+#[cfg(test)]
 pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> SymbolicFragment {
-    let entry = format!("guest_dup1_{index}");
-    let underflow = format!("dup1_underflow_{index}");
-    let overflow = format!("dup1_overflow_{index}");
+    generate_symbolic_dup(index, 1, continuation)
+}
+
+pub(crate) fn generate_symbolic_dup(
+    index: usize,
+    depth: u8,
+    continuation: String,
+) -> SymbolicFragment {
+    assert!((1..=16).contains(&depth));
+    let entry = format!("guest_dup{depth}_{index}");
+    let underflow = format!("dup{depth}_underflow_{index}");
+    let overflow = format!("dup{depth}_overflow_{index}");
     let mut assembly = String::new();
     writeln!(assembly, "{entry}:").unwrap();
     let (gas_check, oog) = emit_static_charge(&mut assembly, &entry, 3);
+    let source_offset = -32 * i32::from(depth);
+    // Retain the original compact DUP1 preflight and its exact words.
+    let (extra, depth_branch) = if depth == 1 {
+        writeln!(assembly, "    bgeu s0, s1, {underflow}").unwrap();
+        (
+            0,
+            Transfer::Branch {
+                funct3: 7,
+                rs1: 8,
+                rs2: 9,
+            },
+        )
+    } else {
+        writeln!(
+            assembly,
+            "    addi t0, s0, {}\n    bltu s1, t0, {underflow}",
+            -source_offset
+        )
+        .unwrap();
+        (
+            1,
+            Transfer::Branch {
+                funct3: 6,
+                rs1: 9,
+                rs2: 5,
+            },
+        )
+    };
     writeln!(
         assembly,
-        "    bgeu s0, s1, {underflow}\n\
-         \x20   lui t0, 8\n\
+        "    lui t0, 8\n\
          \x20   add t0, s0, t0\n\
          \x20   bgeu s1, t0, {overflow}\n\
-         \x20   ld t1, -32(s1)\n\
-         \x20   ld t2, -24(s1)\n\
-         \x20   ld t3, -16(s1)\n\
-         \x20   ld t4, -8(s1)\n\
+         \x20   ld t1, {source_offset}(s1)\n\
+         \x20   ld t2, {}(s1)\n\
+         \x20   ld t3, {}(s1)\n\
+         \x20   ld t4, {}(s1)\n\
          \x20   sd t1, 0(s1)\n\
          \x20   sd t2, 8(s1)\n\
          \x20   sd t3, 16(s1)\n\
@@ -38,6 +75,9 @@ pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> Symb
          \x20   jal zero, {}\n\
          {overflow}:\n\
          \x20   jal zero, {}",
+        source_offset + 8,
+        source_offset + 16,
+        source_offset + 24,
         PublisherRole::Underflow.label(),
         PublisherRole::Overflow.label()
     )
@@ -46,12 +86,12 @@ pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> Symb
     let mut external_references = vec![
         oog,
         ExternalDeclaration {
-            site_word: STATIC_CHARGE_WORDS + 14,
+            site_word: STATIC_CHARGE_WORDS + extra + 14,
             role: PublisherRole::Underflow,
             kind: Transfer::Jal { rd: 0 },
         },
         ExternalDeclaration {
-            site_word: STATIC_CHARGE_WORDS + 15,
+            site_word: STATIC_CHARGE_WORDS + extra + 15,
             role: PublisherRole::Overflow,
             kind: Transfer::Jal { rd: 0 },
         },
@@ -59,16 +99,12 @@ pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> Symb
     let mut local_references = vec![
         gas_check,
         LocalDeclaration {
-            site_word: STATIC_CHARGE_WORDS,
+            site_word: STATIC_CHARGE_WORDS + extra,
             target_symbol: underflow,
-            kind: Transfer::Branch {
-                funct3: 7,
-                rs1: 8,
-                rs2: 9,
-            },
+            kind: depth_branch,
         },
         LocalDeclaration {
-            site_word: STATIC_CHARGE_WORDS + 3,
+            site_word: STATIC_CHARGE_WORDS + extra + 3,
             target_symbol: overflow,
             kind: Transfer::Branch {
                 funct3: 7,
@@ -77,7 +113,7 @@ pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> Symb
             },
         },
     ];
-    let continuation_site = STATIC_CHARGE_WORDS + 13;
+    let continuation_site = STATIC_CHARGE_WORDS + extra + 13;
     if continuation == PublisherRole::Normal.label() {
         external_references.push(ExternalDeclaration {
             site_word: continuation_site,
@@ -97,6 +133,6 @@ pub(crate) fn generate_symbolic_dup1(index: usize, continuation: String) -> Symb
         entry,
         external_references,
         local_references,
-        Fragment::MeteredDup1,
+        Fragment::MeteredDup(depth),
     )
 }

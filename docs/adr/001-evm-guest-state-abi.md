@@ -144,6 +144,15 @@ base `s0` and depth `d`, its next-free address is `s1 = s0 + 32*d`. The top
 item, when present, begins at `s1 - 32`. Depth zero means `s1 == s0`; full
 capacity means `s1 == s0 + 32768`.
 
+The approved indexed DUP contract uses the same ascending stack. For
+`DUPn` (1 through 16), require depth at least `n` and room for one word
+after static gas charging. Copy the four limbs at `s1 - 32*n` into
+the next-free slot at `s1` in their existing order, then increment `s1`
+by 32. On failed preflight preserve the complete allocation and pointer.
+The DUP1 machine layout and ABI remain compatible with the existing
+singleton entry point. The parameterized implementation is a qualification
+candidate pending independent review. [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
+
 ### Initial rvemu physical layout
 
 The initial rvemu layout uses these **half-open** intervals:

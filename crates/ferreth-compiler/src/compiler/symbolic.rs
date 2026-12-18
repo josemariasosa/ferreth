@@ -16,7 +16,7 @@ use crate::{
         },
         opcodes::{
             add::generate_symbolic_add,
-            dup::generate_symbolic_dup1,
+            dup::generate_symbolic_dup,
             gas::generate_symbolic_gas,
             mstore::generate_symbolic_mstore,
             pop::generate_symbolic_pop,
@@ -28,6 +28,8 @@ use crate::{
     DecodedInstruction,
 };
 
+#[cfg(test)]
+use crate::rv64::opcodes::dup::generate_symbolic_dup1;
 #[cfg(test)]
 use crate::rv64::verify::{verify_final_image, PublisherLayout};
 
@@ -117,11 +119,13 @@ pub(crate) fn compile_for_window(
 ) -> Result<CompiledRv64Program, CompileError> {
     let window = EvmMemoryWindow::new(window_bytes)?;
     let instructions = decode_detailed(bytecode)?;
-    let fragments = lower_decoded(bytecode, &instructions, window);
     let expected = instructions
         .iter()
-        .map(|op| Fragment::from_decoded(op, bytecode));
-    compose_for_window(&fragments, expected, window)
+        .map(|op| Fragment::from_decoded(op, bytecode))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(verification_error)?;
+    let fragments = lower_decoded(bytecode, &instructions, window);
+    compose_for_window(&fragments, expected.into_iter(), window)
 }
 
 #[cfg(test)]
@@ -154,6 +158,7 @@ fn lower_decoded(
                 Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
                 Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
+                Some(DecodedInstruction::Dup { index, .. }) => format!("guest_dup{index}_{next}"),
                 Some(DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. }) => {
                     format!("guest_arithmetic_{next}")
                 }
@@ -203,7 +208,10 @@ fn lower_decoded(
                 }
                 DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
                 DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
-                DecodedInstruction::Dup1 { .. } => generate_symbolic_dup1(index, continuation()),
+                DecodedInstruction::Dup1 { .. } => generate_symbolic_dup(index, 1, continuation()),
+                DecodedInstruction::Dup { index: depth, .. } => {
+                    generate_symbolic_dup(index, *depth, continuation())
+                }
             }
         })
         .collect()

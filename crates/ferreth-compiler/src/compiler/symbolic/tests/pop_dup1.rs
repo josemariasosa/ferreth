@@ -704,6 +704,156 @@ fn fixed_layout_rejects_swapped_dup1_publishers_even_with_matching_declarations(
 }
 
 #[test]
+fn indexed_dup_rejects_coherent_depth_guard_and_publisher_mutations() {
+    let fragments = lower(&[0x8f, 0x50]).unwrap();
+    let publishers = publisher_inventory(&fragments);
+    let check = |fragments: &[SymbolicFragment]| {
+        let source = emit(fragments, &publishers);
+        let image = assemble_image(&source).unwrap();
+        verified_program(fragments, &publishers, source, image)
+    };
+    check(&fragments).unwrap();
+
+    for (old, new) in [
+        ("addi t0, s0, 512", "addi t0, s0, 480"),
+        ("ld t1, -512(s1)", "ld t1, -480(s1)"),
+        ("sd t1, 0(s1)", "sd t2, 0(s1)"),
+        (
+            "sd t2, 8(s1)\n    sd t3, 16(s1)",
+            "sd t3, 16(s1)\n    sd t2, 8(s1)",
+        ),
+        ("addi s1, s1, 32", "addi s1, s1, 64"),
+    ] {
+        let mut mutant = fragments.clone();
+        mutant[0].source = mutant[0].source.replace(old, new);
+        assert_ne!(mutant[0].source, fragments[0].source);
+        assert!(check(&mutant).is_err(), "{old} -> {new}");
+    }
+
+    // Redirect the depth guard to the later overflow stub, including its
+    // declaration. Independent verification must still reject the role.
+    let mut mutant = fragments.clone();
+    mutant[0].source = mutant[0].source.replace(
+        "bltu s1, t0, dup16_underflow_0",
+        "bltu s1, t0, dup16_overflow_0",
+    );
+    mutant[0]
+        .local_transfers
+        .iter_mut()
+        .find(|site| site.site_word == 9)
+        .unwrap()
+        .target_symbol = "dup16_overflow_0".to_owned();
+    assert!(check(&mutant).is_err());
+
+    let mut mutant = fragments.clone();
+    mutant[0].source = mutant[0]
+        .source
+        .replace("jal zero, guest_pop_1", "jal zero, guest_dup16_0");
+    mutant[0]
+        .local_transfers
+        .iter_mut()
+        .find(|site| site.site_word == 22)
+        .unwrap()
+        .target_symbol = "guest_dup16_0".to_owned();
+    assert!(check(&mutant).is_err());
+}
+
+#[test]
+fn indexed_dup_fault_paths_preserve_entire_stack_and_settle_gas() {
+    let underflow = funded_path(&[(0, 0x13), (4, 0x63), (60, 0x6f)]);
+    let overflow = funded_path(&[
+        (0, 0x13),
+        (4, 0x63),
+        (8, 0x37),
+        (12, 0x33),
+        (16, 0x63),
+        (64, 0x6f),
+    ]);
+    let full: Vec<_> = (0..1024).map(|i| U256::MAX - U256::from(i)).collect();
+    for opcode in 0x81..=0x8f {
+        let depth = usize::from(opcode - 0x7f);
+        let program = compile(&[0x50, opcode]).unwrap();
+        let publishers = program.termination_entry_pcs();
+        // POP leaves a nonzero retired word at the next-free slot before the failing DUP.
+        for (limit, code, publisher, path, live) in [
+            (4, 3, publishers[3], OOG_CHARGE_PATH, 2),
+            (10, 2, publishers[1], underflow.as_slice(), 5),
+        ] {
+            let observed = observe_guest(
+                &program,
+                &full[..depth],
+                publisher,
+                code,
+                Some((48, path)),
+                &[],
+                limit,
+            );
+            assert_eq!(observed.guest.stack(), &full[..depth - 1]);
+            assert_eq!(observed.guest.exception_code(), code);
+            assert_eq!(observed.guest.remaining_gas(), 0);
+            assert_eq!(observed.body.executed_instructions, 10 + path.len() as u64);
+            let running = GuestMetadata::new(
+                GuestExecutionStatus::Running,
+                code,
+                observed.guest.final_s1(),
+                limit,
+                live,
+                0,
+            )
+            .encode();
+            assert_eq!(observed.trace[5], running);
+        }
+        let program = compile(&[opcode]).unwrap();
+        let publishers = program.termination_entry_pcs();
+        for (limit, code, publisher, path, live) in [
+            (2, 3, publishers[3], OOG_CHARGE_PATH, 2),
+            (4, 1, publishers[2], overflow.as_slice(), 1),
+        ] {
+            let observed = observe_guest(
+                &program,
+                &full,
+                publisher,
+                code,
+                Some((0, path)),
+                &[],
+                limit,
+            );
+            assert_eq!(observed.guest.stack(), full);
+            assert_eq!(observed.guest.exception_code(), code);
+            assert_eq!(observed.guest.remaining_gas(), 0);
+            assert_eq!(observed.body.executed_instructions, path.len() as u64);
+            let running = GuestMetadata::new(
+                GuestExecutionStatus::Running,
+                code,
+                observed.guest.final_s1(),
+                limit,
+                live,
+                0,
+            )
+            .encode();
+            assert_eq!(observed.trace[5], running);
+        }
+    }
+}
+
+#[test]
+fn indexed_dup_exact_image_reservation_and_far_publisher() {
+    let mut code = vec![0x8f; 10464];
+    code.extend([0x80; 21]);
+    let program = compile(&code).unwrap();
+    assert_eq!(program.instruction_limit(), 262_143);
+    for (gas, exception, body) in [(2, 3, 6), (3, 2, 10)] {
+        let result = crate::orchestrator::execute_guest_evm_bytecode(&code, gas).unwrap();
+        assert_eq!(result.guest_result().exception_code(), exception);
+        assert_eq!(result.guest_result().remaining_gas(), 0);
+        assert_eq!(result.instruction_metrics().opcode_body(), body);
+        assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    }
+    code.push(0);
+    assert!(matches!(compile(&code), Err(CompileError::Layout(_))));
+}
+
+#[test]
 fn full_stack_dup1_preserves_v36_allocation_and_settles_live_gas() {
     let mut input = [0x60, 1].repeat(1024);
     input.extend([DUP1, 0]);

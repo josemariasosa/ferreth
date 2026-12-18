@@ -54,7 +54,9 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 
 ## Indexed stack increment proposed plan
 
-Status — approved by the maintainer, 2026-12-17. Checkpoints 1 and 2 authorized.
+Status — approved by the maintainer, 2026-12-17. Checkpoint 1 reference
+completed and Checkpoint 2 DUP candidate frozen for independent review.
+Checkpoints 3 and 4 remain gated.
 Baseline `3ec9197a28a47ac2aecccadfc345e6e312408462`, clean `main`
 equal to local `origin/main` at review start. First Memory is accepted.
 Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
@@ -62,6 +64,10 @@ Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
 ferrum-rv v0.2.0 at `552f7f9ca0894bedaa683d220bb20a0ce3606c41`.
 Use the tracked lockfile and existing executor. Freeze the qualified DUP
 candidate for independent review before beginning SWAP.
+
+Planning publication — `14dcbaa9fcef74f9789ad2c18ae9d955c530f4c5` on
+`origin/main`. Checkpoint 1 reference observations and Checkpoint 2 DUP
+candidate qualification are recorded in the [December 17 handoff](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2).
 
 ### Objective and scope
 
@@ -72,8 +78,8 @@ guest-owned stack, static gas contract, memory ABI and execution bound.
 The increment adds 31 encodings to the currently accepted set of 41.
 Update the [opcode atlas](../opcodes-cancun.md) on implementation and
 qualification, yielding 72 implemented encodings and 77 unimplemented
-if the complete proposal is accepted. The atlas retains its current
-status during planning.
+if the complete proposal is accepted. The DUP candidate implements 15
+additional encodings (56 total), pending independent review.
 
 The pinned reference replay reproduced 297 constructor steps and 100
 balance-read steps, with 27 and 19 distinct missing opcodes respectively.
@@ -259,8 +265,9 @@ The table contains proposed expectations calculated from the accepted
 gas contract and stack semantics. Run the reference first and retain
 its actual observations before treating them as established regressions.
 IS-01–IS-07 are provisional requirement identifiers local to this
-increment; all are pending implementation and verification (including
-new family coverage), with existing DUP1 evidence carried forward.
+increment. [DUP checkpoint traceability](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2)
+records the completed DUP portion; SWAP guest execution and combined
+family qualification remain pending.
 
 #### Reference diagnostics and normalization
 

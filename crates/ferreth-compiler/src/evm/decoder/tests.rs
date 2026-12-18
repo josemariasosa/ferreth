@@ -47,6 +47,33 @@ fn decodes_dup1_and_ignores_it_after_stop() {
 }
 
 #[test]
+fn decodes_indexed_dup_with_exact_offsets_and_terminal_cutoffs() {
+    for index in 2..=16u8 {
+        let opcode = 0x7f + index;
+        assert_eq!(decode(&[opcode]), Ok(vec![Instruction::Dup(index)]));
+        assert_eq!(
+            decode_detailed(&[0x60, opcode, opcode, 0xf3, 0x90]),
+            Ok(vec![
+                DecodedInstruction::Push {
+                    value: U256::from(opcode),
+                    opcode: 0x60,
+                    offset: 0
+                },
+                DecodedInstruction::Dup { index, offset: 2 },
+                DecodedInstruction::Return { offset: 3 },
+            ])
+        );
+        assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
+    }
+    for opcode in [0x90, 0x9f, 0xa0] {
+        assert_eq!(
+            decode(&[opcode]),
+            Err(DecodeError::UnsupportedOpcode { offset: 0, opcode })
+        );
+    }
+}
+
+#[test]
 fn rejects_unsupported_opcodes_at_byte_offsets() {
     let unsupported = decode(&[0x61, 0x02, 0x01, 0x02]).unwrap_err();
     assert_eq!(

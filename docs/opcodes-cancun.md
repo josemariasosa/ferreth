@@ -13,7 +13,7 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The current scope covers 41 implemented Cancun opcodes in bounded,
+The current DUP qualification candidate covers 56 implemented Cancun opcodes in bounded,
 straight-line frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
@@ -112,21 +112,21 @@ when changing opcode coverage.
 | `PUSH31` | `0x7e` | Implemented |
 | `PUSH32` | `0x7f` | Implemented |
 | `DUP1` | `0x80` | Implemented |
-| `DUP2` | `0x81` | Unimplemented |
-| `DUP3` | `0x82` | Unimplemented |
-| `DUP4` | `0x83` | Unimplemented |
-| `DUP5` | `0x84` | Unimplemented |
-| `DUP6` | `0x85` | Unimplemented |
-| `DUP7` | `0x86` | Unimplemented |
-| `DUP8` | `0x87` | Unimplemented |
-| `DUP9` | `0x88` | Unimplemented |
-| `DUP10` | `0x89` | Unimplemented |
-| `DUP11` | `0x8a` | Unimplemented |
-| `DUP12` | `0x8b` | Unimplemented |
-| `DUP13` | `0x8c` | Unimplemented |
-| `DUP14` | `0x8d` | Unimplemented |
-| `DUP15` | `0x8e` | Unimplemented |
-| `DUP16` | `0x8f` | Unimplemented |
+| `DUP2` | `0x81` | Implemented |
+| `DUP3` | `0x82` | Implemented |
+| `DUP4` | `0x83` | Implemented |
+| `DUP5` | `0x84` | Implemented |
+| `DUP6` | `0x85` | Implemented |
+| `DUP7` | `0x86` | Implemented |
+| `DUP8` | `0x87` | Implemented |
+| `DUP9` | `0x88` | Implemented |
+| `DUP10` | `0x89` | Implemented |
+| `DUP11` | `0x8a` | Implemented |
+| `DUP12` | `0x8b` | Implemented |
+| `DUP13` | `0x8c` | Implemented |
+| `DUP14` | `0x8d` | Implemented |
+| `DUP15` | `0x8e` | Implemented |
+| `DUP16` | `0x8f` | Implemented |
 | `SWAP1` | `0x90` | Unimplemented |
 | `SWAP2` | `0x91` | Unimplemented |
 | `SWAP3` | `0x92` | Unimplemented |

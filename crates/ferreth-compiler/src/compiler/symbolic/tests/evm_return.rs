@@ -101,7 +101,7 @@ fn return_image_rejects_a_wrong_arithmetic_leaf_return() {
         bytes,
         instructions
             .iter()
-            .map(|op| Fragment::from_decoded(op, &code)),
+            .map(|op| Fragment::from_decoded(op, &code).unwrap()),
         program.termination_entry_pcs().to_vec(),
         UNASSIGNED_REGION.size(),
     )
@@ -123,7 +123,7 @@ fn combined_image_rejects_illegal_transfers_but_accepts_publisher_sentinel() {
             bytes,
             instructions
                 .iter()
-                .map(|op| Fragment::from_decoded(op, &code)),
+                .map(|op| Fragment::from_decoded(op, &code).unwrap()),
             pcs.to_vec(),
             window,
         )

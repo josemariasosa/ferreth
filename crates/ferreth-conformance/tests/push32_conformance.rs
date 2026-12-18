@@ -163,8 +163,8 @@ fn encode_program(program: &[Instruction]) -> Vec<u8> {
                 panic!("{instruction:?} is outside this replay subset")
             }
             Instruction::Pop => panic!("PUSH32 migration contains unexpected POP"),
-            Instruction::Dup1 => {
-                panic!("PUSH32 migration contains unexpected DUP1")
+            Instruction::Dup1 | Instruction::Dup(_) => {
+                panic!("PUSH32 migration contains unexpected DUP")
             }
         }
     }

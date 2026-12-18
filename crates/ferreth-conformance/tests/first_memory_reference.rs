@@ -67,6 +67,8 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
         Return => (Some(GuestSuccessReason::Return), 0, raw_remaining),
         Stop => (Some(GuestSuccessReason::Stop), 0, raw_remaining),
         StackUnderflow => (None, 2, 0),
+        // Pinned REVM maps DUP's depth and capacity failures to StackOverflow.
+        StackOverflow if id == "dup-memory-underflow" => (None, 2, 0),
         OutOfGas | MemoryOOG | InvalidOperandOOG => (None, 3, 0),
         other => panic!("{id}: unexpected reference disposition {other:?}"),
     };
@@ -98,6 +100,8 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "M24" => vec![U256::from(1), U256::MAX],
             "M25" => vec![U256::ZERO, U256::MAX],
             "combined-short" => vec![U256::from(65), U256::ZERO],
+            "dup-memory-short" => vec![U256::from(42), U256::from(32)],
+            "dup-memory-underflow" | "dup-memory-oog" => vec![U256::ONE],
             _ => panic!("{id}: missing Ferreth failure stack"),
         };
         assert_eq!(guest.stack(), preserved, "{id} Ferreth failure stack");
@@ -265,6 +269,44 @@ fn combined_arithmetic_memory_cancun_dataflow() {
         code,
         34,
         expect(MemoryOOG, 2, 64, 15),
+        "",
+        &[],
+    );
+}
+
+#[test]
+fn indexed_dup_memory_dataflow_and_prior_effects() {
+    let code = "602a600781015f5260205ff3";
+    check(
+        "dup-memory-exact",
+        code,
+        25,
+        expect(Return, 0, 32, 12),
+        &format!("{}31", "00".repeat(31)),
+        &[42],
+    );
+    check(
+        "dup-memory-short",
+        code,
+        24,
+        expect(OutOfGas, 0, 32, 11),
+        "",
+        &[],
+    );
+    let code = "602a5f52600181";
+    check(
+        "dup-memory-underflow",
+        code,
+        17,
+        expect(StackOverflow, 0, 32, 7),
+        "",
+        &[],
+    );
+    check(
+        "dup-memory-oog",
+        code,
+        16,
+        expect(OutOfGas, 0, 32, 7),
         "",
         &[],
     );

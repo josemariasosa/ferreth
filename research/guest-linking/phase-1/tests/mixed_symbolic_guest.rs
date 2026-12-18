@@ -31,7 +31,7 @@ fn entry_name(op: Instruction, index: usize) -> String {
         Instruction::Push(_) => format!("guest_push1_{index}"),
         Instruction::Pop => format!("guest_pop_{index}"),
         Instruction::Dup1 => format!("guest_dup1_{index}"),
-        Instruction::Gas | Instruction::Mstore | Instruction::Return => {
+        Instruction::Gas | Instruction::Mstore | Instruction::Return | Instruction::Dup(_) => {
             panic!("{op:?} is outside this replay subset")
         }
         Instruction::Add | Instruction::Sub => format!("guest_arithmetic_{index}"),
@@ -116,7 +116,7 @@ fn experimental_source(ops: &[Instruction]) -> String {
     jal zero, {OVERFLOW}"#
             )
             .unwrap(),
-            Instruction::Gas | Instruction::Mstore | Instruction::Return => {
+            Instruction::Gas | Instruction::Mstore | Instruction::Return | Instruction::Dup(_) => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {
@@ -304,7 +304,10 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 Instruction::Push(_) => 44,
                 Instruction::Pop => 16,
                 Instruction::Dup1 => 64,
-                Instruction::Gas | Instruction::Mstore | Instruction::Return => {
+                Instruction::Gas
+                | Instruction::Mstore
+                | Instruction::Return
+                | Instruction::Dup(_) => {
                     panic!("{op:?} is outside this replay subset")
                 }
                 Instruction::Add | Instruction::Sub => 172,
@@ -401,7 +404,7 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                     [under, over]
                 );
             }
-            Instruction::Gas | Instruction::Mstore | Instruction::Return => {
+            Instruction::Gas | Instruction::Mstore | Instruction::Return | Instruction::Dup(_) => {
                 panic!("{op:?} is outside this replay subset")
             }
             Instruction::Add | Instruction::Sub => {

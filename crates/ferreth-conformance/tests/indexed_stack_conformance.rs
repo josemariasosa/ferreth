@@ -1,0 +1,228 @@
+use ferreth_compiler::{
+    compiler::compile_evm_bytecode,
+    orchestrator::{OrchestratorError, execute_guest_evm_bytecode_with_initial_stack},
+    rv64::{guest::GuestExecutionStatus, memory::EVM_STACK_REGION},
+};
+use revm::{
+    interpreter::{InstructionResult, interpreter_types::Jumps},
+    primitives::U256,
+};
+
+#[path = "support/revm_frame.rs"]
+mod revm_frame;
+
+fn seed(depth: usize) -> Vec<U256> {
+    (1..=depth as u64)
+        .map(|slot| {
+            U256::from_limbs([
+                0x0123_4567_89ab_0000 | slot,
+                0xfedc_ba98_7654_0000 | slot,
+                0x8000_0000_0000_0000 | slot,
+                0xab00_7f80_605a_0000 | slot,
+            ])
+        })
+        .collect()
+}
+
+fn depths(n: usize, swap: bool) -> Vec<usize> {
+    let mut depths = vec![0, n - 1, n, n + 1, 1023, 1024];
+    if swap {
+        depths.push(n + 2);
+    }
+    depths.sort_unstable();
+    depths.dedup();
+    depths
+}
+
+// Reference-only SWAP coverage is included in Checkpoint 1. Guest execution
+// remains restricted to the authorized DUP checkpoint.
+fn expected(opcode: u8, initial: &[U256], gas: u64) -> (u64, Vec<U256>) {
+    let mut stack = initial.to_vec();
+    let depth = stack.len();
+    if gas < 3 {
+        return (3, stack);
+    }
+    if opcode < 0x90 {
+        let n = usize::from(opcode - 0x7f);
+        if depth < n {
+            return (2, stack);
+        }
+        if depth == 1024 {
+            return (1, stack);
+        }
+        stack.push(stack[depth - n]);
+    } else {
+        let n = usize::from(opcode - 0x8f);
+        if depth <= n {
+            return (2, stack);
+        }
+        stack.swap(depth - 1, depth - 1 - n);
+    }
+    (0, stack)
+}
+
+#[test]
+fn indexed_stack_reference_matrix() {
+    let mut rows = 0;
+    for opcode in 0x80..=0x9f {
+        let swap = opcode >= 0x90;
+        let n = usize::from(if swap { opcode - 0x8f } else { opcode - 0x7f });
+        for depth in depths(n, swap) {
+            let initial = seed(depth);
+            for gas in [0, 1, 2, 3, 4, u64::MAX] {
+                let id = format!("opcode={opcode:02x} depth={depth} gas={gas}");
+                let (exception, stack) = expected(opcode, &initial, gas);
+                let (interpreter, raw) =
+                    revm_frame::run_cancun_frame(&id, &[opcode, 0], &initial, gas).unwrap();
+                let reason = match exception {
+                    0 => InstructionResult::Stop,
+                    1 => InstructionResult::StackOverflow,
+                    2 if swap => InstructionResult::StackUnderflow,
+                    2 => InstructionResult::StackOverflow,
+                    3 => InstructionResult::OutOfGas,
+                    _ => unreachable!(),
+                };
+                assert_eq!(raw.result, reason, "{id}");
+                assert_eq!(interpreter.stack.data(), &stack, "{id} raw stack");
+                let settled = if exception == 0 {
+                    raw.gas.remaining()
+                } else {
+                    0
+                };
+                assert_eq!(settled, if exception == 0 { gas - 3 } else { 0 }, "{id}");
+                // The complete raw stack is reproducible from the seed and asserted
+                // transformation above. Record its relation to that input compactly.
+                println!(
+                    "{id} raw={:?} pc={} raw_remaining={} settled={} stack={} len={} guest_code={exception}",
+                    raw.result,
+                    interpreter.bytecode.pc(),
+                    raw.gas.remaining(),
+                    settled,
+                    if exception != 0 {
+                        "seed"
+                    } else if swap {
+                        "swapped"
+                    } else {
+                        "appended"
+                    },
+                    stack.len()
+                );
+                rows += 1;
+            }
+        }
+    }
+    println!("reference rows={rows}");
+}
+
+#[test]
+fn dup_family_admits_every_index() {
+    let mut failures = Vec::new();
+    for opcode in 0x80..=0x8f {
+        if let Err(error) = compile_evm_bytecode(&[0x60, 0x8f, opcode, 0x00]) {
+            failures.push(format!("DUP opcode {opcode:02x}: {error}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+    assert!(compile_evm_bytecode(&[0x90]).is_err());
+}
+
+fn check_dup_frame(
+    code: &[u8],
+    initial: &[U256],
+    gas: u64,
+    exception: u64,
+    remaining: u64,
+    stack: &[U256],
+) {
+    let id = format!("code={code:02x?} depth={} gas={gas}", initial.len());
+    let (interpreter, raw) = revm_frame::run_cancun_frame(&id, code, initial, gas).unwrap();
+    let reason = match exception {
+        0 => InstructionResult::Stop,
+        1 | 2 => InstructionResult::StackOverflow,
+        3 => InstructionResult::OutOfGas,
+        _ => unreachable!(),
+    };
+    assert_eq!(raw.result, reason, "{id}");
+    if exception == 0 {
+        assert_eq!(interpreter.stack.data(), stack, "{id}");
+        assert_eq!(raw.gas.remaining(), remaining, "{id}");
+    } else {
+        assert_eq!(remaining, 0);
+    }
+    let result = execute_guest_evm_bytecode_with_initial_stack(code, initial, gas)
+        .unwrap_or_else(|error| panic!("{id}: {error:?}"));
+    let guest = result.guest_result();
+    assert_eq!(
+        guest.status(),
+        if exception == 0 {
+            GuestExecutionStatus::Normal
+        } else {
+            GuestExecutionStatus::GuestException
+        },
+        "{id}"
+    );
+    assert_eq!(guest.exception_code(), exception, "{id}");
+    assert_eq!(
+        (guest.gas_limit(), guest.remaining_gas(), guest.gas_used()),
+        (gas, remaining, gas - remaining),
+        "{id}"
+    );
+    assert_eq!(guest.stack(), stack, "{id}");
+    assert_eq!(
+        guest.final_s1(),
+        EVM_STACK_REGION.start() + 32 * stack.len() as u64,
+        "{id}"
+    );
+    assert!(result.instruction_metrics().total() <= result.machine_code().len() as u64 / 4);
+}
+
+#[test]
+fn dup_family_boundary_matrix() {
+    for opcode in 0x80..=0x8f {
+        let n = usize::from(opcode - 0x7f);
+        for depth in depths(n, false) {
+            let initial = seed(depth);
+            for gas in [0, 1, 2, 3, 4, u64::MAX] {
+                let (code, stack) = expected(opcode, &initial, gas);
+                check_dup_frame(
+                    &[opcode, 0],
+                    &initial,
+                    gas,
+                    code,
+                    if code == 0 { gas - 3 } else { 0 },
+                    &stack,
+                );
+            }
+        }
+    }
+    assert!(matches!(
+        execute_guest_evm_bytecode_with_initial_stack(&[0x8f], &seed(1025), 3),
+        Err(OrchestratorError::InitialStackTooDeep { depth: 1025 })
+    ));
+}
+
+#[test]
+fn dup_family_mixed_successors() {
+    for opcode in 0x80..=0x8f {
+        let n = usize::from(opcode - 0x7f);
+        let mut initial = seed(n + 1);
+        initial[0] = U256::MAX;
+        initial[1] = U256::ZERO;
+        let mut stack = initial[..n].to_vec();
+        stack.push(stack[0]);
+        stack.push(U256::from(2));
+        check_dup_frame(&[0x50, opcode, 0x5a], &initial, 9, 0, 2, &stack);
+    }
+    let initial = seed(1022);
+    let mut full = initial.clone();
+    full.extend([initial[1006], initial[1007]]);
+    check_dup_frame(&[0x8f, 0x8f, 0x8f], &initial, 9, 1, 0, &full);
+
+    let initial = seed(16);
+    let mut stack = initial.clone();
+    let code: Vec<_> = (0x80..=0x8f).collect();
+    for n in 1..=16 {
+        stack.push(stack[stack.len() - n]);
+    }
+    check_dup_frame(&code, &initial, 48, 0, 0, &stack);
+}

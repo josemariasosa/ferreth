@@ -44,7 +44,7 @@ pub(crate) enum Fragment {
     MeteredWidePush { width: usize, expected: [u8; 32] },
     Gas,
     MeteredPop,
-    MeteredDup1,
+    MeteredDup(u8),
     MeteredArithmetic(ArithmeticCore),
     Stop,
     Mstore,
@@ -193,7 +193,7 @@ impl VerifiedImage {
                 | Fragment::MeteredWidePush { .. }
                 | Fragment::Gas => overflow = true,
                 Fragment::MeteredPop | Fragment::MeteredArithmetic(_) => underflow = true,
-                Fragment::MeteredDup1 => {
+                Fragment::MeteredDup(_) => {
                     underflow = true;
                     overflow = true;
                 }
@@ -479,8 +479,11 @@ pub(crate) fn verify_declared_transfers(
 }
 
 impl Fragment {
-    pub(crate) fn from_decoded(instruction: &DecodedInstruction, bytecode: &[u8]) -> Self {
-        match *instruction {
+    pub(crate) fn from_decoded(
+        instruction: &DecodedInstruction,
+        bytecode: &[u8],
+    ) -> Result<Self, String> {
+        Ok(match *instruction {
             DecodedInstruction::Stop { .. } => Self::Stop,
             DecodedInstruction::Push { opcode: 0x5f, .. } => Self::MeteredPush0,
             DecodedInstruction::Push {
@@ -499,11 +502,28 @@ impl Fragment {
             DecodedInstruction::Add { .. } => Self::MeteredArithmetic(ArithmeticCore::Add),
             DecodedInstruction::Sub { .. } => Self::MeteredArithmetic(ArithmeticCore::Sub),
             DecodedInstruction::Pop { .. } => Self::MeteredPop,
-            DecodedInstruction::Dup1 { .. } => Self::MeteredDup1,
+            DecodedInstruction::Dup1 { offset } => {
+                if bytecode.get(offset) != Some(&0x80) {
+                    return Err("decoded DUP1 does not match source opcode".to_owned());
+                }
+                Self::MeteredDup(1)
+            }
+            DecodedInstruction::Dup { index, offset } => {
+                let depth = bytecode
+                    .get(offset)
+                    .copied()
+                    .filter(|opcode| (0x81..=0x8f).contains(opcode))
+                    .map(|opcode| opcode - 0x7f)
+                    .ok_or("decoded DUP does not match source opcode family")?;
+                if index != depth {
+                    return Err("decoded DUP index does not match source opcode".to_owned());
+                }
+                Self::MeteredDup(depth)
+            }
             DecodedInstruction::Gas { .. } => Self::Gas,
             DecodedInstruction::Mstore { .. } => Self::Mstore,
             DecodedInstruction::Return { .. } => Self::Return,
-        }
+        })
     }
 
     fn verify(
@@ -523,7 +543,12 @@ impl Fragment {
             }
             Self::Gas => (BodyLayout::Gas, Some(2)),
             Self::MeteredPop => (BodyLayout::Pop, Some(2)),
-            Self::MeteredDup1 => (BodyLayout::Dup1, Some(3)),
+            Self::MeteredDup(depth) => {
+                if !(1..=16).contains(&depth) {
+                    return Err("invalid DUP depth".to_owned());
+                }
+                (BodyLayout::Dup(depth), Some(3))
+            }
             Self::MeteredArithmetic(_) => (BodyLayout::Arithmetic, Some(3)),
             Self::Stop => (BodyLayout::Stop, None),
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
@@ -544,7 +569,7 @@ impl Fragment {
             BodyLayout::SmallPush(_) | BodyLayout::Gas => 11,
             BodyLayout::WidePush { .. } => 54,
             BodyLayout::Pop => 4,
-            BodyLayout::Dup1 => 16,
+            BodyLayout::Dup(depth) => 16 + u64::from(depth != 1),
             BodyLayout::Stop => 1,
             BodyLayout::Arithmetic => 9 + 34,
         };
@@ -611,28 +636,45 @@ impl Fragment {
                     Site::jal(3, ZERO, underflow()?),
                 ],
             ),
-            BodyLayout::Dup1 => image.verify_block(
-                start,
-                words,
-                &[
-                    Site::branch(0, BGEU, S0, S1, pc_at_word(start, 14)?),
-                    Site::fixed(1, 0x0000_82b7), // lui t0, 8
-                    Site::fixed(2, 0x0054_02b3), // add t0, s0, t0
-                    Site::branch(3, BGEU, S1, T0, pc_at_word(start, 15)?),
-                    Site::fixed(4, 0xfe04_b303),  // ld t1, -32(s1)
-                    Site::fixed(5, 0xfe84_b383),  // ld t2, -24(s1)
-                    Site::fixed(6, 0xff04_be03),  // ld t3, -16(s1)
-                    Site::fixed(7, 0xff84_be83),  // ld t4, -8(s1)
-                    Site::fixed(8, 0x0064_b023),  // sd t1, 0(s1)
-                    Site::fixed(9, 0x0074_b423),  // sd t2, 8(s1)
-                    Site::fixed(10, 0x01c4_b823), // sd t3, 16(s1)
-                    Site::fixed(11, 0x01d4_bc23), // sd t4, 24(s1)
-                    Site::fixed(12, 0x0204_8493), // addi s1, s1, 32
-                    Site::jal(13, ZERO, next),
-                    Site::jal(14, ZERO, underflow()?),
-                    Site::jal(15, ZERO, overflow()?),
-                ],
-            ),
+            BodyLayout::Dup(depth) => {
+                let extra = u64::from(depth != 1);
+                let underflow_site = pc_at_word(start, words - 2)?;
+                let mut sites = if depth == 1 {
+                    vec![Site::branch(0, BGEU, S0, S1, underflow_site)]
+                } else {
+                    vec![
+                        // addi t0, s0, byte depth threshold
+                        Site::fixed(0, ((u32::from(depth) * 32) << 20) | 0x0004_0293),
+                        Site::branch(1, BLTU, S1, T0, underflow_site),
+                    ]
+                };
+                sites.extend([
+                    Site::fixed(extra + 1, 0x0000_82b7), // lui t0, 8
+                    Site::fixed(extra + 2, 0x0054_02b3), // add t0, s0, t0
+                    Site::branch(extra + 3, BGEU, S1, T0, pc_at_word(start, words - 1)?),
+                ]);
+                // Independently encode the expected aligned loads. The indexed
+                // source is d slots below next-free, with four increasing limbs.
+                for (limb, register) in [6, 7, 28, 29].into_iter().enumerate() {
+                    let displacement = -(i32::from(depth) * 32) + limb as i32 * 8;
+                    let immediate = (displacement as u32 & 0xfff) << 20;
+                    sites.push(Site::fixed(
+                        extra + 4 + limb as u64,
+                        immediate | 0x0004_b003 | (register << 7),
+                    ));
+                }
+                sites.extend([
+                    Site::fixed(extra + 8, 0x0064_b023),  // sd t1, 0(s1)
+                    Site::fixed(extra + 9, 0x0074_b423),  // sd t2, 8(s1)
+                    Site::fixed(extra + 10, 0x01c4_b823), // sd t3, 16(s1)
+                    Site::fixed(extra + 11, 0x01d4_bc23), // sd t4, 24(s1)
+                    Site::fixed(extra + 12, 0x0204_8493), // addi s1, s1, 32
+                    Site::jal(extra + 13, ZERO, next),
+                    Site::jal(extra + 14, ZERO, underflow()?),
+                    Site::jal(extra + 15, ZERO, overflow()?),
+                ]);
+                image.verify_block(start, words, &sites)
+            }
             BodyLayout::Arithmetic => image.verify_block(
                 start,
                 words,
@@ -682,7 +724,7 @@ enum BodyLayout {
     WidePush { width: usize, expected: [u8; 32] },
     Gas,
     Pop,
-    Dup1,
+    Dup(u8),
     Arithmetic,
     Stop,
 }
