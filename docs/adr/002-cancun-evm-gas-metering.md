@@ -33,8 +33,8 @@ and capacity failures. Ferreth publishes underflow code 2 for insufficient
 depth and overflow code 1 for capacity, consistent with the pinned EELS
 cross-check. Underfunded paths use code 3 before stack validation. Compare
 exceptional termination and zero settled gas while retaining raw reference
-diagnostics. The parameterized DUP implementation awaits independent
-review. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
+diagnostics. The parameterized DUP implementation was accepted on 2026-12-17 at
+`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
 ## Guest state and publication
 

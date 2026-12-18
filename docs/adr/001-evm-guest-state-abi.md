@@ -150,8 +150,8 @@ after static gas charging. Copy the four limbs at `s1 - 32*n` into
 the next-free slot at `s1` in their existing order, then increment `s1`
 by 32. On failed preflight preserve the complete allocation and pointer.
 The DUP1 machine layout and ABI remain compatible with the existing
-singleton entry point. The parameterized implementation is a qualification
-candidate pending independent review. [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
+singleton entry point. The maintainer accepted the parameterized implementation on 2026-12-17 at
+`6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract)
 
 ### Initial rvemu physical layout
 

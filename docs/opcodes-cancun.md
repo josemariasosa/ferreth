@@ -13,7 +13,7 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The current DUP qualification candidate covers 56 implemented Cancun opcodes in bounded,
+The accepted DUP increment covers 56 implemented Cancun opcodes in bounded,
 straight-line frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
