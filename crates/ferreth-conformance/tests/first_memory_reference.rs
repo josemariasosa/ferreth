@@ -97,6 +97,7 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "M15" | "M17" => vec![U256::ZERO],
             "M24" => vec![U256::from(1), U256::MAX],
             "M25" => vec![U256::ZERO, U256::MAX],
+            "combined-short" => vec![U256::from(65), U256::ZERO],
             _ => panic!("{id}: missing Ferreth failure stack"),
         };
         assert_eq!(guest.stack(), preserved, "{id} Ferreth failure stack");
@@ -242,6 +243,28 @@ fn frame_and_expansion_thresholds() {
         "5f6102a0525f6102c05200",
         100,
         expect(Stop, 14, 736, 11),
+        "",
+        &[],
+    );
+}
+
+#[test]
+fn combined_arithmetic_memory_cancun_dataflow() {
+    let code = "602360070160016002035260415ff3";
+    let output = format!("{}2a{}", "00".repeat(32), "00".repeat(32));
+    check(
+        "combined-exact",
+        code,
+        35,
+        expect(Return, 0, 96, 15),
+        &output,
+        &[],
+    );
+    check(
+        "combined-short",
+        code,
+        34,
+        expect(MemoryOOG, 2, 64, 15),
         "",
         &[],
     );

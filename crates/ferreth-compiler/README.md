@@ -3,9 +3,9 @@
 Ferreth compiles bounded, straight-line EVM bytecode to one RV64 guest.
 See the [Cancun coverage matrix](../../docs/opcodes-cancun.md) for canonical
 execution support.
-The decoder reads through the first `STOP` or EOF and right-pads truncated
+The execution decoder reads through the first `STOP`, `RETURN` or EOF and right-pads truncated
 push immediates with zeros. `PUSH0` pushes a zero word and consumes no immediate.
-The guest has finite stack and image capacity, and fitting the
+The guest has finite stack, memory and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
 The rvemu runner shares a step bound of one step per encoded RV64 word
 between the body and publisher. This experimental frame subset excludes
@@ -20,7 +20,8 @@ before compilation returns an executable image. The independent verifier
 reconstructs PUSH32 values from the encoded words and checks them against
 the right-padded bytecode. Generated RV64 code owns the
 stack, arithmetic, metering and terminal publication. The host initializes the
-guest, runs it in `rvemu`, and validates its published result.
+guest, runs it in `rvemu`, and validates its published result. Successful
+RETURN exposes its exact owned bytes and a distinct success reason.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
@@ -50,6 +51,8 @@ cargo test --frozen -p ferreth-compiler
 Append `--gas U64` to `execute --bytecode HEX` to pass an explicit budget in
 decimal or `0x`-prefixed hexadecimal. Omission passes `u64::MAX`, and an
 explicit zero passes zero. STOP and EOF complete without an extra charge.
+RETURN has zero static cost and pays for memory expansion before publishing
+its exact output range.
 The guest debits 3 for PUSH1–PUSH32, ADD, SUB and DUP1, and 2 for PUSH0, POP and GAS.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.

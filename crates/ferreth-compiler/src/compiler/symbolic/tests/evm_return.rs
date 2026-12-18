@@ -1,4 +1,5 @@
 use super::*;
+use crate::rv64::memory::EXIT_PC;
 
 #[test]
 fn return_final_image_rejects_mutations_in_every_fragment_and_publisher_word() {
@@ -105,4 +106,54 @@ fn return_image_rejects_a_wrong_arithmetic_leaf_return() {
         UNASSIGNED_REGION.size(),
     )
     .is_err());
+}
+
+#[test]
+fn combined_image_rejects_illegal_transfers_but_accepts_publisher_sentinel() {
+    let code = [
+        0x60, 35, 0x60, 7, 0x01, 0x60, 1, 0x60, 2, 0x03, 0x52, 0x60, 65, 0x5f, 0xf3,
+    ];
+    let window = UNASSIGNED_REGION.size();
+    let program = compile_for_window(&code, window).unwrap();
+    let instructions = decode_detailed(&code).unwrap();
+    let bytes = program.machine_code();
+    let pcs = program.termination_entry_pcs();
+    let verify = |bytes| {
+        VerifiedImage::new(
+            bytes,
+            instructions
+                .iter()
+                .map(|op| Fragment::from_decoded(op, &code)),
+            pcs.to_vec(),
+            window,
+        )
+    };
+    assert!(verify(bytes.to_vec()).is_ok());
+    let image_end = ENTRY_PC + bytes.len() as u64;
+    assert!(image_end < EXIT_PC - 4);
+    // Redirect the first PUSH's static-gas failure JAL before the image
+    // or straight to the sentinel, bypassing terminal publication.
+    let site = 5 * 4;
+    assert_eq!(bytes[site] & 0x7f, 0x6f);
+    for (name, site, word) in [
+        ("body before image", site, 0xfe9f_f06f_u32), // jal zero, -24
+        ("body premature sentinel", site, 0x7e9f_f06f), // jal zero, +1048552
+    ] {
+        let mut mutant = bytes.to_vec();
+        mutant[site..site + 4].copy_from_slice(&word.to_le_bytes());
+        assert!(verify(mutant).is_err(), "{name}");
+    }
+
+    // Each approved publisher loads t1 with the metadata base and transfers
+    // to EXIT_PC = metadata base - 4, outside the executable image.
+    for end in pcs.iter().copied().skip(1).chain([image_end]) {
+        let site = (end - ENTRY_PC - 4) as usize;
+        assert_eq!(&bytes[site..site + 4], &0xffc3_0067_u32.to_le_bytes());
+        for word in [0x0003_0067_u32, 0xff83_0067] {
+            // jalr zero, 0(t1) or -8(t1): either neighbor of EXIT_PC.
+            let mut mutant = bytes.to_vec();
+            mutant[site..site + 4].copy_from_slice(&word.to_le_bytes());
+            assert!(verify(mutant).is_err(), "publisher exit at {site:#x}");
+        }
+    }
 }

@@ -79,9 +79,10 @@ Ferreth uses a single canonical pipeline for supported opcodes. The
 
 Use `compiler::compile_evm_bytecode` to obtain the verified image and
 `orchestrator::execute_guest_evm_bytecode(bytecode, gas_limit)` to run it.
-Generated RV64 code owns stack operations, arithmetic, MSTORE and frame
-gas. Rust supplies the budget, initializes the guest and validates its
-published stack, status and settled gas or typed resource termination.
+Generated RV64 code owns stack operations, arithmetic, MSTORE, RETURN and
+frame gas. Rust supplies the budget, initializes the guest and validates its
+published stack, termination reason and settled gas or typed resource termination.
+RETURN exposes the exact owned output bytes after validation.
 [ADR-001 guest ABI](docs/adr/001-evm-guest-state-abi.md) ·
 [ADR-002 frame metering](docs/adr/002-cancun-evm-gas-metering.md)
 
@@ -97,12 +98,12 @@ Ferreth is in early development.
 | RV64 code generation | Experimental |
 | Guest stack and runtime ABI | Implemented |
 | Whole-program RV64 execution | [Cancun coverage matrix](docs/opcodes-cancun.md) |
-| Differential validation against REVM Cancun | Direct frame tests for termination, settled gas and successful stacks, plus separate transaction-based tests |
+| Differential validation against REVM Cancun | Direct frame tests for termination, settled gas, successful stacks and exact return bytes, plus separate transaction-based tests |
 | Additional EVM opcodes | Planned |
 | Alternative RISC-V backends | Future research |
 | RTL and hardware acceleration | Future research |
 
-Frames complete normally at the first `STOP` or EOF. Positive-cost opcodes
+Frames complete normally at the first `STOP`, `RETURN` or EOF. Positive-cost opcodes
 check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
 `PUSH0` pushes a zero word with no immediate for two gas. PUSH1–PUSH32 use

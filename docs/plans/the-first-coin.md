@@ -100,7 +100,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
   3. [Verified RETURN, owned extraction and public reporting](#checkpoint-3-implementation-and-qualification-plan).
-  4. [Combined qualification](../research/first-memory-architecture.md#checkpoint-4--combined-qualification) — awaiting explicit maintainer authorization.
+  4. [Combined qualification](#checkpoint-4-combined-qualification-plan) — authorized on December 17, awaiting independent review and final maintainer acceptance.
 
 ### Checkpoint 2 implementation and qualification plan
 
@@ -336,9 +336,52 @@ Cancun opcode matrix, CLI runbook and bitácora with the qualified scope.
 Submit the candidate for maintainer acceptance.
 
 The accepted increment adds the verified opcode, publication, owned
-extraction and reporting described above. Review the Combined Qualification
-contract and obtain explicit maintainer authorization before starting
-Checkpoint 4. First Memory combined qualification and ERC-20 conformance
-remain open.
+extraction and reporting described above. At closure, the next action was
+maintainer review of the Combined Qualification contract. First Memory
+combined qualification and ERC-20 conformance remain open.
 [Implementation evidence](../bitacora/2026-12-16.md#checkpoint-3-qualification) ·
 [Qualification limits](../bitacora/2026-12-16.md#qualification-limits)
+
+### Checkpoint 4 Combined qualification plan
+
+**Status — Authorized December 17, 2026. Candidate qualification complete,
+pending independent review and maintainer acceptance.**
+
+The maintainer approved the [Combined Qualification contract](../research/first-memory-architecture.md#checkpoint-4--combined-qualification)
+with a focused integration and evidence-reconciliation scope on
+`6908033d9a610712c632b7ee4a5a78b95c1bb9dd`. The three accepted checkpoints
+carry forward their existing qualification evidence. The approved conditions
+require distinguishing illegal out-of-image transfers from the verified
+publisher-to-sentinel route, inspecting existing Linux arm64 CI before
+additional platform work, and freezing an identifiable candidate before
+independent review. Report newly discovered semantic or architectural gaps
+to the maintainer before expanding scope.
+
+- Exercise arithmetic results flowing directly into MSTORE and RETURN in
+  a single image, with exact and one-short frame budgets and affordable
+  growth beyond a small verified window. Compare the canonical cases
+  with pinned direct Cancun REVM.
+- Reuse the accepted memory, publication, arithmetic, mutation and
+  reservation-boundary regressions. Add integrated mutations for illegal
+  transfers and inspect the actual combined image's physical-PC graph,
+  including all publisher roles and the remaining-budget handoff.
+- Reconcile RF-041–RF-048 with the implemented passing regressions.
+  Reuse Linux CI evidence from the production-identical starting
+  revision, qualify the new integration tests on Darwin arm64, and
+  retain the Wasm compiler-library check.
+- Record focused and frozen workspace outcomes, formatting, strict Clippy,
+  rustdoc, target coverage, lockfile and known limitations with the candidate.
+  The maintainer accepts the existing process-level failure of contiguous
+  1 GiB backing allocation within the current experimental scope.
+  Large-output allocation behavior, downstream enum compatibility,
+  redundant metadata reads, historical RED/GREEN gaps and otherwise
+  deferred observations retain their prior dispositions.
+
+The candidate is subject to independent review of the final image proof,
+new tests, carried evidence and scope, including independent reproduction
+of the frozen qualification checks. The final acceptance gate requires
+passing traceable RF-041–RF-048 evidence, no unresolved blocking findings,
+explicit disposition of remaining limitations, and explicit maintainer
+acceptance. Production readiness, integration, publication and subsequent
+opcode work remain separately gated.
+[Candidate evidence and reproduction](../bitacora/2026-12-17.md)

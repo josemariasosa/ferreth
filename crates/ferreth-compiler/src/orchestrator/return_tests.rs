@@ -229,6 +229,124 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
 }
 
 #[test]
+fn combined_arithmetic_memory_dataflow_and_capacity_routes() {
+    // ADD computes the stored value 42 and SUB computes the offset 1.
+    // RETURN extends the two-word store extent to three words.
+    let code = [
+        0x60, 35, 0x60, 7, 0x01, 0x60, 1, 0x60, 2, 0x03, 0x52, 0x60, 65, 0x5f, 0xf3,
+    ];
+    let mut expected_memory = [0; 96];
+    expected_memory[32] = 42;
+    // The prefix executes six pushes (17 steps each), two arithmetic
+    // occurrences (49 each), and a growing MSTORE (7 charge steps
+    // plus post-charge sites 0..=40 and 42..=125).
+    let prefix_steps = 6 * 17 + 2 * 49 + 132;
+    for (window, gas, route, return_steps, publisher_steps, active) in [
+        (UNASSIGNED_REGION.size(), 35, 5, 68, 12, 3),
+        (UNASSIGNED_REGION.size(), 34, 3, 55, 10, 2),
+        (64, 35, 4, 62, 7, 2),
+        (65, 35, 4, 62, 7, 2),
+    ] {
+        let program = compile_for_window(&code, window).unwrap();
+        let pcs = program.termination_entry_pcs();
+        let mut executor = seeded(&program, &[], gas);
+        let (entry, body) = trace(
+            &mut executor,
+            &program,
+            ENTRY_PC,
+            pcs,
+            program.instruction_limit(),
+        );
+        assert_eq!(entry, pcs[route]);
+        assert_eq!(body.len(), prefix_steps + return_steps);
+        assert_eq!(metadata(&mut executor, 0x38), active);
+        assert_eq!(
+            read(&mut executor, EVM_STACK_REGION.end(), expected_memory.len()),
+            expected_memory
+        );
+        let (expected_stack, live_gas) = if route == 5 {
+            (vec![], 0)
+        } else {
+            (vec![U256::from(65), U256::ZERO], gas - 32)
+        };
+        check_stack(&mut executor, &expected_stack);
+        assert_eq!(metadata(&mut executor, 0x20), live_gas);
+        let (sentinel, publisher) = trace(
+            &mut executor,
+            &program,
+            entry,
+            &[EXIT_PC],
+            program.instruction_limit() - body.len() as u64,
+        );
+        assert_eq!(sentinel, EXIT_PC);
+        assert_eq!(publisher.len(), publisher_steps);
+        assert!(publisher.iter().all(|pc| !body.contains(pc)));
+        assert!(body.len() + publisher.len() <= program.instruction_limit() as usize);
+        assert_eq!(
+            metadata(&mut executor, 0x30),
+            if route == 4 { (1 << 63) | 3 } else { 0 }
+        );
+        assert_eq!(
+            metadata(&mut executor, 0x20),
+            if route == 4 { 3 } else { 0 }
+        );
+        assert_eq!(
+            metadata(&mut executor, 0),
+            match route {
+                5 => 1,
+                3 => 2,
+                _ => 0,
+            }
+        );
+        assert_eq!(metadata(&mut executor, 0x38), active);
+        drop(executor);
+
+        let (assembly, image) = program.into_parts();
+        let result = execute_verified_program(assembly, image, window, &[], gas);
+        if route == 4 {
+            assert_eq!(
+                result,
+                Err(OrchestratorError::MemoryCapacityExceeded {
+                    requested_words: 3,
+                    available_words: 2,
+                })
+            );
+        } else {
+            let result = result.unwrap();
+            let guest = result.guest_result();
+            assert_eq!(guest.stack(), expected_stack);
+            assert_eq!(guest.remaining_gas(), 0);
+            assert_eq!(
+                guest.success_reason(),
+                (route == 5).then_some(GuestSuccessReason::Return)
+            );
+            assert_eq!(guest.exception_code(), if route == 3 { 3 } else { 0 });
+            assert_eq!(
+                guest.return_data(),
+                if route == 5 {
+                    &expected_memory[..65]
+                } else {
+                    &[]
+                }
+            );
+            assert_eq!(
+                result.instruction_metrics().opcode_body(),
+                body.len() as u64
+            );
+            assert_eq!(
+                result.instruction_metrics().guest_termination(),
+                publisher.len() as u64
+            );
+        }
+        println!(
+            "combined window={window} gas={gas} active_words={active} route={route} body={} publisher={}",
+            body.len(),
+            publisher.len()
+        );
+    }
+}
+
+#[test]
 fn return_underflow_checks_depth_before_operand_loads() {
     let program = compile_evm_bytecode(RETURN).unwrap();
     for stack in [vec![], vec![U256::MAX]] {
