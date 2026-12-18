@@ -1,6 +1,10 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) has completed Checkpoints 1–3 with maintainer acceptance. Checkpoint 4 combined qualification is authorized and the combined candidate is held for independent review.
+Status — living roadmap, updated 2026-12-18. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) completed Checkpoints 1–3 with maintainer acceptance and has closed Checkpoint 4 after independent review and maintainer acceptance.
+Combined The Word is accepted and closed at candidate
+`4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45`, following independent
+APPROVE with zero findings. Native Linux arm64 CI run `50358498712`
+completed successfully for that exact published SHA.
 
 ## Objective
 
@@ -15,7 +19,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | Stage | Capability and work | Observable outcome |
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
-| 1 — The Word | `PUSH0`–`PUSH32`, `DUP1`–`DUP16` and `SWAP1`–`SWAP16` are accepted. Comparison, bitwise and shift candidates are accepted individually. Combined qualification awaits independent review and maintainer disposition. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames also matched Cancun EELS. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) |
+| 1 — The Word | **Accepted and closed.** `PUSH0`–`PUSH32`, `DUP1`–`DUP16`, `SWAP1`–`SWAP16`, comparison, bitwise and shift support compose under the accepted experimental scope. Combined candidate `4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45` passed independent review and native Linux arm64 qualification. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames matched Cancun EELS, and the combined regressions preserved prior memory and guest fault operands. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) · [Combined acceptance](../bitacora/2026-12-18.md#the-word-final-acceptance) |
 | 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. After The Word, extend fixed-width memory access with `MLOAD`, establish frame inputs and distinguish REVERT with byte output. | Exact memory round trips, frame input and output, preserved gas on REVERT, and exceptional settlement. Follow the execution-bound gate in Stage 3 for variable-length copying. |
 | 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
@@ -985,15 +989,28 @@ to the maintainer before expanding scope.
   redundant metadata reads, historical RED/GREEN gaps and otherwise
   deferred observations retain their prior dispositions.
 
-The maintainer accepted the frozen candidate following independent
+The maintainer accepted the frozen candidate
+`4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45` following independent
 **APPROVE** with zero findings. The three new regressions and the carried
 evidence cover RF-041–RF-048, and the existing qualification limitations
-and deferred observations retain their dispositions. The Linux arm64
-baseline run was accepted, with execution of the three new integration
-tests on Linux unverified at the acceptance gate until CI reproduces
-them. The maintainer authorized publication of the accepted commits and
-the documentation closure. First Memory is closed within the accepted
-experimental scope. Full FerrumToken conformance, production readiness
-and subsequent opcode implementation remain separately gated.
+and deferred observations retain their dispositions.
+
+Native Linux arm64 CI run `50358498712` completed successfully for the
+exact published SHA. The runner used Linux `aarch64`, Ubuntu 24.04.5,
+Rust/Cargo/Rustfmt/Clippy/Rustdoc 1.98.1 and DTC 1.7.0. It recorded
+`4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45`, tree
+`1a80a290ebbb5b1b4197b528047bac67186f6ba0`, and
+Cargo.lock SHA-256
+`af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`.
+The workspace reported 413 passed, 0 failed and 8 ignored across 45
+targets; formatting and Clippy also passed, and lockfile diff checks
+passed.
+
+The maintainer authorized publication of the accepted candidate and
+the documentation closure. The Word is closed within the accepted
+experimental scope. First Memory and the Indexed Stack increment remain
+closed within their existing scopes. Full FerrumToken conformance,
+production readiness and subsequent opcode implementation remain
+separately gated.
 [Candidate evidence and reproduction](../bitacora/2026-12-17.md) ·
 [Final acceptance](../bitacora/2026-12-17.md#final-maintainer-acceptance)
