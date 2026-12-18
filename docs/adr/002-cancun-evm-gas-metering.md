@@ -24,6 +24,7 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | ADD | 3 | Require two words, replace them with their sum modulo 2^256. |
 | SUB | 3 | Require two words, replace them with top minus next modulo 2^256. |
 | LT, GT, SLT, EQ, AND, OR | 3 | Require depth two, replace the operands with the comparison (canonical 0 or 1) or bitwise result. Top operand is first. SLT is signed over 256 bits. |
+| SHL, SHR | 3 | Require depth two, shift the next word by the full-width top count. SHL truncates to 256 bits. SHR zero-fills. Counts of 256 or greater yield zero. |
 | ISZERO, NOT | 3 | Require depth one, replace the top word with the zero predicate or 256-bit complement. |
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
 
@@ -50,14 +51,17 @@ independent APPROVE. Combined qualification was accepted at
 `66a3594457036b129204dc9db30a780ff87eb0f7` after independent APPROVE
 with zero new findings. [Indexed stack plan and diagnostic contract](../plans/the-first-coin.md#reference-diagnostics-and-normalization)
 
-The December 18 comparison and bitwise candidate uses the existing static
-charge emitter and publishers. On budgets below 3, OOG precedes underflow.
+The December 18 comparison, bitwise and shift implementations use the
+existing static charge emitter and publishers. On budgets below 3, OOG precedes underflow.
 On a paid depth failure, publish underflow; successful operands consume
 exactly 3 gas without a capacity check. The direct REVM matrix agrees on
 termination, settled gas and successful stack. Pinned EELS pops before
 charging these operations, so its raw error label and exceptional stack
-remain diagnostic. The candidate awaits independent review.
-[Qualification](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
+remain diagnostic. The maintainer accepted comparison/bitwise at `ab87483`
+and repaired SHL/SHR at `de8dd93` following independent APPROVE. Combined
+qualification awaits independent review.
+[Qualification](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
+[Shift acceptance](../bitacora/2026-12-18.md#checkpoint-3-acceptance-and-combined-authorization)
 
 ## Guest state and publication
 

@@ -168,16 +168,21 @@ with zero new findings. The accepted ABI is preserved.
 [Combined evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
 
 The approved December 18 word contract extends the same stack model.
-LT, GT, SLT, EQ, AND and OR require depth two after charging. With top
+LT, GT, SLT, EQ, AND, OR, SHL and SHR require depth two after charging. With top
 operand A and next operand B, store the result in B's four limbs at
 `s1-64`, then decrement `s1` by 32. ISZERO and NOT require one operand,
 replace its four limbs at `s1-32` and preserve `s1`. Predicate results
-are complete U256 words (0 or 1). All eight admit a full stack and use
-occurrence-local RV64I bodies with guarded accesses and scratch t0–t2.
+are complete U256 words (0 or 1). All ten admit a full stack and use
+occurrence-local RV64I bodies with guarded accesses. Comparisons and
+bitwise operations use scratch t0–t2. Shifts use t0–t6, saturate a full-width
+count of 256 or greater to zero, preserve the value at count zero and
+perform alias-safe limb writes for the remaining counts.
 Failed preflight preserves the complete allocation and stack pointer.
 Their independent image contract checks every word, successor and role,
-including physical-PC nonrepetition for word-bearing images. The candidate
-awaits independent review. [Plan and qualification gate](../plans/the-first-coin.md#remaining-the-word-implementation-and-qualification-plan)
+including physical-PC nonrepetition for word-bearing images. The maintainer
+accepted comparison/bitwise lowering at `ab87483` and repaired shifts at
+`de8dd93` following independent APPROVE. Combined qualification awaits
+independent review. [Plan and qualification gate](../plans/the-first-coin.md#remaining-the-word-implementation-and-qualification-plan)
 
 ### Initial rvemu physical layout
 

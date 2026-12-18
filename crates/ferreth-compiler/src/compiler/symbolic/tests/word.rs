@@ -619,3 +619,41 @@ fn shifts_reject_coherent_continuation_bypass() {
         );
     }
 }
+
+#[test]
+fn combined_word_exact_reservation_and_far_publishers() {
+    // Two shift fragments, two DUP16s, SWAP16, all eight other word
+    // operations and all four publishers occupy 636 words. Fill the rest
+    // with independently sized NOT/EQ bodies.
+    let mut code = vec![0x1b, 0x8f, 0x8f, 0x9f, 0x1c];
+    code.extend(OPS);
+    code.extend([0x19; 4]);
+    code.extend([0x14; 7469]);
+    let program = compile(&code).unwrap();
+    assert_eq!(program.instruction_limit(), 262_143);
+    for (gas, exception, steps) in [(2, 3, 6), (3, 2, 10)] {
+        let result = execute_guest_evm_bytecode(&code, gas).unwrap();
+        assert_eq!(result.guest_result().exception_code(), exception);
+        assert!(result.guest_result().stack().is_empty());
+        assert_eq!(result.guest_result().remaining_gas(), 0);
+        assert_eq!(result.instruction_metrics().opcode_body(), steps);
+        assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    }
+    // SHL retires the count, the first DUP16 refills the stack, and the
+    // next DUP16 crosses gas/capacity precedence at the distant publisher.
+    let mut initial = (1..=1024).map(U256::from).collect::<Vec<_>>();
+    initial[1023] = U256::ONE;
+    let mut expected = initial[..1023].to_vec();
+    expected[1022] <<= 1;
+    expected.push(expected[1007]);
+    for (gas, exception, steps) in [(8, 3, 76), (9, 1, 83)] {
+        let result = execute_guest_evm_bytecode_with_initial_stack(&code, &initial, gas).unwrap();
+        assert_eq!(result.guest_result().exception_code(), exception);
+        assert_eq!(result.guest_result().stack(), expected);
+        assert_eq!(result.guest_result().remaining_gas(), 0);
+        assert_eq!(result.instruction_metrics().opcode_body(), steps);
+        assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    }
+    code.push(0);
+    assert!(matches!(compile(&code), Err(CompileError::Layout(_))));
+}

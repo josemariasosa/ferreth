@@ -13,16 +13,19 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 - **Unimplemented** means the execution decoder rejects the instruction when
   it encounters it at an opcode boundary.
 
-The accepted Indexed Stack closure covers 72 encodings. The December 18
-comparison and bitwise candidate adds eight; Checkpoint 3 adds SHL and SHR,
-bringing coverage to 82 implemented Cancun opcodes (67 unimplemented) in bounded, straight-line
-frames with a 1,024-word stack. Guest-authoritative frame gas
+The accepted Indexed Stack closure covers 72 encodings. The accepted December 18
+comparison and bitwise candidate adds eight. The accepted repaired
+Checkpoint 3 adds SHL and SHR, bringing coverage to 82 implemented Cancun
+opcodes (67 unimplemented) in bounded, straight-line frames with a
+1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
 `RETURN`. RV64 image, assembler, execution and guest memory limits apply.
 Dynamic control flow, storage, calls, and transaction accounting are outside
 this scope.
-[Comparison and bitwise candidate](bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
+[Comparison and bitwise qualification](bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
+[Shift acceptance](bitacora/2026-12-18.md#checkpoint-3-acceptance-and-combined-authorization) ·
+[Combined qualification review gate](bitacora/2026-12-18.md#the-word-combined-qualification) ·
 [Indexed Stack acceptance](bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
 [Native Darwin and Linux qualification](bitacora/2026-12-18.md#native-linux-qualification) ·
 [Compiler limits](../README.md#current-status) ·

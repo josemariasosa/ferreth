@@ -582,3 +582,182 @@ fn combined_indexed_stack_memory_capacity_and_oog() {
         }
     }
 }
+
+#[test]
+fn combined_word_physical_pc_and_publication_routes() {
+    // Same memory-producing prefix as the independent Cancun differential.
+    let prefix = "60076007600290018060010310151980176001166001146002115f127f0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f201760411b60011c819060015250";
+    let mut expected_memory = [0; 96];
+    expected_memory[1..33].copy_from_slice(
+        &alloy_primitives::hex::decode(
+            "090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f210000000000000000",
+        )
+        .unwrap(),
+    );
+    let canonical = UNASSIGNED_REGION.size();
+    // The store/POP prefix is 934 steps. GAS adds 17, the two RETURN
+    // arguments add 17+17, and RETURN takes 68/55/62 by route.
+    // Faulting shifts add six or ten steps to the store/POP prefix.
+    for (
+        suffix,
+        window,
+        gas,
+        publisher_index,
+        body_steps,
+        publisher_steps,
+        active,
+        live,
+        stack,
+        marker,
+    ) in [
+        (
+            "5a60415ff3",
+            canonical,
+            110,
+            5,
+            1053,
+            12,
+            3,
+            0,
+            &[7, 8][..],
+            0,
+        ),
+        (
+            "5a60415ff3",
+            canonical,
+            109,
+            3,
+            1040,
+            10,
+            2,
+            2,
+            &[7, 7, 65, 0][..],
+            0,
+        ),
+        (
+            "5a60415ff3",
+            64,
+            110,
+            4,
+            1047,
+            7,
+            2,
+            3,
+            &[7, 8, 65, 0][..],
+            (1 << 63) | 3,
+        ),
+        (
+            "5a60415ff3",
+            65,
+            109,
+            3,
+            1040,
+            10,
+            2,
+            2,
+            &[7, 7, 65, 0][..],
+            0,
+        ),
+        ("5a", canonical, 102, 0, 951, 9, 2, 0, &[7, 0][..], 0),
+        ("5a00", canonical, 102, 0, 952, 9, 2, 0, &[7, 0][..], 0),
+        ("1b", canonical, 102, 3, 940, 10, 2, 2, &[7][..], 0),
+        ("1c", canonical, 103, 1, 944, 10, 2, 0, &[7][..], 0),
+    ] {
+        let code = alloy_primitives::hex::decode(format!("{prefix}{suffix}")).unwrap();
+        let program = compile_for_window(&code, window).unwrap();
+        let pcs = program.termination_entry_pcs();
+        let mut executor = seeded(&program, &[], gas);
+        let (entry, body) = trace(
+            &mut executor,
+            &program,
+            ENTRY_PC,
+            pcs,
+            program.instruction_limit(),
+        );
+        assert_eq!(entry, pcs[publisher_index]);
+        assert_eq!(body.len(), body_steps);
+        let stack: Vec<_> = stack.iter().copied().map(U256::from).collect();
+        check_stack(&mut executor, &stack);
+        assert_eq!(metadata(&mut executor, 0x20), live);
+        assert_eq!(metadata(&mut executor, 0x38), active);
+        assert_eq!(
+            read(&mut executor, EVM_STACK_REGION.end(), 96),
+            expected_memory
+        );
+        let (sentinel, publisher) = trace(
+            &mut executor,
+            &program,
+            entry,
+            &[EXIT_PC],
+            program.instruction_limit() - body.len() as u64,
+        );
+        assert_eq!(sentinel, EXIT_PC);
+        assert_eq!(publisher.len(), publisher_steps);
+        assert!(publisher.iter().all(|pc| !body.contains(pc)));
+        check_stack(&mut executor, &stack);
+        assert_eq!(metadata(&mut executor, 0x38), active);
+        assert_eq!(metadata(&mut executor, 0x30), marker);
+        assert_eq!(
+            metadata(&mut executor, 0x20),
+            if publisher_index == 4 { live } else { 0 }
+        );
+        assert_eq!(
+            metadata(&mut executor, 0),
+            match publisher_index {
+                0 | 5 => 1,
+                4 => 0,
+                _ => 2,
+            }
+        );
+        assert_eq!(
+            metadata(&mut executor, 0x50),
+            if publisher_index == 5 { 65 } else { 0 }
+        );
+        assert_eq!(
+            read(&mut executor, EVM_STACK_REGION.end(), 96),
+            expected_memory
+        );
+        drop(executor);
+        let (assembly, image) = program.into_parts();
+        let result = execute_verified_program(assembly, image, window, &[], gas);
+        if publisher_index == 4 {
+            assert_eq!(
+                result,
+                Err(OrchestratorError::MemoryCapacityExceeded {
+                    requested_words: 3,
+                    available_words: 2
+                })
+            );
+        } else {
+            let result = result.unwrap();
+            let guest = result.guest_result();
+            assert_eq!(guest.stack(), stack);
+            assert_eq!(guest.remaining_gas(), 0);
+            assert_eq!(
+                guest.exception_code(),
+                match publisher_index {
+                    1 => 2,
+                    3 => 3,
+                    _ => 0,
+                }
+            );
+            assert_eq!(
+                guest.return_data(),
+                if publisher_index == 5 {
+                    &expected_memory[..65]
+                } else {
+                    &[]
+                }
+            );
+            assert_eq!(
+                result.instruction_metrics().opcode_body(),
+                body.len() as u64
+            );
+            assert_eq!(
+                result.instruction_metrics().guest_termination(),
+                publisher.len() as u64
+            );
+        }
+        println!("combined word suffix={suffix} window={window} gas={gas} route={publisher_index} body={body_steps} publisher={publisher_steps} active={active} live={live} marker={marker:#x}");
+    }
+}

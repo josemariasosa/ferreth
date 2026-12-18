@@ -54,15 +54,17 @@ explicit zero passes zero. STOP and EOF complete without an extra charge.
 RETURN has zero static cost and pays for memory expansion before publishing
 its exact output range.
 The guest debits 3 for PUSH1–PUSH32, ADD, SUB, DUP1–DUP16, SWAP1–SWAP16
-and LT, GT, SLT, EQ, ISZERO, AND, OR, NOT, and 2 for PUSH0, POP and GAS. SWAPn requires n+1 words and preserves stack height, including at full capacity.
+and LT, GT, SLT, EQ, ISZERO, AND, OR, NOT, SHL, SHR, and 2 for PUSH0, POP and GAS. SWAPn requires n+1 words and preserves stack height, including at full capacity.
 The public execution decoder retains the existing DUP1 variants and exposes
 DUP2–DUP16 through `Instruction::Dup(u8)` and
 `DecodedInstruction::Dup { index, offset }`, and SWAP1–SWAP16 through
 `Instruction::Swap(u8)` and `DecodedInstruction::Swap { index, offset }`.
-The comparison and bitwise operations use `Instruction::Word(WordOp)` and
+The comparison, bitwise and shift operations use `Instruction::Word(WordOp)` and
 `DecodedInstruction::Word { op, offset }`. Exhaustive matches must account
 for these variants. Unary operations replace the top slot; binary operations
 replace the next slot and retire the top. Predicates write all four limbs.
+SHL and SHR shift the next word by the top count, returning zero for a
+full-width count of at least 256. SHR is logical.
 `GAS` pushes the post-charge balance. Insufficient gas takes precedence
 over a stack fault, and guest exceptions settle remaining gas to zero.
 MSTORE charges 3 before checking operands and pays the exact expansion debit.

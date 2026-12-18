@@ -103,6 +103,8 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "indexed-combined-short" => vec![U256::from(7), U256::from(65), U256::ZERO],
             "dup-memory-short" => vec![U256::from(42), U256::from(32)],
             "word-memory-short" => vec![U256::from(32)],
+            "combined-word-short" => vec![7, 7, 65, 0].into_iter().map(U256::from).collect(),
+            "combined-word-shift-underflow" | "combined-word-shift-oog" => vec![U256::from(7)],
             "word-memory-underflow" | "word-memory-oog" => vec![U256::ONE],
             "swap-memory-short" => vec![U256::from(7), U256::from(32)],
             "dup-memory-underflow"
@@ -514,4 +516,65 @@ fn comparison_bitwise_memory_dataflow_and_prior_effects() {
         &output,
         &[],
     );
+}
+
+#[test]
+fn combined_word_memory_dataflow_and_exception_precedence() {
+    // Retain 7 while the comparison/bitwise sequence computes 1. OR it
+    // into the full-width pattern, shift left by 65 then right by 1,
+    // and use DUP2/SWAP1 to retain a copy of 7 across the store and POP.
+    let prefix = format!(
+        "60076007600290018060010310151980176001166001146002115f127f{ASCENDING}1760411b60011c819060015250"
+    );
+    let word = "090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f210000000000000000";
+    let output = format!("00{word}{}", "00".repeat(32));
+    let returning = format!("{prefix}5a60415ff3");
+    check(
+        "combined-word-exact",
+        &returning,
+        110,
+        expect(Return, 0, 96, 79),
+        &output,
+        &[7, 8],
+    );
+    check(
+        "combined-word-short",
+        &returning,
+        109,
+        expect(MemoryOOG, 2, 64, 79),
+        "",
+        &[],
+    );
+    for ending in ["", "00"] {
+        let code = format!("{prefix}5a{ending}");
+        check(
+            "combined-word-stop",
+            &code,
+            102,
+            expect(Stop, 0, 64, 76),
+            "",
+            &[7, 0],
+        );
+    }
+    for shift in ["1b", "1c"] {
+        let code = format!("{prefix}{shift}");
+        // The sole retained word cannot satisfy either shift's depth guard.
+        // Charge-first selects OOG with two gas and underflow with three.
+        check(
+            "combined-word-shift-oog",
+            &code,
+            102,
+            expect(OutOfGas, 0, 64, 75),
+            "",
+            &[],
+        );
+        check(
+            "combined-word-shift-underflow",
+            &code,
+            103,
+            expect(StackUnderflow, 0, 64, 75),
+            "",
+            &[],
+        );
+    }
 }
