@@ -188,6 +188,8 @@ fn decodes_comparison_bitwise_with_exact_offsets() {
         (0x16, WordOp::And),
         (0x17, WordOp::Or),
         (0x19, WordOp::Not),
+        (0x1b, WordOp::Shl),
+        (0x1c, WordOp::Shr),
     ] {
         assert_eq!(decode(&[opcode]), Ok(vec![Instruction::Word(op)]));
         let mut code = vec![0x7f];
@@ -207,7 +209,7 @@ fn decodes_comparison_bitwise_with_exact_offsets() {
         );
         assert_eq!(decode(&[0, opcode]), Ok(vec![Instruction::Stop]));
     }
-    for opcode in [0x13, 0x18, 0x1a, 0x1b, 0x1c, 0x1d] {
+    for opcode in [0x13, 0x18, 0x1a, 0x1d] {
         assert_eq!(
             decode(&[0x60, opcode, opcode]),
             Err(DecodeError::UnsupportedOpcode { offset: 2, opcode })

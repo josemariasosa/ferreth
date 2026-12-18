@@ -14,8 +14,8 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
   it encounters it at an opcode boundary.
 
 The accepted Indexed Stack closure covers 72 encodings. The December 18
-comparison and bitwise candidate adds eight, bringing coverage to 80
-implemented Cancun opcodes (69 unimplemented) in bounded, straight-line
+comparison and bitwise candidate adds eight; Checkpoint 3 adds SHL and SHR,
+bringing coverage to 82 implemented Cancun opcodes (67 unimplemented) in bounded, straight-line
 frames with a 1,024-word stack. Guest-authoritative frame gas
 metering includes memory expansion for `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
@@ -68,8 +68,8 @@ when changing opcode coverage.
 | `XOR` | `0x18` | Unimplemented |
 | `NOT` | `0x19` | Implemented |
 | `BYTE` | `0x1a` | Unimplemented |
-| `SHL` | `0x1b` | Unimplemented |
-| `SHR` | `0x1c` | Unimplemented |
+| `SHL` | `0x1b` | Implemented |
+| `SHR` | `0x1c` | Implemented |
 | `SAR` | `0x1d` | Unimplemented |
 
 ## Hashing

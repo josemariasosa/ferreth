@@ -175,6 +175,36 @@ fn comparison_bitwise_rejects_coherent_semantic_and_transfer_mutations() {
 }
 
 #[test]
+fn shifts_reject_coherent_semantic_and_transfer_mutations() {
+    for opcode in [0x1b, 0x1c] {
+        let fragments = lower(&[opcode]).unwrap();
+        let publishers = publisher_inventory(&fragments);
+        let check = |fragments: &[SymbolicFragment]| {
+            let source = emit(fragments, &publishers);
+            let image = assemble_image(&source).unwrap();
+            verified_program(fragments, &publishers, source, image)
+        };
+        check(&fragments).unwrap();
+        for (old, new) in [
+            ("andi t3, t0, 63", "andi t3, t0, 31"),
+            ("srli t4, t0, 6", "srli t4, t0, 5"),
+            ("slli t0", "srli t0"),
+            ("sll t0, t0, t3", "srl t0, t0, t3"),
+            ("srl t0, t0, t3", "sll t0, t0, t3"),
+            ("addi s1, s1, -32", "addi s1, s1, 32"),
+        ] {
+            if !fragments[0].source.contains(old) {
+                continue;
+            }
+            let mut mutant = fragments.clone();
+            mutant[0].source = mutant[0].source.replace(old, new);
+            assert_ne!(mutant[0].source, fragments[0].source);
+            assert!(check(&mutant).is_err(), "{opcode:#04x}: {old} -> {new}");
+        }
+    }
+}
+
+#[test]
 fn comparison_bitwise_exact_reservation_and_far_publishers() {
     // 237 words for all eight operations, 261877 words of padding,
     // and 29 publisher words fill the reservation excluding the sentinel.

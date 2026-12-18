@@ -18,6 +18,8 @@ pub enum WordOp {
     And = 0x16,
     Or = 0x17,
     Not = 0x19,
+    Shl = 0x1b,
+    Shr = 0x1c,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -190,6 +192,14 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             },
             0x19 => DecodedInstruction::Word {
                 op: WordOp::Not,
+                offset,
+            },
+            0x1b => DecodedInstruction::Word {
+                op: WordOp::Shl,
+                offset,
+            },
+            0x1c => DecodedInstruction::Word {
+                op: WordOp::Shr,
                 offset,
             },
             0x50 => DecodedInstruction::Pop { offset },

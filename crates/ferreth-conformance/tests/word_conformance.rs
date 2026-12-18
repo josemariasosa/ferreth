@@ -13,7 +13,7 @@ use revm::{
 mod revm_frame;
 
 const WORD_OPS: [u8; 10] = [0x10, 0x11, 0x12, 0x14, 0x15, 0x16, 0x17, 0x19, 0x1b, 0x1c];
-const IMPLEMENTATION_OPS: &[u8] = &[0x10, 0x11, 0x12, 0x14, 0x15, 0x16, 0x17, 0x19];
+const IMPLEMENTATION_OPS: &[u8] = &[0x10, 0x11, 0x12, 0x14, 0x15, 0x16, 0x17, 0x19, 0x1b, 0x1c];
 
 fn arity(opcode: u8) -> usize {
     if matches!(opcode, 0x15 | 0x19) { 1 } else { 2 }
@@ -278,7 +278,7 @@ fn comparison_bitwise_admission() {
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
-    for opcode in [0x13, 0x18, 0x1a, 0x1b, 0x1c, 0x1d] {
+    for opcode in [0x13, 0x18, 0x1a, 0x1d] {
         assert!(compile_evm_bytecode(&[opcode]).is_err());
     }
 }
@@ -346,7 +346,7 @@ fn comparison_bitwise_prefixed_eels_rows() {
             count += 1;
         }
     }
-    assert_eq!(count, 196);
+    assert_eq!(count, 258);
 }
 
 #[test]

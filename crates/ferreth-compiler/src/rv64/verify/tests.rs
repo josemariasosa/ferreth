@@ -879,6 +879,38 @@ fn physical_pc_graph_rejects_a_cycle_and_shared_arithmetic_return() {
 }
 
 #[test]
+fn shl_shr_reject_coherent_and_machine_mutations() {
+    for (opcode, op) in [(0x1b, WordOp::Shl), (0x1c, WordOp::Shr)] {
+        let code = [opcode];
+        let decoded = crate::decode_detailed(&code).unwrap();
+        let expected = Fragment::from_decoded(&decoded[0], &code).unwrap();
+        let program = compile_evm_bytecode(&code).unwrap();
+        let canonical = program.machine_code();
+        let entries = program.termination_entry_pcs();
+        let verify = |bytes: Vec<u8>| {
+            VerifiedImage::new(bytes, [expected].into_iter(), entries.to_vec(), 65)
+        };
+        verify(canonical.to_vec()).unwrap();
+        verify_physical_pc_graph(canonical).unwrap();
+        assert_eq!(entries.len(), 3);
+        assert_eq!(canonical.len() / 4, 170);
+
+        for (name, offset) in [
+            ("count lower limb", 10),
+            ("upper-limb saturation", 11),
+            ("six-bit mask", 13),
+            ("q dispatch", 14),
+        ] {
+            let mut bytes = canonical.to_vec();
+            let index = offset;
+            let word = &mut bytes.as_chunks_mut::<4>().0[index];
+            *word = NOP.to_le_bytes();
+            assert!(verify(bytes).is_err(), "{op:?} {name}");
+        }
+    }
+}
+
+#[test]
 fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
     let code = [0x52, 0x01, 0x03, 0x52];
     let window = 65;

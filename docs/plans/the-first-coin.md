@@ -608,6 +608,10 @@ stepped execution and frozen regressions, without duplicating captures.
    complete the valid/oversized shift matrix, independent image and stepped
    paths, and mixed arithmetic/memory dataflow. Freeze for independent
    review and maintainer acceptance before combined closure.
+
+Checkpoint 3 status: SHL/SHR implementation and qualification are complete
+in the local worktree. The candidate is held for independent review; no
+publication or Checkpoint 4 work is authorized.
 4. **Combined qualification.** Close W-01–W-05 with minimal integration
    regressions and carry forward accepted evidence. Freeze an exact
    revision/tree with unchanged lockfile, reproduce focused tests and
