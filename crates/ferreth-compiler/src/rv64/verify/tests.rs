@@ -880,7 +880,7 @@ fn physical_pc_graph_rejects_a_cycle_and_shared_arithmetic_return() {
 
 #[test]
 fn shl_shr_reject_coherent_and_machine_mutations() {
-    for (opcode, op) in [(0x1b, WordOp::Shl), (0x1c, WordOp::Shr)] {
+    for (opcode, other) in [(0x1b, 0x1c), (0x1c, 0x1b)] {
         let code = [opcode];
         let decoded = crate::decode_detailed(&code).unwrap();
         let expected = Fragment::from_decoded(&decoded[0], &code).unwrap();
@@ -892,21 +892,36 @@ fn shl_shr_reject_coherent_and_machine_mutations() {
         };
         verify(canonical.to_vec()).unwrap();
         verify_physical_pc_graph(canonical).unwrap();
-        assert_eq!(entries.len(), 3);
+        assert_eq!(
+            entries,
+            &[ENTRY_PC + 141 * 4, ENTRY_PC + 150 * 4, ENTRY_PC + 160 * 4]
+        );
         assert_eq!(canonical.len() / 4, 170);
 
-        for (name, offset) in [
-            ("count lower limb", 10),
-            ("upper-limb saturation", 11),
-            ("six-bit mask", 13),
-            ("q dispatch", 14),
-        ] {
-            let mut bytes = canonical.to_vec();
-            let index = offset;
-            let word = &mut bytes.as_chunks_mut::<4>().0[index];
-            *word = NOP.to_le_bytes();
-            assert!(verify(bytes).is_err(), "{op:?} {name}");
+        // Sweep every bit of every word, plus NOP substitution, including
+        // the static charge, both exits and all three publishers.
+        let mut attempted = 0;
+        for (index, word) in canonical.as_chunks::<4>().0.iter().enumerate() {
+            let original = u32::from_le_bytes(*word);
+            for replacement in (0..32).map(|bit| original ^ (1 << bit)).chain([NOP]) {
+                assert_ne!(replacement, original);
+                let mut bytes = canonical.to_vec();
+                replace_word(&mut bytes, index * 4, replacement);
+                assert!(
+                    verify(bytes).is_err(),
+                    "opcode {opcode:#04x} word {index}: {original:#010x} -> {replacement:#010x}"
+                );
+                attempted += 1;
+            }
         }
+        assert_eq!(attempted, 5610);
+        println!("opcode {opcode:#04x}: rejected {attempted} mutations across 170 words");
+
+        let neighbor = compile_evm_bytecode(&[other]).unwrap();
+        assert_eq!(neighbor.termination_entry_pcs(), entries);
+        assert!(verify(neighbor.machine_code().to_vec()).is_err());
+        assert!(Fragment::from_decoded(&decoded[0], &[other]).is_err());
+        assert!(Fragment::from_decoded(&decoded[0], &[]).is_err());
     }
 }
 

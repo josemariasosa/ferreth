@@ -609,9 +609,14 @@ stepped execution and frozen regressions, without duplicating captures.
    paths, and mixed arithmetic/memory dataflow. Freeze for independent
    review and maintainer acceptance before combined closure.
 
-Checkpoint 3 status: SHL/SHR implementation and qualification are complete
-in the local worktree. The candidate is held for independent review; no
-publication or Checkpoint 4 work is authorized.
+Checkpoint 3 status: the maintainer rejected acceptance of
+`a0496b74db7e4ed842c1fd9e21ca234556369e64` after adversarial review.
+The replacement candidate repairs the independent shift verifier and adds
+complete per-word and coherent semantic mutation coverage, including the
+reproduced RED witness. The unchanged lowering is requalified on native
+Darwin and the replacement revision is held for independent adversarial
+review and maintainer disposition. [Requalification evidence](../bitacora/2026-12-18.md#checkpoint-3-verifier-requalification)
+Publication and Checkpoint 4 remain gated.
 4. **Combined qualification.** Close W-01–W-05 with minimal integration
    regressions and carry forward accepted evidence. Freeze an exact
    revision/tree with unchanged lockfile, reproduce focused tests and
@@ -628,10 +633,11 @@ publication or Checkpoint 4 work is authorized.
    disposition carry forward.
 
 The maintainer approved the plan, including the decoder enum impact, inline
-lowering and graph verification scope. Checkpoints 1 and 2 are authorized.
-The qualified comparison/bitwise candidate is held at the independent
-review gate. [Evidence](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
-Checkpoints 3 and 4 remain gated. The Memory and Labyrinth gates remain
+lowering and graph verification scope. Checkpoints 1 and 2 were accepted
+at `ab87483` and Checkpoint 3 was authorized.
+[Evidence](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
+Checkpoint 3 acceptance remains pending independent review of the repaired
+candidate. Checkpoint 4 remains gated. The Memory and Labyrinth gates remain
 in the accepted roadmap order.
 
 ## First Memory increment checkpoint
