@@ -96,11 +96,23 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
   records 41 accepted Cancun opcodes.
   [Independent review and acceptance](../bitacora/2026-12-16.md#checkpoint-3-independent-review-and-acceptance) ·
   [CLI witness](../bitacora/2026-12-16.md#first-accepted-mstore-to-return-witness)
+- **Phase 2B Checkpoint 4 and First Memory accepted on December 17, 2026.**
+  The maintainer accepted the independent **APPROVE** disposition with
+  zero findings for `1650dc0a7871ff82d9889f27699aabdd2828d664`.
+  All four checkpoints are closed. The combined qualification links
+  RF-041–RF-048 to passing regressions and establishes the combined
+  image's nonrepeating execution bound, exact arithmetic-to-memory
+  dataflow and distinct resource and EVM terminal outcomes.
+  The accepted Linux arm64 baseline is production-identical to the
+  candidate. Linux execution of the three added integration tests
+  remains unverified at acceptance until CI reproduces them.
+  [Acceptance and qualification limits](../bitacora/2026-12-17.md#final-maintainer-acceptance)
+  · [Regression traceability](../bitacora/2026-12-17.md#regression-traceability)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
   3. [Verified RETURN, owned extraction and public reporting](#checkpoint-3-implementation-and-qualification-plan).
-  4. [Combined qualification](#checkpoint-4-combined-qualification-plan) — authorized on December 17, awaiting independent review and final maintainer acceptance.
+  4. [Combined qualification](#checkpoint-4-combined-qualification-plan) — accepted and closed.
 
 ### Checkpoint 2 implementation and qualification plan
 
@@ -336,16 +348,17 @@ Cancun opcode matrix, CLI runbook and bitácora with the qualified scope.
 Submit the candidate for maintainer acceptance.
 
 The accepted increment adds the verified opcode, publication, owned
-extraction and reporting described above. At closure, the next action was
-maintainer review of the Combined Qualification contract. First Memory
-combined qualification and ERC-20 conformance remain open.
+extraction and reporting described above. At Checkpoint 3 closure, the
+next action was maintainer review of the Combined Qualification contract.
+Checkpoint 4 subsequently closed the First Memory increment. ERC-20
+conformance remains open.
 [Implementation evidence](../bitacora/2026-12-16.md#checkpoint-3-qualification) ·
 [Qualification limits](../bitacora/2026-12-16.md#qualification-limits)
 
 ### Checkpoint 4 Combined qualification plan
 
-**Status — Authorized December 17, 2026. Candidate qualification complete,
-pending independent review and maintainer acceptance.**
+**Status — Accepted and closed on December 17, 2026, at
+`1650dc0a7871ff82d9889f27699aabdd2828d664`.**
 
 The maintainer approved the [Combined Qualification contract](../research/first-memory-architecture.md#checkpoint-4--combined-qualification)
 with a focused integration and evidence-reconciliation scope on
@@ -377,11 +390,15 @@ to the maintainer before expanding scope.
   redundant metadata reads, historical RED/GREEN gaps and otherwise
   deferred observations retain their prior dispositions.
 
-The candidate is subject to independent review of the final image proof,
-new tests, carried evidence and scope, including independent reproduction
-of the frozen qualification checks. The final acceptance gate requires
-passing traceable RF-041–RF-048 evidence, no unresolved blocking findings,
-explicit disposition of remaining limitations, and explicit maintainer
-acceptance. Production readiness, integration, publication and subsequent
-opcode work remain separately gated.
-[Candidate evidence and reproduction](../bitacora/2026-12-17.md)
+The maintainer accepted the frozen candidate following independent
+**APPROVE** with zero findings. The three new regressions and the carried
+evidence cover RF-041–RF-048, and the existing qualification limitations
+and deferred observations retain their dispositions. The Linux arm64
+baseline run was accepted, with execution of the three new integration
+tests on Linux unverified at the acceptance gate until CI reproduces
+them. The maintainer authorized publication of the accepted commits and
+the documentation closure. First Memory is closed within the accepted
+experimental scope. Full FerrumToken conformance, production readiness
+and subsequent opcode implementation remain separately gated.
+[Candidate evidence and reproduction](../bitacora/2026-12-17.md) ·
+[Final acceptance](../bitacora/2026-12-17.md#final-maintainer-acceptance)
