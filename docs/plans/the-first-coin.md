@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1–3 are accepted. Checkpoint 4 combined qualification is authorized.
+Status: living roadmap · updated 2026-12-17 after First Memory acceptance. The maintainer approved The Word indexed stack plan and revised capability ordering. Checkpoints 1–3 are accepted. Checkpoint 4 is frozen for independent review.
 
 ## Objective
 
@@ -55,7 +55,7 @@ Both traced paths hit `MSTORE` before their first branch and later use jumps, Ke
 ## Indexed stack increment proposed plan
 
 Status — approved by the maintainer, 2026-12-17. Checkpoint 1 reference
-completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is accepted at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE. Checkpoint 4 is authorized.
+completed and Checkpoint 2 DUP accepted at `6e2b68106268f354d4b1484f4b4b479b405d6fba` following independent APPROVE with zero findings. Checkpoint 3 SWAP is accepted at `2bc71bf062fc12458e50bc5c7db3c6c1bc46b808` following independent APPROVE. Checkpoint 4 is frozen for independent review.
 Baseline `3ec9197a28a47ac2aecccadfc345e6e312408462`, clean `main`
 equal to local `origin/main` at review start. First Memory is accepted.
 Reference Cancun REVM 43.0.3, interpreter 43.0.2, EELS 2.19.0 at
@@ -265,7 +265,7 @@ gas contract and stack semantics. Run the reference first and retain
 its actual observations before treating them as established regressions.
 IS-01–IS-07 are provisional requirement identifiers local to this
 increment. [DUP checkpoint traceability](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2)
-records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. Combined family qualification is authorized.
+records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. [Combined qualification](../bitacora/2026-12-17.md#indexed-stack-checkpoint-4-combined-qualification) is frozen for independent review.
 
 #### Reference diagnostics and normalization
 

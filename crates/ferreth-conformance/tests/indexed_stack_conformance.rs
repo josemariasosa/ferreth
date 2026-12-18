@@ -1,6 +1,8 @@
 use ferreth_compiler::{
     compiler::compile_evm_bytecode,
-    orchestrator::{OrchestratorError, execute_guest_evm_bytecode_with_initial_stack},
+    orchestrator::{
+        OrchestratorError, OrchestratorResult, execute_guest_evm_bytecode_with_initial_stack,
+    },
     rv64::{guest::GuestExecutionStatus, memory::EVM_STACK_REGION},
 };
 use revm::{
@@ -150,10 +152,17 @@ fn check_indexed_frame(
     remaining: u64,
     stack: &[U256],
     reason: InstructionResult,
-) {
+) -> OrchestratorResult {
     let id = format!("code={code:02x?} depth={} gas={gas}", initial.len());
     let (interpreter, raw) = revm_frame::run_cancun_frame(&id, code, initial, gas).unwrap();
     assert_eq!(raw.result, reason, "{id}");
+    println!(
+        "{id} raw={:?} pc={} raw_remaining={} raw_depth={} settled={remaining}",
+        raw.result,
+        interpreter.bytecode.pc(),
+        raw.gas.remaining(),
+        interpreter.stack.data().len()
+    );
     if exception == 0 {
         assert_eq!(interpreter.stack.data(), stack, "{id}");
         assert_eq!(raw.gas.remaining(), remaining, "{id}");
@@ -185,6 +194,7 @@ fn check_indexed_frame(
         "{id}"
     );
     assert!(result.instruction_metrics().total() <= result.machine_code().len() as u64 / 4);
+    result
 }
 
 #[test]
@@ -323,4 +333,74 @@ fn swap_family_identity_and_successors() {
             InstructionResult::Stop,
         );
     }
+}
+
+#[test]
+fn combined_indexed_stack_all_encodings() {
+    let code: Vec<_> = (1..=16).flat_map(|n| [0x7f + n, 0x8f + n]).collect();
+    for (depth, gas, stop, exception, body, publisher) in [
+        (17, 96, true, 0, 768, 9),
+        (1008, 96, false, 0, 767, 9),
+        (1008, 95, false, 3, 747, 10),
+        (1009, 96, false, 1, 732, 10),
+    ] {
+        let initial = seed(depth);
+        let mut stack = initial.clone();
+        let mut remaining = gas;
+        let mut expected_exception = 0;
+        for &opcode in &code {
+            let (fault, next) = expected(opcode, &stack, remaining);
+            if fault != 0 {
+                expected_exception = fault;
+                remaining = 0;
+                break;
+            }
+            stack = next;
+            remaining -= 3;
+        }
+        assert_eq!(expected_exception, exception);
+        let mut bytecode = code.clone();
+        bytecode.extend(stop.then_some(0));
+        let program = compile_evm_bytecode(&bytecode).unwrap();
+        assert_eq!(program.instruction_limit(), 886 + u64::from(stop));
+        let reason = match exception {
+            0 => InstructionResult::Stop,
+            1 => InstructionResult::StackOverflow,
+            3 => InstructionResult::OutOfGas,
+            _ => unreachable!(),
+        };
+        let observed = check_indexed_frame(
+            &bytecode, &initial, gas, exception, remaining, &stack, reason,
+        );
+        assert_eq!(observed.machine_code(), program.machine_code());
+        assert_eq!(observed.instruction_metrics().opcode_body(), body);
+        assert_eq!(
+            observed.instruction_metrics().guest_termination(),
+            publisher
+        );
+        println!(
+            "all32 depth={depth} gas={gas} stop={stop} exception={exception} final_depth={} body={body} publisher={publisher} limit={}",
+            stack.len(),
+            program.instruction_limit()
+        );
+    }
+}
+
+#[test]
+fn combined_indexed_stack_pop_and_gas_successors() {
+    let initial = seed(17);
+    let mut expected_stack = initial.clone();
+    expected_stack.swap(0, 16);
+    expected_stack.push(U256::from(u64::MAX - 10));
+    let observed = check_indexed_frame(
+        &[0x9f, 0x8f, 0x50, 0x5a, 0],
+        &initial,
+        u64::MAX,
+        0,
+        u64::MAX - 10,
+        &expected_stack,
+        InstructionResult::Stop,
+    );
+    assert_eq!(observed.instruction_metrics().opcode_body(), 76);
+    assert_eq!(observed.instruction_metrics().guest_termination(), 9);
 }

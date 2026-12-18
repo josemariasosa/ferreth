@@ -989,3 +989,45 @@ fn indexed_swap_verifier_checks_source_and_all_machine_words() {
         .is_err());
     }
 }
+
+#[test]
+fn combined_indexed_stack_image_graph_and_transfers() {
+    let code: Vec<_> = (1..=16).flat_map(|n| [0x7f + n, 0x8f + n]).collect();
+    let decoded = crate::decode_detailed(&code).unwrap();
+    let fragments: Vec<_> = decoded
+        .iter()
+        .map(|instruction| Fragment::from_decoded(instruction, &code).unwrap())
+        .collect();
+    let program = compile_evm_bytecode(&code).unwrap();
+    let canonical = program.machine_code();
+    let entries = program.termination_entry_pcs();
+    assert_eq!(
+        entries,
+        &[
+            ENTRY_PC + 847 * 4,
+            ENTRY_PC + 856 * 4,
+            ENTRY_PC + 866 * 4,
+            ENTRY_PC + 876 * 4
+        ]
+    );
+    let verify =
+        |bytes: Vec<u8>| VerifiedImage::new(bytes, fragments.iter().copied(), entries.to_vec(), 65);
+    verify(canonical.to_vec()).unwrap();
+    verify_physical_pc_graph(canonical).unwrap();
+    // DUP1's continuation at word 21 must enter SWAP1 at word 24.
+    // A valid forward JAL to DUP2 at word 52 would skip SWAP1.
+    let mut bypass = canonical.to_vec();
+    replace_word(&mut bypass, 21 * 4, 0x07c0_006f);
+    verify_physical_pc_graph(&bypass).unwrap();
+    assert!(verify(bypass).is_err());
+    // An otherwise valid neighboring SWAP encoding changes the first swap's semantics.
+    let mut neighbor = code.clone();
+    neighbor[1] = 0x91;
+    let neighbor_program = compile_evm_bytecode(&neighbor).unwrap();
+    assert_eq!(neighbor_program.termination_entry_pcs(), entries);
+    assert!(verify(neighbor_program.machine_code().to_vec()).is_err());
+    let mut sentinel = canonical.to_vec();
+    let last = sentinel.len() - 4;
+    replace_word(&mut sentinel, last, 0x0003_0067); // jalr zero, 0(t1)
+    assert!(verify(sentinel).is_err());
+}

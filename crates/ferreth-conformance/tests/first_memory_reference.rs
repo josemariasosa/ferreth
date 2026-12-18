@@ -100,6 +100,7 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "M24" => vec![U256::from(1), U256::MAX],
             "M25" => vec![U256::ZERO, U256::MAX],
             "combined-short" => vec![U256::from(65), U256::ZERO],
+            "indexed-combined-short" => vec![U256::from(7), U256::from(65), U256::ZERO],
             "dup-memory-short" => vec![U256::from(42), U256::from(32)],
             "swap-memory-short" => vec![U256::from(7), U256::from(32)],
             "dup-memory-underflow"
@@ -429,5 +430,29 @@ fn indexed_swap_memory_dataflow_and_prior_effects() {
         expect(Stop, 1, 0, 7),
         "",
         &[2, 1, 1],
+    );
+}
+
+#[test]
+fn combined_indexed_stack_arithmetic_memory_dataflow() {
+    // SWAP1/DUP2 feed ADD, a second SWAP1 orders SUB's operands.
+    // Store 42 at offset 1, retain 7, and return an expanded 65-byte range.
+    let code = "602360079081016002600190035260415ff3";
+    let output = format!("{}2a{}", "00".repeat(32), "00".repeat(32));
+    check(
+        "indexed-combined-exact",
+        code,
+        44,
+        expect(Return, 0, 96, 18),
+        &output,
+        &[7],
+    );
+    check(
+        "indexed-combined-short",
+        code,
+        43,
+        expect(MemoryOOG, 2, 64, 18),
+        "",
+        &[],
     );
 }

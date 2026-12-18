@@ -1095,3 +1095,36 @@ fn indexed_swap_far_publishers_and_image_reservation() {
     code.push(0x90);
     assert!(compile(&code).is_err());
 }
+
+#[test]
+fn combined_indexed_stack_exact_image_reservation_and_far_publishers() {
+    // All 32 encodings, in descending SWAP/DUP pairs, followed by
+    // 9,319 SWAP16 and 13 DUP16 fragments. The publisher set has 39 words.
+    let mut code: Vec<_> = (1..=16).rev().flat_map(|n| [0x8f + n, 0x7f + n]).collect();
+    code.extend([0x9f; 9319]);
+    code.extend([0x8f; 13]);
+    let program = compile(&code).unwrap();
+    assert_eq!(program.instruction_limit(), 262_143);
+    for (gas, exception, body) in [(2, 3, 6), (3, 2, 10)] {
+        let result = crate::orchestrator::execute_guest_evm_bytecode(&code, gas).unwrap();
+        assert_eq!(result.guest_result().exception_code(), exception);
+        assert_eq!(result.guest_result().remaining_gas(), 0);
+        assert_eq!(result.instruction_metrics().opcode_body(), body);
+        assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    }
+    // The first SWAP16 succeeds at full capacity. The following DUP16
+    // must select the distant overflow publisher and preserve the exchange.
+    let initial: Vec<_> = (1..=1024).map(U256::from).collect();
+    let mut expected = initial.clone();
+    expected.swap(1023, 1007);
+    let result =
+        crate::orchestrator::execute_guest_evm_bytecode_with_initial_stack(&code, &initial, 6)
+            .unwrap();
+    assert_eq!(result.guest_result().stack(), expected);
+    assert_eq!(result.guest_result().exception_code(), 1);
+    assert_eq!(result.guest_result().remaining_gas(), 0);
+    assert_eq!(result.instruction_metrics().opcode_body(), 39);
+    assert_eq!(result.instruction_metrics().guest_termination(), 10);
+    code.push(0);
+    assert!(matches!(compile(&code), Err(CompileError::Layout(_))));
+}

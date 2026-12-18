@@ -497,3 +497,88 @@ fn return_reads_page_and_window_edges_from_fresh_verified_frames() {
     .unwrap();
     assert_eq!(end.guest_result().return_data(), &[255]);
 }
+
+#[test]
+fn combined_indexed_stack_memory_capacity_and_oog() {
+    let code = [
+        0x60, 35, 0x60, 7, 0x90, 0x81, 0x01, 0x60, 2, 0x60, 1, 0x90, 0x03, 0x52, 0x60, 65, 0x5f,
+        0xf3,
+    ];
+    let mut expected_memory = [0; 64];
+    expected_memory[32] = 42;
+    let stack = [U256::from(7), U256::from(65), U256::ZERO];
+    let prefix_steps = 6 * 17 + 2 * 49 + 132 + 2 * 26 + 22;
+    for window in [64, 65] {
+        for (gas, route, return_steps, publisher_steps, live, marker) in
+            [(43, 3, 55, 10, 2, 0), (44, 4, 62, 7, 3, (1 << 63) | 3)]
+        {
+            let program = compile_for_window(&code, window).unwrap();
+            let pcs = program.termination_entry_pcs();
+            let mut executor = seeded(&program, &[], gas);
+            let (entry, body) = trace(
+                &mut executor,
+                &program,
+                ENTRY_PC,
+                pcs,
+                program.instruction_limit(),
+            );
+            assert_eq!(entry, pcs[route]);
+            assert_eq!(body.len(), prefix_steps + return_steps);
+            check_stack(&mut executor, &stack);
+            assert_eq!(metadata(&mut executor, 0x20), live);
+            assert_eq!(metadata(&mut executor, 0x38), 2);
+            assert_eq!(
+                read(&mut executor, EVM_STACK_REGION.end(), 64),
+                expected_memory
+            );
+            let (sentinel, publisher) = trace(
+                &mut executor,
+                &program,
+                entry,
+                &[EXIT_PC],
+                program.instruction_limit() - body.len() as u64,
+            );
+            assert_eq!(sentinel, EXIT_PC);
+            assert_eq!(publisher.len(), publisher_steps);
+            assert!(publisher.iter().all(|pc| !body.contains(pc)));
+            check_stack(&mut executor, &stack);
+            assert_eq!(metadata(&mut executor, 0x30), marker);
+            assert_eq!(metadata(&mut executor, 0x38), 2);
+            assert_eq!(
+                metadata(&mut executor, 0x20),
+                if route == 4 { 3 } else { 0 }
+            );
+            assert_eq!(metadata(&mut executor, 0), if route == 4 { 0 } else { 2 });
+            assert_eq!(
+                read(&mut executor, EVM_STACK_REGION.end(), 64),
+                expected_memory
+            );
+            drop(executor);
+            let (assembly, image) = program.into_parts();
+            let result = execute_verified_program(assembly, image, window, &[], gas);
+            if route == 4 {
+                assert_eq!(
+                    result,
+                    Err(OrchestratorError::MemoryCapacityExceeded {
+                        requested_words: 3,
+                        available_words: 2
+                    })
+                );
+            } else {
+                let result = result.unwrap();
+                assert_eq!(result.guest_result().stack(), stack);
+                assert_eq!(result.guest_result().exception_code(), 3);
+                assert_eq!(result.guest_result().remaining_gas(), 0);
+                assert_eq!(
+                    result.instruction_metrics().opcode_body(),
+                    body.len() as u64
+                );
+                assert_eq!(
+                    result.instruction_metrics().guest_termination(),
+                    publisher.len() as u64
+                );
+            }
+            println!("indexed combined window={window} gas={gas} route={route} active_words=2 body={} publisher={} live={live} marker={marker:#x}", body.len(), publisher.len());
+        }
+    }
+}
