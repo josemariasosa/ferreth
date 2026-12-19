@@ -1,6 +1,14 @@
-use alloy_primitives::U256;
+use std::collections::HashSet;
 
-use super::{lowering::stop_fragment, *};
+use alloy_primitives::U256;
+use asm_rs::Arch;
+
+use super::{
+    binding::transfer_site_pc,
+    composition::{assemble_image, emit, publisher_inventory},
+    lowering::stop_fragment,
+    *,
+};
 use crate::{
     compiler::compile_evm_bytecode,
     execution::random_u256,
@@ -11,7 +19,8 @@ use crate::{
             GuestResult, GUEST_METADATA_ENCODED_SIZE,
         },
         memory::{
-            LayoutError, EVM_STACK_CAPACITY, EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION,
+            LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EVM_WORD_SIZE,
+            METADATA_REGION, RV64_INSTRUCTION_SIZE,
         },
         opcodes::{
             add::generate_symbolic_add, dup::generate_symbolic_dup1, pop::generate_symbolic_pop,
@@ -19,7 +28,7 @@ use crate::{
         },
         verify::{
             verify_declared_transfers, verify_final_image, DeclaredTransfer, PublisherLayout,
-            Transfer,
+            Transfer, VerifiedImage,
         },
     },
     DecodeError, DecodedInstruction,
