@@ -6,86 +6,23 @@ use asm_rs::{Arch, Assembler, AssemblyResult};
 
 use super::{assembly_error, verification_error, CompileError, CompiledRv64Program};
 
+mod fragment;
+mod lowering;
+
 pub(crate) use super::publisher::PublisherRole;
-use crate::rv64::opcodes::evm_return::generate_symbolic_return;
+pub(crate) use fragment::{ExternalDeclaration, LocalDeclaration, SymbolicFragment};
+use lowering::lower_decoded;
+
 use crate::{
     decode_detailed,
-    evm::opcodes::push_width,
     rv64::{
         memory::{
             validate_generated_code, EvmMemoryWindow, ENTRY_PC, RV64_INSTRUCTION_SIZE,
             UNASSIGNED_REGION,
         },
-        opcodes::{
-            add::generate_symbolic_add,
-            dup::generate_symbolic_dup,
-            gas::generate_symbolic_gas,
-            mload::generate_symbolic_mload,
-            mstore::generate_symbolic_mstore,
-            pop::generate_symbolic_pop,
-            push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
-            sub::generate_symbolic_sub,
-            swap::generate_symbolic_swap,
-            word::generate_symbolic_word,
-        },
-        verify::{verify_declared_transfers, DeclaredTransfer, Fragment, Transfer, VerifiedImage},
+        verify::{verify_declared_transfers, DeclaredTransfer, Fragment, VerifiedImage},
     },
-    DecodedInstruction,
 };
-
-#[cfg(test)]
-use crate::rv64::opcodes::dup::generate_symbolic_dup1;
-#[cfg(test)]
-use crate::rv64::verify::{verify_final_image, PublisherLayout};
-
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct ExternalDeclaration {
-    /// Word index relative to the owning fragment's entry symbol.
-    pub(crate) site_word: u64,
-    pub(crate) role: PublisherRole,
-    pub(crate) kind: Transfer,
-}
-
-#[derive(Debug, Clone)]
-pub(crate) struct LocalDeclaration {
-    /// Word index relative to the owning fragment's entry symbol.
-    pub(crate) site_word: u64,
-    pub(crate) target_symbol: String,
-    pub(crate) kind: Transfer,
-}
-
-/// Generated source and its transfer contract. The entry symbol is the
-/// fragment's ownership key; generators use its deterministic occurrence index
-/// for all local symbols.
-/// `fixed_layout` feeds only the independent Phase 2.1 completeness check.
-#[derive(Clone)]
-pub(crate) struct SymbolicFragment {
-    source: String,
-    entry_symbol: String,
-    external_references: Vec<ExternalDeclaration>,
-    local_transfers: Vec<LocalDeclaration>,
-    #[cfg(test)]
-    fixed_layout: Fragment,
-}
-
-impl SymbolicFragment {
-    pub(crate) fn new(
-        source: String,
-        entry_symbol: String,
-        external_references: Vec<ExternalDeclaration>,
-        local_transfers: Vec<LocalDeclaration>,
-        _fixed_layout: Fragment,
-    ) -> Self {
-        Self {
-            source,
-            entry_symbol,
-            external_references,
-            local_transfers,
-            #[cfg(test)]
-            fixed_layout: _fixed_layout,
-        }
-    }
-}
 
 pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
     compile_for_window(bytecode, UNASSIGNED_REGION.size())
@@ -113,114 +50,6 @@ fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
         &decode_detailed(bytecode)?,
         EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
     ))
-}
-
-fn lower_decoded(
-    bytecode: &[u8],
-    instructions: &[DecodedInstruction],
-    window: EvmMemoryWindow,
-) -> Vec<SymbolicFragment> {
-    instructions
-        .iter()
-        .enumerate()
-        .map(|(index, instruction)| {
-            let next = index + 1;
-            let continuation = || match instructions.get(next) {
-                Some(DecodedInstruction::Stop { .. }) => "guest_stop".to_owned(),
-                Some(DecodedInstruction::Push { opcode, .. }) => {
-                    let width = push_width(*opcode).expect("decoded PUSH opcode");
-                    format!("guest_push{width}_{next}")
-                }
-                Some(DecodedInstruction::Return { .. }) => format!("guest_return_{next}"),
-                Some(DecodedInstruction::Mstore { .. }) => format!("guest_mstore_{next}"),
-                Some(DecodedInstruction::Mload { .. }) => format!("guest_mload_{next}"),
-                Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
-                Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
-                Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
-                Some(DecodedInstruction::Dup { index, .. }) => format!("guest_dup{index}_{next}"),
-                Some(DecodedInstruction::Swap { index, .. }) => format!("guest_swap{index}_{next}"),
-                Some(DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. }) => {
-                    format!("guest_arithmetic_{next}")
-                }
-                Some(DecodedInstruction::Word { .. }) => format!("guest_word_{next}"),
-                None => PublisherRole::Normal.label().to_owned(),
-            };
-            match instruction {
-                DecodedInstruction::Stop { .. } => stop_fragment(),
-                DecodedInstruction::Push { opcode: 0x5f, .. } => generate_symbolic_push0(index),
-                DecodedInstruction::Push {
-                    value,
-                    opcode: 0x60,
-                    offset,
-                } => {
-                    // Read the verification byte independently of the decoded value.
-                    let expected = bytecode.get(offset + 1).copied().unwrap_or(0);
-                    generate_symbolic_push1(value.to::<u8>(), expected, index)
-                }
-                DecodedInstruction::Push {
-                    value,
-                    opcode,
-                    offset,
-                } => {
-                    // Place the supplied bytes at the start of the nominal
-                    // immediate, leaving missing trailing bytes zero.
-                    let width = push_width(*opcode).expect("decoded PUSH opcode");
-                    let tail = &bytecode[offset + 1..];
-                    let mut expected = [0; 32];
-                    let supplied = tail.len().min(width);
-                    let start = expected.len() - width;
-                    expected[start..start + supplied].copy_from_slice(&tail[..supplied]);
-                    let entry = format!("guest_push{width}_{index}");
-                    let (source, external, local) =
-                        emit_symbolic_wide_push(*value, &entry, &continuation());
-                    SymbolicFragment::new(
-                        source,
-                        entry,
-                        external,
-                        local,
-                        Fragment::MeteredWidePush { width, expected },
-                    )
-                }
-                DecodedInstruction::Add { .. } => generate_symbolic_add(index, continuation()),
-                DecodedInstruction::Sub { .. } => generate_symbolic_sub(index, continuation()),
-                DecodedInstruction::Word { op, .. } => {
-                    generate_symbolic_word(index, *op, continuation())
-                }
-                DecodedInstruction::Return { .. } => generate_symbolic_return(index, window),
-                DecodedInstruction::Mstore { .. } => {
-                    generate_symbolic_mstore(index, continuation(), window)
-                }
-                DecodedInstruction::Mload { .. } => {
-                    generate_symbolic_mload(index, continuation(), window)
-                }
-                DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
-                DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
-                DecodedInstruction::Dup1 { .. } => generate_symbolic_dup(index, 1, continuation()),
-                DecodedInstruction::Dup { index: depth, .. } => {
-                    generate_symbolic_dup(index, *depth, continuation())
-                }
-                DecodedInstruction::Swap {
-                    index: distance, ..
-                } => generate_symbolic_swap(index, *distance, continuation()),
-            }
-        })
-        .collect()
-}
-
-fn stop_fragment() -> SymbolicFragment {
-    let entry = "guest_stop";
-    let role = PublisherRole::Normal;
-    SymbolicFragment::new(
-        format!("{entry}:\n    jal zero, {}\n", role.label()),
-        entry.to_owned(),
-        vec![ExternalDeclaration {
-            site_word: 0,
-            role,
-            kind: Transfer::Jal { rd: 0 },
-        }],
-        Vec::new(),
-        Fragment::Stop,
-    )
 }
 
 #[cfg(test)]

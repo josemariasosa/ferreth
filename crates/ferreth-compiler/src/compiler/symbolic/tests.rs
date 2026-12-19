@@ -1,6 +1,6 @@
 use alloy_primitives::U256;
 
-use super::*;
+use super::{lowering::stop_fragment, *};
 use crate::{
     compiler::compile_evm_bytecode,
     execution::random_u256,
@@ -13,9 +13,16 @@ use crate::{
         memory::{
             LayoutError, EVM_STACK_CAPACITY, EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION,
         },
-        verify::{verify_declared_transfers, DeclaredTransfer, Transfer},
+        opcodes::{
+            add::generate_symbolic_add, dup::generate_symbolic_dup1, pop::generate_symbolic_pop,
+            push::generate_symbolic_push1, sub::generate_symbolic_sub,
+        },
+        verify::{
+            verify_declared_transfers, verify_final_image, DeclaredTransfer, PublisherLayout,
+            Transfer,
+        },
     },
-    DecodeError,
+    DecodeError, DecodedInstruction,
 };
 
 fn bytecode(immediates: &[u8], stop: bool) -> Vec<u8> {
