@@ -4,6 +4,8 @@
 
 use crate::rv64;
 
+pub(crate) mod runner;
+
 /// Selects a standalone RV64 ADD or SUB routine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Opcode {
