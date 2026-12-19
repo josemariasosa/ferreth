@@ -15,10 +15,11 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 
 The accepted Indexed Stack closure covers 72 encodings. The accepted December 18
 comparison and bitwise candidate adds eight. The accepted repaired
-Checkpoint 3 adds SHL and SHR, bringing coverage to 82 implemented Cancun
-opcodes (67 unimplemented) in bounded, straight-line frames with a
+Checkpoint 3 adds SHL and SHR, and the MLOAD increment adds one more,
+bringing coverage to 83 implemented Cancun opcodes (66 unimplemented) in
+bounded, straight-line frames with a
 1,024-word stack. Guest-authoritative frame gas
-metering includes memory expansion for `MSTORE` and `RETURN`. Normal
+metering includes memory expansion for `MLOAD`, `MSTORE` and `RETURN`. Normal
 completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
 `RETURN`. RV64 image, assembler, execution and guest memory limits apply.
 Dynamic control flow, storage, calls, and transaction accounting are outside
@@ -156,7 +157,7 @@ when changing opcode coverage.
 
 | Mnemonic | Hex | Canonical execution |
 | --- | --- | --- |
-| `MLOAD` | `0x51` | Unimplemented |
+| `MLOAD` | `0x51` | Implemented |
 | `MSTORE` | `0x52` | Implemented |
 | `MSTORE8` | `0x53` | Unimplemented |
 | `MSIZE` | `0x59` | Unimplemented |

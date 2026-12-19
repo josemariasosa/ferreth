@@ -34,6 +34,7 @@ pub enum Instruction {
     Dup(u8),
     Swap(u8),
     Gas,
+    Mload,
     Mstore,
     Return,
 }
@@ -77,6 +78,9 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Mstore {
+        offset: usize,
+    },
+    Mload {
         offset: usize,
     },
     Gas {
@@ -142,6 +146,7 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Swap { index, .. } => Instruction::Swap(index),
                 DecodedInstruction::Return { .. } => Instruction::Return,
                 DecodedInstruction::Mstore { .. } => Instruction::Mstore,
+                DecodedInstruction::Mload { .. } => Instruction::Mload,
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
             })
             .collect()
@@ -204,6 +209,7 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             },
             0x50 => DecodedInstruction::Pop { offset },
             0xf3 => DecodedInstruction::Return { offset },
+            0x51 => DecodedInstruction::Mload { offset },
             0x52 => DecodedInstruction::Mstore { offset },
             0x5a => DecodedInstruction::Gas { offset },
             0x80 => DecodedInstruction::Dup1 { offset },

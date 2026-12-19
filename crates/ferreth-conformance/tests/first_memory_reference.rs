@@ -99,6 +99,11 @@ fn check(id: &str, code: &str, limit: u64, expected: Expected, output: &str, sta
             "M15" | "M17" => vec![U256::ZERO],
             "M24" => vec![U256::from(1), U256::MAX],
             "M25" => vec![U256::ZERO, U256::MAX],
+            "mload-empty-short" => vec![U256::ZERO],
+            "mload-store-short" => vec![U256::from(1)],
+            "mload-u64max" => vec![U256::from(u64::MAX)],
+            "mload-fullwidth-max" => vec![U256::MAX],
+            "mload-static-oog" | "mload-static-underflow" => vec![],
             "combined-short" => vec![U256::from(65), U256::ZERO],
             "indexed-combined-short" => vec![U256::from(7), U256::from(65), U256::ZERO],
             "dup-memory-short" => vec![U256::from(42), U256::from(32)],
@@ -203,6 +208,171 @@ fn expect(
         memory_bytes,
         terminal_pc,
     }
+}
+
+#[test]
+fn mload_expands_zero_memory_at_the_exact_gas_boundary() {
+    check(
+        "mload-empty-exact",
+        "60005100",
+        9,
+        expect(Stop, 0, 32, 4),
+        "",
+        &[0],
+    );
+    check(
+        "mload-empty-short",
+        "60005100",
+        8,
+        expect(MemoryOOG, 2, 0, 3),
+        "",
+        &[],
+    );
+}
+
+#[test]
+fn mload_reads_zeroed_memory_after_a_prior_frame_wrote_memory() {
+    check(
+        "mload-isolation-writer",
+        FIRST_FRAME,
+        16,
+        expect(Return, 0, 32, 8),
+        WORD_42,
+        &[],
+    );
+    check(
+        "mload-isolation-reader",
+        "5f5100",
+        8,
+        expect(Stop, 0, 32, 3),
+        "",
+        &[0],
+    );
+}
+
+#[test]
+fn mload_rounds_unaligned_exclusive_ends_to_memory_words() {
+    for (id, code, gas, bytes) in [
+        ("mload-offset-31", "601f5100", 12, 64),
+        ("mload-offset-32", "60205100", 12, 64),
+        ("mload-offset-33", "60215100", 15, 96),
+    ] {
+        check(id, code, gas, expect(Stop, 0, bytes, 4), "", &[0]);
+    }
+}
+
+#[test]
+fn mload_reads_big_endian_bytes_from_unaligned_memory() {
+    check(
+        "mload-store-exact",
+        "602a5f5260015100",
+        20,
+        expect(Stop, 0, 64, 8),
+        "",
+        &[10_752],
+    );
+    check(
+        "mload-store-short",
+        "602a5f5260015100",
+        19,
+        expect(MemoryOOG, 2, 32, 7),
+        "",
+        &[],
+    );
+}
+
+#[test]
+fn mload_reconstructs_all_four_big_endian_stack_limbs() {
+    let code = format!("7f{ASCENDING}5f525f5100");
+    let bytes = hex::decode(&code).unwrap();
+    let value = U256::from_be_bytes::<32>(hex::decode(ASCENDING).unwrap().try_into().unwrap());
+    let (interpreter, raw) =
+        run_cancun_frame("mload-all-limbs", &bytes, &[], 16).expect("direct Cancun frame");
+    assert_eq!(raw.result, Stop);
+    assert_eq!(raw.gas.remaining(), 0);
+    assert_eq!(interpreter.memory.len(), 32);
+    assert_eq!(interpreter.stack.data(), &[value]);
+
+    let observed = execute_guest_evm_bytecode(&bytes, 16).expect("verified MLOAD frame");
+    assert_eq!(observed.guest_result().stack(), &[value]);
+    let reference_memory = interpreter.memory.slice_len(0, 32);
+    compare_active_memory("mload-all-limbs", &bytes, 16, &observed, &reference_memory);
+}
+
+#[test]
+fn mload_composes_with_return_gas_and_word_operations() {
+    check(
+        "mload-return",
+        "602a5f5260015160205ff3",
+        25,
+        expect(Return, 0, 64, 11),
+        &format!("{}2a", "00".repeat(31)),
+        &[10_752],
+    );
+    check(
+        "mload-gas",
+        "6000515a00",
+        20,
+        expect(Stop, 9, 32, 5),
+        "",
+        &[0, 9],
+    );
+    check(
+        "mload-eq",
+        "60005160001400",
+        15,
+        expect(Stop, 0, 32, 7),
+        "",
+        &[1],
+    );
+    check(
+        "mload-stack-word",
+        "600051600701801400",
+        21,
+        expect(Stop, 0, 32, 9),
+        "",
+        &[1],
+    );
+}
+
+#[test]
+fn mload_uses_full_width_offsets_without_wrapping() {
+    check(
+        "mload-u64max",
+        "7f000000000000000000000000000000000000000000000000ffffffffffffffff51",
+        1_000_000,
+        expect(MemoryOOG, 999_994, 0, 34),
+        "",
+        &[],
+    );
+    check(
+        "mload-fullwidth-max",
+        "7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff51",
+        1_000_000,
+        expect(InvalidOperandOOG, 999_994, 0, 34),
+        "",
+        &[],
+    );
+}
+
+#[test]
+fn mload_preserves_charge_first_underflow_precedence() {
+    check(
+        "mload-static-oog",
+        "51",
+        2,
+        expect(OutOfGas, 0, 0, 1),
+        "",
+        &[],
+    );
+    check(
+        "mload-static-underflow",
+        "51",
+        3,
+        expect(StackUnderflow, 0, 0, 1),
+        "",
+        &[],
+    );
 }
 
 #[test]

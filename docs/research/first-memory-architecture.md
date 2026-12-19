@@ -1345,3 +1345,568 @@ subject to explicit maintainer authorization. Use the
 Record the supported execution targets and existing process-level DRAM
 allocation limitation at qualification. Phase 2B checkpoints each
 require separate authorization. None is authorized by this report.
+
+## Proposed Phase 2C — Frame Inputs and MLOAD
+
+Status and baseline — Planning proposal on Ferreth `main` at
+`4b2ce04449a2360c8dc3ae706300e96f968e682a`, tree
+`1743f8c8d2c738b3a22520f4b5c7f9ede963c0cf`, clean worktree, Cargo.lock
+SHA-256 `af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`.
+Rust/Cargo 1.98.1. Cancun references remain REVM 43.0.3 /
+interpreter 43.0.2 and EELS 2.19.0 at
+`d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. The maintainer approved the
+roadmap direction on 2026-12-19. This document proposes an ABI and work
+sequence only; it is not architectural acceptance or implementation
+authorization. The Phase 2A status at the beginning of this historical
+research report predates completion of Phase 2B: First Memory (`MSTORE`,
+`RETURN`) is now accepted within its qualified scope. See the current
+[First Coin roadmap](../plans/the-first-coin.md#roadmap).
+
+### Research question
+
+Can the four immutable frame-input opcodes (`CALLER`, `CALLVALUE`,
+`CALLDATASIZE`, `CALLDATALOAD`) and `MLOAD` be added and independently
+qualified while preserving the accepted First Memory memory/capacity contract,
+the entire `u64` gas domain, guest-owned stack, charge-first fault precedence,
+and physical-PC nonrepetition?
+
+### Hypotheses and source-derived baseline
+
+- The existing initialized state is an 88-byte record. Its accepted
+  terminal fields occupy `+0x00` through `+0x57`; there is room in the
+  existing 4-KiB metadata reservation for a separate immutable input
+  extension without moving the accepted fields. The current public execution
+  API supplies only bytecode and gas, and the current initializer accepts only
+  gas. [Guest ABI](../adr/001-evm-guest-state-abi.md) ·
+  [Initializer and metadata constants](../../crates/ferreth-compiler/src/rv64/guest.rs)
+- The physical RV64 memory is a fixed one-GiB aperture. The full
+  `UNASSIGNED_REGION` is currently the canonical EVM memory window, and
+  `compile_for_window` binds a selected window into the verified image.
+  The executor adapter validates accesses against the fixed aperture.
+  [Memory layout](../../crates/ferreth-compiler/src/rv64/memory.rs) ·
+  [Executor adapter](../../crates/ferreth-compiler/src/rv64/executor/rvemu.rs) ·
+  [Window-bound compilation](../../crates/ferreth-compiler/src/compiler/symbolic.rs)
+- The accepted MSTORE contract already computes
+  `C(w') - C(w)`, where `C(w)=3w+floor(w²/512)`, checks full-width offsets
+  against the maximum affordable range, uses the verified memory window for
+  capacity, and delays stack/memory effects until preflight succeeds. Fresh
+  zeroed backing supplies newly exposed zero bytes. MLOAD uses the same
+  nonempty 32-byte expansion range and formula; it additionally reads the
+  loaded bytes and replaces the top word. [MSTORE lowering](../../crates/ferreth-compiler/src/rv64/opcodes/mstore.rs) ·
+  [Independent MSTORE verifier](../../crates/ferreth-compiler/src/rv64/verify/mstore.rs) ·
+  [Accepted Cancun metering](../adr/002-cancun-evm-gas-metering.md#first-coin-mstore-metering)
+- The RV64 executor interface exposes memory reads and writes but no guest
+  host-call or resumable input-service boundary. Its canonical image budget
+  is the number of encoded instructions; every accepted memory-bearing image
+  has independent transfers and physical-PC verification. Adding a host
+  callback or a guest loop would change more than these opcodes require.
+  [Executor contract](../../crates/ferreth-compiler/src/rv64/executor/mod.rs) ·
+  [Runner bound](../../crates/ferreth-compiler/src/orchestrator.rs) ·
+  [Final-image verifier](../../crates/ferreth-compiler/src/rv64/verify.rs)
+
+No new REVM or EELS vectors for these five opcodes were run in this planning
+increment. The claims above are source-derived and must be confirmed by the
+reference matrix below before implementation acceptance.
+
+### Proposed frame-input ownership and ABI
+
+The host owns caller, call value and calldata for one frame. It copies the
+caller/value words and calldata bytes into freshly initialized guest memory
+before execution. The guest treats them as immutable; no host pointer survives
+the call. These are frame values (`CALLER`, `CALLVALUE`, message data), not
+transaction-origin, transaction-gas or persistent-state inputs.
+
+**Preferred layout, pending maintainer approval:** preserve bytes
+`[+0x00,+0x58)` of the accepted result ABI exactly and append input fields
+inside the existing metadata reservation:
+
+| Metadata offset | Proposed field | Encoding and use |
+|---|---|---|
+| `+0x58` | Caller | 32-byte EVM word, four little-endian 64-bit limbs; address zero-extended to 256 bits. |
+| `+0x78` | Call value | 32-byte EVM word in the same limb encoding. |
+| `+0x98` | Calldata length | Little-endian `u64`; `CALLDATASIZE` widens it to U256. |
+| `+0xa0` | Calldata base | Little-endian `u64`; host/image-bound address of immutable source bytes. |
+
+This makes the initialized input/result record 168 bytes. Input fields are
+host-owned and must remain unchanged; the existing guest result, memory
+publication and status-last rules remain unchanged. Preserve existing
+`execute_guest_evm_bytecode(bytecode, gas_limit)` and initial-stack entry
+points. Add a typed frame-input entry point (and initial-stack counterpart)
+for non-default contexts. Whether the old entry points explicitly supply
+the REVM-default zero caller/value and empty data, or return a typed
+missing-frame-context error for these new opcodes, is a maintainer decision;
+do not silently invent context.
+
+**Preferred calldata placement, pending maintainer approval:** place the
+calldata byte span at the high end of the current `UNASSIGNED_REGION`; reserve
+its checked 32-byte-rounded extent as a separate read-only input region. The
+remaining low prefix is the EVM-memory window. For `n` input bytes, compute
+`padded = ceil(n/32)*32`, `input_base = region.end - padded`, and
+`memory_window = input_base - region.start`, with checked arithmetic. The
+input source is exactly `[input_base,input_base+n)`; padding is not calldata
+and is never observed as input. For empty calldata, reserve zero bytes and
+retain the full current EVM-memory window. Bind the input base/length and
+memory window to the compiled image and host initialization.
+
+This does not cap calldata at an arbitrary 4-KiB metadata-page size or an
+arbitrary protocol constant. The existing physical aperture is the limit:
+input that cannot fit is a typed host resource error before guest execution,
+not EVM OOG. The memory window shrinks only by the actual rounded input
+reservation, so an otherwise affordable EVM expansion that exceeds this
+per-frame window continues to use the accepted typed memory-capacity route.
+The frame gas limit remains any `u64`.
+
+The practical consequence is that the verified image's memory capacity
+depends on calldata length. The current compiler already accepts a selected
+memory window; the frame-aware orchestration must compile or otherwise bind
+the exact per-frame window. A reusable image with a separately configured
+maximum calldata reservation is an alternative, but makes that reservation
+part of its public resource contract.
+
+### Alternatives and trade-offs
+
+| Option | Benefits | Costs and disposition |
+|---|---|---|
+| **Partition the existing unassigned aperture** (preferred) | Uses the existing fixed DRAM and executor interface; isolates calldata from zeroed EVM memory; retains the full gas domain and existing typed memory-capacity behavior; no new dependency or host callback. | EVM-memory capacity is reduced by the input reservation and is image-bound per calldata size. Explicitly surface the resulting host resource limit. |
+| Extend/map a separate input region beyond current DRAM | Preserves the entire canonical EVM-memory aperture and permits separate read-only bounds. | `RvemuExecutor` and pinned emulator currently expose a fixed one-GiB aperture. Requires a supported backend-size/map change, fallible allocation and revised layout/resource validation; do not assume the pinned emulator can grow. Revisit only if the capacity trade-off blocks a traced use case. |
+| Put calldata in the EVM-memory window | No additional mapping or input region. | Violates initially zero EVM memory and lets `MLOAD` observe calldata before any EVM write. Reject. |
+| Host-call/service on each `CALLDATALOAD` | Avoids copying all calldata and keeps the full EVM-memory aperture. | Requires a new guest/executor interaction ABI, trap or callback, input lifetime and failure protocol, verifier model and execution-bound accounting. Defer absent evidence that the aperture partition is inadequate. |
+| Fixed small calldata limit in metadata | Simple host setup. | An arbitrary cap is unjustified and rejects valid frames. Reject unless a separately approved resource policy supplies evidence for the limit. |
+
+### Architectural prerequisites versus implementation convenience
+
+The following are architectural prerequisites and require an explicit
+maintainer decision: disjoint EVM-memory and calldata regions; host ownership
+and guest immutability; exact caller/value/data representation; checked
+input/window sizing and its typed host failure; image/host binding of the
+selected memory window; and behavior of legacy entry points when frame inputs
+are absent. The selected arrangement must keep EVM memory initially zero and
+preserve the accepted capacity and gas contracts.
+
+The exact appended field order, helper names, internal `FrameInputs` Rust
+type shape, absolute versus metadata-derived source base, byte assembly
+sequence, and diagnostic formatting are implementation choices once those
+invariants are approved. They must not impose a new calldata ceiling, change
+the public gas domain, create a host-call boundary, or weaken independent
+verification. Qualify `lbu` in the pinned assembler/CPU before choosing the
+bytewise implementation; another sequence is acceptable if it proves the
+same bounds, endian and zero-fill behavior.
+
+### CALLER, CALLVALUE, CALLDATASIZE and CALLDATALOAD contract
+
+All four use the immutable input record/source above and retain the accepted
+charge-first precedence.
+
+| Opcode | Cancun effect | Lowering and independent verifier obligations |
+|---|---|---|
+| `CALLER` (`0x33`, cost 2) | Push the current frame caller, zero-extended to U256. | Charge before stack-capacity validation; verify the exact caller-field read, complete 32-byte stack write, pointer advance and overflow/OOG/continuation transfers. |
+| `CALLVALUE` (`0x34`, cost 2) | Push the current frame value as U256. | Same push/fault obligations, bound to the call-value field rather than a runtime constant or transaction value. |
+| `CALLDATASIZE` (`0x36`, cost 2) | Push the exact byte length as U256. | Same push/fault obligations; verify the checked length field and three zero upper limbs. |
+| `CALLDATALOAD` (`0x35`, cost 3) | Replace the top offset with the 32-byte big-endian word at that offset; bytes beyond calldata are zero. | Charge before depth/operand access; a full-width offset beyond the finite input yields zero rather than address wrap. Verify exact source-region loads, right-zero-padding, big-endian-to-limb assembly, unchanged height, and no EVM-memory/active-word mutation. |
+
+The precise RV64 byte-load encoding and pinned CPU behavior must be qualified.
+Prefer a fixed, statically unrolled read of at most 32 bytes with guarded
+zero-fill; do not introduce a guest loop or rely on unaligned wide-load
+behavior without source and execution evidence. Verify checked `base + offset`
+only after proving the offset is within calldata length, and never read
+padding as input.
+
+The host must validate caller/value encodings, checked conversion of calldata
+length, source/window non-overlap, region endpoints and the exact per-image
+configuration before execution. New input-source failures must not be
+reported as EVM exceptions. Guest input fields and bytes remain immutable
+through terminal publication. Existing result metadata and `GuestResult`
+remain output-only.
+
+### MLOAD contract and reuse
+
+`MLOAD` (`0x51`) costs 3 static gas, requires one stack word, interprets the
+top word as a full-width byte offset, expands through the exclusive end
+`offset+32`, reads 32 bytes as a big-endian U256, replaces the top word and
+preserves stack height.
+
+Reuse MSTORE's exact memory cost
+`C(w')-C(w)`, `C(w)=3w+floor(w²/512)`, active-word tracking, verified
+window, OOG publisher, and typed resource publisher. For nonempty MLOAD,
+`w'=max(w,ceil((offset+32)/32))`. Static cost is charged first; then depth
+is checked; then full-width range/affordability and capacity are preflighted
+before any memory, active-word or stack effect. An unaffordable range is
+EVM OOG with settled gas zero and the input stack/prior memory preserved.
+An affordable range beyond the selected physical window follows the
+existing typed host-capacity route without committing growth. On success,
+fresh zeroed backing supplies newly exposed bytes, the active word count
+advances if needed, and the top stack word is replaced with the exact loaded
+word. A reuse read incurs no expansion debit. Do not copy MSTORE's store
+body or alter its accepted verifier.
+
+The independent MLOAD verifier must derive the complete post-static-charge
+image template: exact static charge, depth guard, four-limb offset handling,
+`offset+32`/rounding, candidate and current memory costs, unsigned
+affordability, selected-window capacity, byte reads, endian conversion,
+active-word publication, stack replacement and all fault/success transfers.
+It must check input data reads separately from EVM-memory reads and reject
+any read outside the respective verified region. MLOAD has no reason to
+change the accepted physical-PC bound: use a finite forward-only body,
+occurrence-local transfers and no loop/shared re-entered helper.
+
+### Reference methodology and vectors
+
+Use the tracked lockfile and identical Cancun direct-frame conditions:
+REVM 43.0.3/interpreter 43.0.2, and EELS 2.19.0 at the pinned execution-specs
+revision. Do not include transaction intrinsic gas. Preserve raw reference
+outcomes; compare termination, successful stack, output/memory where
+observable, and remaining frame gas. Normalize exceptional settlement only
+when pinned source establishes it, retaining raw stack, PC and error labels
+as diagnostics.
+
+The current [REVM frame helper](../../crates/ferreth-conformance/tests/support/revm_frame.rs)
+uses `InputsImpl::default()` and has no explicit frame context. The
+[standalone REVM runner](../../research/revm-frame/src/main.rs) likewise uses
+default inputs. The [EELS runner](../../research/eels-cancun/run_frame.py)
+currently hard-codes caller, zero value and empty data. Parameterize research
+runners/tests for caller, value and data before using them as independent
+oracles. Keep origin distinct from caller in at least one vector so
+`CALLER` cannot accidentally use origin. Preserve existing EELS and REVM
+pins; no dependency changes are needed.
+
+Required focused vectors:
+
+- Scalar input values: zero and nonzero caller; caller with leading zero
+  bytes; zero, one and a multi-limb call value; calldata lengths 0, 1, 31,
+  32, 33 and a larger ordinary sample. For each positive-cost opcode use
+  underfunded, exact-cost, and one-more-gas cases plus stack-capacity failure.
+- `CALLDATALOAD`: offsets 0, 1, 31, 32, `len-1` for nonzero lengths, `len`,
+  `U256::MAX`, and
+  offsets with nonzero upper limbs; short tails of 1–31 bytes; compare exact
+  32-byte big-endian stack result and no memory expansion.
+- `MLOAD`: empty memory at offsets 0, 1, 31 and 32; a prior MSTORE then
+  reuse and growth; unaligned values; exact expansion-gas threshold and one
+  less; high-limb and maximum offsets; depth underflow versus OOG precedence;
+  small verified window with affordable over-capacity and unaffordable
+  over-capacity cases. Compare exact stack, active bytes/words, memory bytes,
+  frame gas and typed host outcome. Use exact-integer cost vectors and avoid
+  reference cases that allocate enormous memory.
+- Cross-engine independent-frame and integrated Ferreth cases: frame input
+  scalar/load cases first; MLOAD separately; then a single straight-line
+  image composing calldata load, MSTORE, MLOAD and RETURN plus caller/value/
+  size pushes. Never add a branch or loop to these vectors.
+
+Reproduction will extend the existing direct-frame test harness and invoke
+the pinned EELS runner after its input arguments are parameterized. Record
+raw outputs, input vectors, budgets, frame conditions and exact revisions.
+The existing [First Memory differential suite](../../crates/ferreth-conformance/tests/first_memory_reference.rs)
+is the MLOAD/memory regression baseline.
+
+### Test-driven checkpoints and acceptance gates
+
+1. **Gate A — Maintainer architecture decision (required before production
+   work).** Accept, revise or reject the calldata partition and ABI fields;
+   decide legacy-API missing-context behavior, input capacity reporting and
+   whether images are per-frame-window or use an explicit reusable
+   configuration. No implementation begins before these are settled.
+2. **Checkpoint 1 — ABI and host initialization.** RED tests prove current
+   lack of explicit inputs. GREEN tests establish byte-exact extension
+   initialization, preserve the first 88 bytes, validate source/window
+   separation and upper bounds, seed caller/value/data, reject malformed or
+   mismatched image configuration, and distinguish setup/resource failures
+   from guest results. Existing memory, gas and The Word suites remain green.
+   Independent review checks the initializer, image/config binding and
+   absence of guest writes to input fields/source.
+3. **Checkpoint 2 — Frame-input opcodes.** Add each opcode's failing
+   reference vector before lowering. Independently qualify caller, value,
+   size and calldata load; require exact frame results, full-width and
+   zero-padding cases, charge-first behavior, input immutability and
+   physical-PC nonrepetition. Independent image mutations cover field
+   substitutions, omitted bytes, endian/zero-fill changes, bad addresses,
+   stack/pointer effects and misdirected transfers. A frozen candidate gets
+   independent review and maintainer acceptance.
+4. **Checkpoint 3 — MLOAD.** Begin with failing REVM/EELS vectors and
+   exact expansion oracle. Independently qualify memory reuse/growth,
+   unaligned reads, charge/depth/range/capacity precedence, failed-preflight
+   preservation and all publisher routes. Mutations cover cost constants,
+   offset limbs, rounding, read-byte order, active-word stores, stack stores
+   and transfer targets. Demonstrate exact final-image verification and the
+   existing image-word execution bound. Freeze, independently review and
+   obtain maintainer acceptance separately from frame inputs.
+5. **Checkpoint 4 — Combined qualification.** Only after Checkpoints 2 and
+   3 are independently accepted, run a small composition matrix covering
+   all five opcodes with existing MSTORE/RETURN and frame gas. Verify exact
+   results against both references, preserve prior First Memory and The
+   Word evidence, inspect the combined image's physical-PC graph and bound,
+   and qualify the exact candidate before independent review and maintainer
+   acceptance.
+
+Every implementation checkpoint must record the baseline, RED failure,
+GREEN result, exact source/lockfile and target, focused test commands,
+existing-suite results, ignored tests and limitations. A documented test
+requirement is not an implemented regression.
+
+### Findings and disposition
+
+- **RF-052 — Frame inputs need a disjoint, host-owned source.** Current
+  metadata contains no frame inputs, EVM memory owns the complete unassigned
+  aperture, and no host-call boundary exists. The preferred proposal
+  partitions that aperture and binds both extents; alternative layouts carry
+  the trade-offs above. Source inspection only; no reference experiment has
+  established implementation behavior.
+- **RF-053 — MLOAD can reuse accepted memory expansion and resource
+  accounting.** Its nonempty 32-byte range uses the same cumulative memory
+  cost formula and selected-window preflight. It still needs its own lowering,
+  endian conversion and independent final-image proof. Source/spec-derived;
+  no MLOAD differential run has been performed.
+- **RF-054 — Frame inputs and MLOAD should qualify independently.** They
+  have separate state sources and failure boundaries; only the final
+  composition test requires both. Independent acceptance isolates ABI
+  defects from memory-metering defects before combined evidence.
+
+### Conclusions, limitations and authorization
+
+The preferred partition is the least architectural extension that uses the
+existing executor and preserves the accepted memory/gas contracts. Its
+calldata-dependent memory capacity and resulting per-frame image binding
+are material trade-offs requiring maintainer approval. If that trade-off is
+not acceptable, extending the backend aperture is the principal alternative;
+neither a fixed small calldata cap nor data seeding inside EVM memory is
+justified.
+
+The proposal does not claim successful Profile D execution. Branching,
+loops, REVERT, CODECOPY, hashing, state, logs, transactions and deployment
+remain outside this increment. No production files were changed and no
+reference execution for the five planned opcodes was run.
+
+### References and reproduction
+
+[First Coin roadmap and profile](../plans/the-first-coin.md) ·
+[ADR-001 guest ABI](../adr/001-evm-guest-state-abi.md) ·
+[ADR-002 gas contract](../adr/002-cancun-evm-gas-metering.md) ·
+[MSTORE lowering](../../crates/ferreth-compiler/src/rv64/opcodes/mstore.rs) ·
+[MSTORE independent verifier](../../crates/ferreth-compiler/src/rv64/verify/mstore.rs) ·
+[REVM frame support](../../crates/ferreth-conformance/tests/support/revm_frame.rs) ·
+[EELS runner and pin](../../research/eels-cancun/README.md) ·
+[Direct REVM runner and pin](../../research/revm-frame/README.md) ·
+[First Memory regressions](../../crates/ferreth-conformance/tests/first_memory_reference.rs)
+
+## MLOAD-only implementation and qualification
+
+Status and authority — The maintainer authorized MLOAD as an independent
+implementation increment on 2026-12-19. This supersedes the earlier combined
+Frame Inputs + MLOAD work sequence: Frame Inputs and every proposed guest ABI,
+memory-partition or public-API change are deferred and explicitly unauthorized.
+The MLOAD-only candidate is implemented and has passed local qualification.
+Follow-up review items have been addressed; the local candidate is being
+frozen for independent closure review. Publication remains gated on maintainer
+acceptance. The historical proposal above is retained as planning evidence,
+not authority for the deferred work.
+
+### Question and scope
+
+Does a straight-line `MLOAD` fragment preserve the accepted memory, gas,
+fault-precedence, resource and physical-PC contracts while producing the
+exact Cancun 32-byte big-endian word? Only opcode `0x51` is in scope. No guest
+ABI fields, frame inputs, dynamic control flow, dependency or unrelated opcode
+support was added.
+
+### Baseline and reproduction
+
+Baseline source is Ferreth `4b2ce04449a2360c8dc3ae706300e96f968e682a`;
+the tracked Cargo.lock SHA-256 is
+`af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`.
+The direct frame references are Cancun REVM 43.0.3 / interpreter 43.0.2
+and EELS 2.19.0 at execution-specs
+`d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. The EELS project pins that
+revision in `research/eels-cancun/pyproject.toml`; commands used
+`--locked` for Cargo and `--no-sync` for `uv`.
+
+Representative commands:
+
+```sh
+cargo run --locked -q -p revm-frame -- --code 60005100 --gas 9
+uv run --no-sync --project research/eels-cancun python research/eels-cancun/run_frame.py --code 60005100 --gas 9
+cargo test --frozen -p ferreth-conformance --test first_memory_reference mload_ -- --nocapture
+cargo test --frozen -p ferreth-compiler --lib mload_ -- --nocapture
+```
+
+Before production changes, the four added MLOAD integration tests ran
+against the unsupported baseline. All four failed at compilation with
+`Decode(UnsupportedOpcode { opcode: 81 })` at byte offsets 2, 0, 6 and 33;
+their REVM reference observations were printed first. That is the RED
+evidence. The focused tests now pass after implementation (eight conformance
+tests and three compiler tests); full qualification is recorded separately
+below.
+
+### Reference observations
+
+Each runner executes a direct Cancun frame without transaction intrinsic gas.
+REVM exposes raw stack, memory and PC; the EELS runner exposes stack, gas,
+error and PC. Raw exceptional diagnostics are retained here rather than
+mistaken for the accepted Ferreth guest contract.
+
+| Input and frame gas | REVM observation | EELS observation | Ferreth requirement / result |
+|---|---|---|---|
+| `60005100`, 9 | STOP, stack `[0]`, 32 active bytes, 0 remaining | STOP, stack `[0]`, 0 remaining | Pass; zero-initialized expansion to one word. |
+| `60005100`, 8 | MemoryOOG, raw 2 remaining, stack `[0]`, 0 active bytes; memory accounting reports one word | OutOfGas, 0 remaining, empty stack | Pass; settled OOG preserves the offset stack and leaves active memory unchanged. |
+| `60015100`, 12 | STOP, stack `[0]`, 64 active bytes | STOP, stack `[0]`, 0 remaining | Pass; unaligned range rounds to two words. |
+| `601f5100` / `60205100`, 12; `60215100`, 15 | STOP, stack `[0]`; active bytes 64, 64 and 96 | STOP, stack `[0]` in all three | Pass; exact exclusive-end rounding at offsets 31, 32 and 33. |
+| `602a5f5260015100`, 20 | STOP, stack `[10752]` (`0x2a00`), 64 active bytes | STOP, stack `[10752]`, 0 remaining | Pass; MSTORE then unaligned MLOAD establishes big-endian byte order. |
+| Same code, 19 | MemoryOOG, raw 2 remaining, stack `[1]`, prior 32-byte store remains active | OutOfGas, 0 remaining, empty stack | Pass; settled OOG preserves stack `[1]` and the prior MSTORE bytes. |
+| `7f0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f205f525f5100`, 16 | STOP, stack equals the full 32-byte ascending word, 32 active bytes | STOP, stack `[455867356320691211509944977504407603390036387149619137164185182714736811808]`, 0 remaining | Pass; all four EVM stack limbs are reconstructed in big-endian order. |
+| Offset `u64::MAX`, 1,000,000 gas | MemoryOOG, raw 999,994 remaining, original offset retained, no active bytes; REVM's diagnostic memory-word counter advances | OutOfGas, 0 remaining, empty stack | Pass; full-width offset is unaffordable, does not wrap, and guest state is preserved. |
+| Offset `U256::MAX`, 1,000,000 gas | InvalidOperandOOG, raw 999,994 remaining, original offset retained | OutOfGas, 0 remaining, empty stack | Pass; Ferreth maps this exceptional case to its accepted OOG result and preserves the full offset. |
+| `51`, gas 2 / 3 | OOG / StackUnderflow, each settled to 0 | StackUnderflow at both limits | Pass; accepted charge-first behavior is OOG at 2 and underflow after the affordable 3-gas debit. |
+| `6000515a00`, 20 | STOP, stack `[0,9]`, 9 remaining | STOP, stack `[0,9]`, 9 remaining | Pass; successor GAS observes the exact MLOAD debit. |
+| `60005160001400`, 15 | STOP, stack `[1]`, 0 remaining | STOP, stack `[1]`, 0 remaining | Pass; loaded word composes with the existing EQ fragment. |
+| `600051600701801400`, 21 | STOP, stack `[1]`, 0 remaining | STOP, stack `[1]`, 0 remaining | Pass; MLOAD composes with ADD, DUP1 and EQ. |
+| `602a5f5260015160205ff3`, 25 | RETURN, exact 32-byte output ending in `2a`, stack `[10752]`, 0 remaining, PC 11 | RETURN, stack `[10752]`, 0 remaining, PC 10 | Pass; exact output and stack agree. Post-step PC is diagnostic and differs by one. |
+
+The observed EELS differences on exceptional stack contents, raw remaining
+gas and the gas-2 underflow case are diagnostics. They do not override the
+accepted charge-first Ferreth contract; successful stack, output, termination
+and gas agree. REVM's high-offset `words_num` can advance before physical
+memory growth, so it is not treated as active bytes.
+
+### Lowering and independent final-image obligations
+
+The MLOAD fragment charges three static gas before checking depth. It rejects
+nonzero upper offset limbs and low offsets above the largest `u64`-affordable
+32-byte range, computes `ceil((offset+32)/32)`, and reuses the accepted
+`C(w')-C(w)` calculation. It checks affordability before the image-bound
+window capacity and makes no stack, active-word or memory effect before both
+guards pass. An affordable request beyond the fixed aperture uses the
+existing typed resource publisher; an unaffordable range uses the EVM OOG
+publisher. The ABI is unchanged.
+
+On success the guest performs 32 statically emitted `lbu` reads, assembles
+the four EVM stack limbs in big-endian word order, replaces the existing top
+word without moving the stack pointer, and publishes a larger active-word
+count only after the load. This is a finite forward-only body with no loop or
+shared re-entered helper. The encoded MLOAD fragment is 172 RV64 words
+(8-word static-charge region plus its 164-word exact body); mixed-image runs
+are bounded by the existing linked image-word limit.
+
+The independent verifier derives MLOAD from the source opcode, checks the
+exact charge and post-charge body words, full-width guards, cost arithmetic,
+affordability and capacity transfers, 32 byte-load addresses and widths,
+shift/OR order, four stack stores, conditional active-word update and every
+publisher target. Mutations of every linked word, extra code, mismatched
+publisher order, a different capacity and inconsistent source opcode are
+rejected. Memory-bearing final-image construction retains the existing
+physical-PC graph check.
+
+The focused 64-byte-window regression stores 42, then attempts MLOAD at
+offset 33. With gas 15, the expansion is affordable and the host receives a
+typed `MemoryCapacityExceeded { requested_words: 3, available_words: 2 }`;
+with gas 14, the request is unaffordable and the guest selects OOG before
+capacity. Both paths preserve the first store, active extent and MLOAD input.
+A full-domain regression at `C(MAX_AFFORDABLE_MEMORY_WORDS)+3` proves the
+same capacity/OOG ordering near the `u64` gas ceiling without allocating a
+large memory range.
+
+### Frame-memory ownership and zeroing
+
+The canonical frame path creates a new `RvemuExecutor` in
+[`execute_program`](../../crates/ferreth-compiler/src/orchestrator.rs) for
+each execution. The adapter constructs a new `Emulator::new_headless()`, and
+the lockfile-pinned backend at `552f7f9ca0894bedaa683d220bb20a0ce3606c41`
+constructs a new `Bus` and `Dram`; `Dram::new` allocates
+`vec![0; DRAM_SIZE]`, and loading code replaces only the image prefix.
+[Pinned `Emulator::new_headless`](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/emulator.rs) ·
+[pinned `Dram::new`](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/dram.rs) ·
+[workspace lockfile](../../Cargo.lock).
+[`initialize_guest_state`](../../crates/ferreth-compiler/src/rv64/guest.rs)
+does not clear EVM memory on an intentionally reused low-level executor, so
+the zero guarantee applies to canonical frames, not arbitrary manual reuse.
+
+The regression `mload_reads_zeroed_memory_after_a_prior_frame_wrote_memory`
+executes two canonical frames sequentially. The first returns the nonzero
+word `0x2a`; the second executes `PUSH0; MLOAD; STOP`, observes stack word
+zero and confirms all 32 active memory bytes are zero. This confirms frame
+isolation through the canonical API without changing the guest ABI.
+
+### Qualification status and limits
+
+| Gate | Status |
+|---|---|
+| Pinned Cancun reference runs and baseline RED tests | Complete. |
+| Decoder, MLOAD lowering and independent exact-image verifier | Implemented; focused image tests pass. |
+| Zero memory, exact/one-short gas, 31/32/33 boundaries, unaligned MSTORE/MLOAD, full-width offsets and fault preservation | Focused differential regressions pass. |
+| Capacity affordability precedence, full `u64` gas boundary and physical-PC trace | Focused compiler regressions pass. |
+| Four-limb MLOAD and composition with MSTORE, RETURN, GAS, ADD, DUP1 and EQ | Focused REVM/Ferreth integration regressions pass; EELS cross-checks available stack/gas observations. |
+| Established workspace suite | Complete on Darwin arm64: 424 passed, 0 failed and 8 ignored across 45 test targets. |
+| Formatting, strict Clippy, workspace rustdoc and Wasm compiler-library check | Complete; all passed with warnings denied where applicable. |
+| Follow-up review | APPROVE; no blocking defects. One medium verification gap and three low-severity follow-ups are disposed below; independent closure review remains pending. |
+| Independent closure review and maintainer acceptance/publication | Pending; publication remains gated on explicit maintainer acceptance. |
+
+Final qualification ran with `rustc 1.98.1 (48a229cea 2026-09-01)` and
+`cargo 1.98.1 (797e8a9bc 2026-08-05)` on Darwin arm64, at baseline
+`4b2ce04449a2360c8dc3ae706300e96f968e682a` with the candidate worktree
+derived from that source. The exact commands were:
+
+```sh
+cargo fmt --all -- --check
+cargo clippy --frozen --workspace --all-targets -- -D warnings
+env -u FERRETH_AUD002_ENDURANCE cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null
+cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib
+RUSTDOCFLAGS='-D warnings' cargo doc --frozen --workspace --no-deps
+git diff --check
+```
+
+The workspace command completed successfully with 424 passed, 0 failed and
+8 ignored across 45 test targets. The eight MLOAD conformance cases and
+three compiler/image/capacity cases passed. The two existing replay-subset
+fixtures were updated only to keep explicitly rejecting MLOAD as outside
+their scope; no MLOAD execution or coverage was added there. Strict all-target
+Clippy, rustdoc, Wasm compiler-library, formatting and whitespace checks all
+passed. Native Linux arm64 qualification remains outstanding.
+
+### Review finding dispositions and original RED reproduction
+
+The maintainer-reported follow-up review returned APPROVE with no blocking
+defects. The earlier independent review had reported no findings; the
+follow-up findings and their dispositions are:
+
+| Severity / finding | Classification | Disposition |
+|---|---|---|
+| Medium — canonical fresh-zero frame memory was an assumption without a frame-isolation regression. | Verification gap; source behavior is correct. | Pinned source tracing establishes a fresh executor and zeroed DRAM per canonical frame. Added the sequential dirty-writer/zero-reader regression above. Manual reuse through `initialize_guest_state` remains intentionally different and is documented. |
+| Low — MLOAD verifier expressed memory base as `EVM_STACK_SIZE`, unlike the MSTORE verifier's `EVM_STACK_REGION.size()`. | Verification-contract inconsistency, not an observed behavior defect; both evaluate to 32 KiB under the validated layout. | MLOAD verifier now derives the base from `EVM_STACK_REGION.size()`, matching MSTORE's independent contract. |
+| Low — no named semantic mutations for MLOAD limb selection and shifts. | Targeted-verification gap; the existing whole-image mutation sweep already rejected changed words. | Added explicit verifier mutations changing the first source-byte offset from 24 to 16 and the first shift from 56 to 55; both are rejected. |
+| Low — the initial unsupported-opcode RED result was not repeated from an isolated worktree. | Reproducibility-evidence gap, not an implementation defect. | Repeated the four original probes in a detached worktree at `4b2ce04449a2360c8dc3ae706300e96f968e682a`; no production files were changed in that worktree. |
+
+**Accepted limitation.** Calling `initialize_guest_state` again on a manually
+reused low-level executor does not clear the EVM-memory window. Canonical
+frame execution does not reuse that executor; it constructs a fresh one.
+Any future API that deliberately reuses an executor across frames must
+explicitly provide frame-memory clearing or remapping. This increment does not
+change that low-level initialization contract.
+
+The RED worktree received the candidate's conformance test file and a
+temporary byte-33 probe containing `PUSH32 <ascending-word>; MLOAD; STOP`.
+Each test was run separately with
+`cargo test --frozen -p ferreth-conformance --test first_memory_reference <filter> -- --exact --nocapture --test-threads=1`.
+All four test processes exited 101 with `0 passed; 1 failed`; compilation
+returned `Compile(Decode(UnsupportedOpcode { opcode: 81 }))` at these exact
+byte offsets:
+
+| Probe | Unsupported-opcode offset |
+|---|---:|
+| `mload_expands_zero_memory_at_the_exact_gas_boundary` (`60005100`) | 2 |
+| `mload_preserves_charge_first_underflow_precedence` (`51`) | 0 |
+| `mload_reads_big_endian_bytes_from_unaligned_memory` (`602a5f5260015100`) | 6 |
+| Temporary byte-33 probe (`7f<32-byte ascending word>5100`) | 33 |
+
+The isolated worktree was detached at the unchanged baseline commit and
+contained only the copied regression test file plus the temporary probe.
+No ABI, opcode scope or guest implementation changed.
+
+**RF-055 — MLOAD uses the accepted memory charge and returns the exact
+big-endian 32-byte word.** Pinned direct-frame vectors establish zero-memory
+expansion, unaligned byte order, exact gas boundaries, successor GAS and
+MSTORE/RETURN composition within this straight-line slice. REVM and EELS raw
+exception diagnostics differ; the Ferreth regression uses the accepted
+charge-first precedence and preserves raw observations.
+
+**RF-056 — MLOAD requires no guest ABI or execution-bound change.** The
+selected-window capacity check, typed resource route, acyclic byte reads and
+independent final-image proof compose with the existing memory ABI. The
+full-domain and trace regressions cover the current `u64` gas domain and
+physical-PC bound. This establishes only the tested MLOAD slice, not broader
+EVM conformance.

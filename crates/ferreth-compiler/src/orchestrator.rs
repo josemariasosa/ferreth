@@ -627,6 +627,9 @@ mod tests {
 }
 
 #[cfg(test)]
+mod mload_tests;
+
+#[cfg(test)]
 mod mstore_tests;
 
 #[cfg(test)]

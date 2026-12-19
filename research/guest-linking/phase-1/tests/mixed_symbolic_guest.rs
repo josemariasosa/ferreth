@@ -32,6 +32,7 @@ fn entry_name(op: Instruction, index: usize) -> String {
         Instruction::Pop => format!("guest_pop_{index}"),
         Instruction::Dup1 => format!("guest_dup1_{index}"),
         Instruction::Gas
+        | Instruction::Mload
         | Instruction::Mstore
         | Instruction::Return
         | Instruction::Dup(_)
@@ -122,6 +123,7 @@ fn experimental_source(ops: &[Instruction]) -> String {
             )
             .unwrap(),
             Instruction::Gas
+            | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return
             | Instruction::Dup(_)
@@ -315,6 +317,7 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 Instruction::Pop => 16,
                 Instruction::Dup1 => 64,
                 Instruction::Gas
+                | Instruction::Mload
                 | Instruction::Mstore
                 | Instruction::Return
                 | Instruction::Dup(_)
@@ -417,6 +420,7 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 );
             }
             Instruction::Gas
+            | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return
             | Instruction::Dup(_)

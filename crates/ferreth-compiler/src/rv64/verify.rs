@@ -1,6 +1,7 @@
 //! Final-image instruction and layout checks for the symbolic guest composer.
 
 mod evm_return;
+mod mload;
 mod mstore;
 mod word;
 
@@ -50,6 +51,7 @@ pub(crate) enum Fragment {
     MeteredArithmetic(ArithmeticCore),
     MeteredWord(WordOp),
     Stop,
+    Mload,
     Mstore,
     Return,
 }
@@ -212,7 +214,7 @@ impl VerifiedImage {
                     resource = true;
                     has_return = true;
                 }
-                Fragment::Mstore => {
+                Fragment::Mload | Fragment::Mstore => {
                     underflow = true;
                     resource = true;
                 }
@@ -370,6 +372,17 @@ fn verify_image(
                 verify_charge(&image, pc, 3, oog)?,
                 window,
                 underflow.ok_or("MSTORE requires an underflow publisher")?,
+                oog,
+                resource_pc,
+            )?
+        } else if matches!(fragment, Fragment::Mload) {
+            let (resource_pc, window) = capacity.ok_or("MLOAD requires a resource publisher")?;
+            let oog = oog.ok_or("MLOAD requires an OOG publisher")?;
+            mload::verify_body(
+                &image,
+                verify_charge(&image, pc, 3, oog)?,
+                window,
+                underflow.ok_or("MLOAD requires an underflow publisher")?,
                 oog,
                 resource_pc,
             )?
@@ -556,6 +569,12 @@ impl Fragment {
                 Self::MeteredSwap(distance)
             }
             DecodedInstruction::Gas { .. } => Self::Gas,
+            DecodedInstruction::Mload { offset } => {
+                if bytecode.get(offset) != Some(&0x51) {
+                    return Err("decoded MLOAD does not match source opcode".to_owned());
+                }
+                Self::Mload
+            }
             DecodedInstruction::Mstore { .. } => Self::Mstore,
             DecodedInstruction::Return { .. } => Self::Return,
         })
@@ -596,6 +615,7 @@ impl Fragment {
             }
             Self::Stop => (BodyLayout::Stop, None),
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
+            Self::Mload => return Err("MLOAD requires a verified memory window".to_owned()),
             Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),
         };
         let start = match cost {

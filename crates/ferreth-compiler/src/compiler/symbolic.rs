@@ -18,6 +18,7 @@ use crate::{
             add::generate_symbolic_add,
             dup::generate_symbolic_dup,
             gas::generate_symbolic_gas,
+            mload::generate_symbolic_mload,
             mstore::generate_symbolic_mstore,
             pop::generate_symbolic_pop,
             push::{emit_symbolic_wide_push, generate_symbolic_push0, generate_symbolic_push1},
@@ -157,6 +158,7 @@ fn lower_decoded(
                 }
                 Some(DecodedInstruction::Return { .. }) => format!("guest_return_{next}"),
                 Some(DecodedInstruction::Mstore { .. }) => format!("guest_mstore_{next}"),
+                Some(DecodedInstruction::Mload { .. }) => format!("guest_mload_{next}"),
                 Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
                 Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
@@ -212,6 +214,9 @@ fn lower_decoded(
                 DecodedInstruction::Return { .. } => generate_symbolic_return(index, window),
                 DecodedInstruction::Mstore { .. } => {
                     generate_symbolic_mstore(index, continuation(), window)
+                }
+                DecodedInstruction::Mload { .. } => {
+                    generate_symbolic_mload(index, continuation(), window)
                 }
                 DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
                 DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
