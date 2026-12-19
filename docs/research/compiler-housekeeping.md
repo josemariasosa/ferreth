@@ -1,6 +1,6 @@
 # Compiler architectural housekeeping before Frame Inputs and The Labyrinth
 
-Status and baseline — Source and dependency review, 2026-12-19. Maintainer approved the grouped housekeeping direction. Checkpoint A is implemented and locally qualified, pending maintainer review before B. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
+Status and baseline — Source and dependency review, 2026-12-19. Maintainer accepted Checkpoint A and authorized B. Checkpoint B is implemented and locally qualified, pending maintainer review before C. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
 
 ## Recommended disposition
 
@@ -150,7 +150,7 @@ The historical Phase 2.3 Option B specifically chose an emitted source/namespace
 
 #### RF-061 — Consolidate only the emission-side publisher representation
 
-Three enums exist. `compiler::symbolic::PublisherRole` has six roles and ordered comparison. Its `publisher()` performs a one-to-one mapping to `compiler::publisher::Publisher`, which supplies the exact labels and source. `rv64::verify::Publisher` independently checks literal ABI words and exact boundary/order; `PublisherLayout` and `GuestTerminalRoute` additionally express expected inventory and validated runtime route. The first two enums are redundant representations of the same emitter roles. Use one emission-side type (retain `PublisherRole` in `compiler/publisher.rs` with `label` and `assembly`, and reexport crate-internally as needed). Its order must be **Normal, Underflow, Overflow, OutOfGas, Resource, Return**. The current generator enum declares Overflow before Underflow, so deriving `Ord` from that definition would change emitted source, publisher addresses, encoded transfers and verifier expectations. Preserve label strings `normal_exit`, `binary_stack_underflow_exit`, `push1_stack_overflow_exit`, `out_of_gas_exit`, `memory_capacity_exit`, `return_exit` even where names are historical. Inventory always includes Normal, including a RETURN-only frame. The normal publisher is 9 words, each resident exceptional publisher 10, resource 7 and RETURN 12. The public exceptional count excludes resource and RETURN. Runtime metrics count the selected route only. ABI and verifier/layout/route enums are separate contracts. Consolidating their inventory/order/body logic with the emitter would remove independence and require architectural review. [Emitter role](../../crates/ferreth-compiler/src/compiler/symbolic.rs#L36) · [Publisher emission](../../crates/ferreth-compiler/src/compiler/publisher.rs) · [Independent role derivation](../../crates/ferreth-compiler/src/rv64/verify.rs#L190) · [Publisher verification](../../crates/ferreth-compiler/src/rv64/verify.rs#L903)
+Three enums exist. `compiler::symbolic::PublisherRole` has six roles and ordered comparison. Its `publisher()` performs a one-to-one mapping to `compiler::publisher::Publisher`, which supplies the exact labels and source. `rv64::verify::Publisher` independently checks literal ABI words and exact boundary/order; `PublisherLayout` and `GuestTerminalRoute` additionally express expected inventory and validated runtime route. The first two enums are redundant representations of the same emitter roles. Use one emission-side type (retain `PublisherRole` in `compiler/publisher.rs` with `label` and `assembly`, and reexport crate-internally as needed). Its order must be **Normal, Underflow, Overflow, OutOfGas, Resource, Return**. The current generator enum declares Overflow before Underflow, so deriving `Ord` from that definition would change emitted source, publisher addresses, encoded transfers and verifier expectations. Preserve label strings `normal_exit`, `binary_stack_underflow_exit`, `push1_stack_overflow_exit`, `out_of_gas_exit`, `memory_capacity_exit`, `return_exit` even where names are historical. Inventory always includes Normal, including a RETURN-only frame. The normal publisher is 9 words, each resident exceptional publisher 10, resource 7 and RETURN 12. The public exceptional count excludes resource and RETURN. Runtime metrics count the selected route only. ABI and verifier/layout/route enums are separate contracts. Consolidating their inventory/order/body logic with the emitter would remove independence and require architectural review. [Emitter role consolidated at H5](../../crates/ferreth-compiler/src/compiler/publisher.rs#L10) · [Publisher emission](../../crates/ferreth-compiler/src/compiler/publisher.rs) · [Independent role derivation](../../crates/ferreth-compiler/src/rv64/verify.rs#L190) · [Publisher verification](../../crates/ferreth-compiler/src/rv64/verify.rs#L899)
 
 #### RF-062 — ABI ownership belongs with guest state and layout
 
@@ -291,3 +291,157 @@ The [baseline reproduction](../../research/compiler-housekeeping/README.md) prov
 The full native workspace and reference-based regressions ran. The separate canonical capacity and historical linking capacity opt-ins remain scheduled for compiler-stage and combined qualification, and optional backend endurance/individual AUD-008 replays remain scheduled for the backend-related checkpoint as applicable. No separate new pinned EELS experiment was needed for the structural moves. Native Linux arm64 qualification on this source SHA remains pending the combined checkpoint and separately authorized publication/qualification. Wasm is compile-only.
 
 **Maintainer gate:** H1–H3 (RF-057–059) implemented and locally qualified, with exact source and outcome equivalence on the recorded matrix. H4–H9 (RF-060–064) remain unimplemented and unqualified. Review the three individual source commits and grouped evidence before B. Do not begin B or publish an intermediate candidate without maintainer disposition.
+
+## Checkpoint A — structural acceptance
+
+The maintainer found the grouped qualification satisfactory, requested the resulting module tree and source diff, and confirmed the intended boundaries on December 19 before H4 work began. Exact accepted source `13cd09ea2369a4e31fb79e2b901aff25d7e1126e` and documentation closure `108bfed80a6d3e5158ff93aedf0520ab735e5b81`. Only three Markdown files differ at the latter revision. Checkpoint B (H4–H5) is authorized for local qualification and review. C–D require subsequent disposition.
+
+The resulting production module tree (with unchanged nested opcode, verifier and frontend test modules abbreviated) was presented for review.
+
+```text
+crates/ferreth-compiler/src/
+├── lib.rs
+├── main.rs
+├── compiler.rs
+│   ├── publisher.rs
+│   └── symbolic.rs
+│       └── tests.rs + tests/
+├── evm/
+│   ├── mod.rs
+│   ├── decoder.rs + decoder/tests.rs
+│   ├── disassembler.rs + disassembler/tests.rs
+│   └── opcodes.rs + opcodes/tests.rs
+├── hex.rs + hex/tests.rs
+├── orchestrator.rs
+│   ├── isolated.rs
+│   ├── tests.rs
+│   ├── mload_tests.rs
+│   ├── mstore_tests.rs
+│   └── return_tests.rs
+├── execution.rs
+├── standalone_arithmetic.rs
+│   └── runner.rs
+└── rv64/
+    ├── mod.rs
+    ├── executor/{mod.rs,rvemu.rs}
+    ├── guest.rs + guest/return_tests.rs
+    ├── memory.rs
+    ├── opcodes/{mod.rs,add.rs,arithmetic.rs,dup.rs,evm_return.rs,gas.rs,mload.rs,mstore.rs,pop.rs,push.rs,sub.rs,swap.rs,word.rs}
+    └── verify.rs + verify/{tests.rs,evm_return.rs,mload.rs,mstore.rs,word.rs}
+```
+
+Source-only diff from `5c994d6` to `13cd09e`:
+
+| Path under `crates/ferreth-compiler/src/` | Added | Removed | Responsibility |
+| --- | ---: | ---: | --- |
+| `orchestrator.rs` | 9 | 258 | Canonical run and public singleton reexports |
+| `orchestrator/isolated.rs` | 94 | 0 | Nine private singleton adapter implementations |
+| `orchestrator/tests.rs` | 169 | 0 | Eight relocated unit tests |
+| `execution.rs` | 3 | 389 | Public standalone arithmetic facade |
+| `standalone_arithmetic.rs` | 2 | 0 | Standalone operation selection and private runner child |
+| `standalone_arithmetic/runner.rs` | 394 | 0 | Standalone execution, metrics and operand inputs |
+| Total | 671 | 647 | Six files, net +24 lines |
+
+Confirmed by `git diff --numstat 5c994d6 13cd09e` and source inspection. Canonical compiler, RV64/guest/verification modules, frontend, crate root and dependency pins were identical to the accepted baseline at A. The maintainer confirmed these boundaries, including the proposed B ownership of guest exception codes and ordered emitter publisher roles while retaining independent verification.
+
+## Checkpoint B — guest ABI and publisher ownership qualification
+
+Status — H4–H5 implemented and locally qualified, pending maintainer review. Exact source candidate `3b729c946c6b2ca8b9cfe176a7c0954c6f2cd931`, tree `09ecf7423eece30105f1ff2430346d93aee4b566`. A was confirmed before H4 implementation. No C–D source work has begun. No publication authorized.
+
+### H4 — guest exception ownership (RF-062)
+
+Local commit `2fe18719b5c883bf86253663dee81d2726d5031e`. Crate-private overflow 1, underflow 2 and OOG 3 constants now reside in `rv64::guest`. All three historical `compiler` public `u64` constants alias those values, and `orchestrator::PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE` continues to reexport the compiler alias. The guest validator uses the three named alternatives, preserving the earlier numeric range. Publisher emission and the verifier's terminal-route metadata import the guest-owned values. Independent publisher word templates, expected inventory derivation, and layout/resource/RETURN checks remain unchanged. Neither initialized size nor the encoded prefix, register aliases, physical memory layout, metadata offsets, status or success reason, gas semantics, route selection, and error precedence changed. The verifier source after imports and all verifier submodules are byte-identical to A.
+
+Focused checks (exit 0):
+
+- `cargo test --frozen -p ferreth-compiler --test rv64_guest_initialization --test rv64_guest_memory --test rv64_guest_result --test rv64_return --test rv64_frame_gas -- --test-threads=1` — 52 passed.
+- `cargo test --frozen -p ferreth-compiler --lib rv64::guest:: -- --test-threads=1` — 13 passed.
+- `cargo test --frozen -p ferreth-compiler --lib rv64::verify::tests:: -- --test-threads=1` — 30 passed.
+- `cargo test --frozen -p ferreth-conformance --test first_memory_reference --test mstore_conformance -- --test-threads=1` — 19 passed.
+- `cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::normal_publisher_writes_remaining_before_status -- --exact --test-threads=1` — 1 passed.
+- Public-client ABI check compiled with `rustc --edition=2021 h4-abi.rs -L dependency=target/debug/deps --extern ferreth_compiler=target/debug/libferreth_compiler.rlib -o h4-abi` against a `cargo build --frozen -p ferreth-compiler --lib` artifact. Constant paths and boundary values below passed. The source is given to reproduce this focused check without adding or renaming workspace tests.
+
+```rust
+use ferreth_compiler::{
+    compiler::{PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE, PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE, OUT_OF_GAS_EXCEPTION_CODE},
+    orchestrator::PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE as ORCHESTRATOR_UNDERFLOW,
+    rv64::{guest::{GuestExecutionStatus, GuestMetadata, GuestMetadataError}, memory::EVM_STACK_REGION},
+};
+const CODES: [u64; 4] = [PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE, PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE, OUT_OF_GAS_EXCEPTION_CODE, ORCHESTRATOR_UNDERFLOW];
+fn main() {
+    assert_eq!(CODES, [1, 2, 3, 2]);
+    for code in [0, 1, 2, 3, 4, 42, u64::MAX] {
+        let record = GuestMetadata::new(GuestExecutionStatus::GuestException, code, EVM_STACK_REGION.start(), 7, 0, 0);
+        let result = record.validate_published_terminal(true, 7);
+        if (1..=3).contains(&code) {
+            assert_eq!(result.unwrap().exception_code(), code);
+        } else {
+            assert_eq!(result, Err(GuestMetadataError::UnknownExceptionCode(code)));
+        }
+    }
+    println!("Public constant paths [1, 2, 3, 2], valid 1–3 and invalid 0/4/42/u64::MAX pass");
+}
+```
+
+- Captured 215 public-client specimens, 1,894 exact files using the frozen baseline procedure. Manifest and raw records byte-identical to MLOAD baseline. Total focused workspace tests 115 passed, 0 failed. No workspace test modifications.
+
+### H5 — emitter publisher ownership (RF-061)
+
+Local commit `3b729c946c6b2ca8b9cfe176a7c0954c6f2cd931`. `compiler::publisher::PublisherRole` combines the prior emitter roles and assembly selector. `compiler::symbolic` crate-internally reexports it for existing emitter/test imports. Variant ordering matches the original `PublisherRole` ordering exactly (Normal, Underflow, Overflow, OutOfGas, Resource, Return). `label()` and `assembly()` bodies are byte-identical to A; `emit()` calls `role.assembly()` directly. The ordered set, source concatenation, assembler and binding are otherwise identical. The independent `rv64::verify::Publisher` and `PublisherLayout` remain as before, with no H5 verifier changes. `GuestTerminalRoute` remains the independently bound host result route.
+
+Focused checks (exit 0):
+
+- `cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests:: -- --test-threads=1` — 76 passed, 0 failed, 4 existing capacity probes ignored.
+- `cargo test --frozen -p ferreth-compiler --lib rv64::verify::tests:: -- --test-threads=1` — 30 passed, 0 failed.
+- Full 215-specimen public-client capture matched both 1,894-file manifest and each raw file. All eight reachable publisher inventories are represented by the following frozen specimens (remaining labels in exact source order). This verifies concrete relative ordering, publisher addresses and encoding; independent mutation tests establish rejection of incorrect images.
+
+| Specimen | Ordered roles |
+| --- | --- |
+| `eof` | Normal |
+| `gas` | Normal, Overflow, OutOfGas |
+| `op-01-exact` | Normal, Underflow, OutOfGas |
+| `dup-01` | Normal, Underflow, Overflow, OutOfGas |
+| `memory-0-exact` | Normal, Underflow, OutOfGas, Resource |
+| `mload-composition` | Normal, Underflow, Overflow, OutOfGas, Resource |
+| `return-empty` | Normal, Underflow, OutOfGas, Resource, Return |
+| `return-range` | Normal, Underflow, Overflow, OutOfGas, Resource, Return |
+
+Total focused H5 workspace tests 106 passed, 0 failed, 4 ignored; plus exact-image evidence and all source ordering checks. Existing test names and source fixtures remained intact.
+
+### B source review
+
+`git diff --numstat 108bfed 3b729c9`:
+
+| Path under `crates/ferreth-compiler/src/` | Added | Removed |
+| --- | ---: | ---: |
+| `compiler.rs` | 5 | 5 |
+| `compiler/publisher.rs` | 8 | 8 |
+| `compiler/symbolic.rs` | 4 | 29 |
+| `rv64/guest.rs` | 13 | 1 |
+| `rv64/verify.rs` | 5 | 9 |
+| Total | 35 | 52 |
+
+No change to source files outside these five. Stage separation, execution policy, memory layout, executor, gas charging, opcode coverage, generated instruction sequences, public API paths and dependency pins remain preserved. Source inspection confirmed exact verifier logic and submodules after imports, plus exact emitter label and assembly bodies and role variant ordering. The frozen capture demonstrated unchanged images and observable behavior across its bounded input matrix.
+
+### Grouped qualification
+
+Darwin arm64, Rust/Cargo 1.98.1 and DTC 1.8.1. Cargo.lock SHA-256 `af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`. Candidate clean at freeze. Every grouped command exited 0.
+
+| Check | Observed result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Pass. |
+| `cargo clippy --frozen --workspace --all-targets -- -D warnings` | Pass. |
+| `RUSTDOCFLAGS='-D warnings' cargo doc --frozen --workspace --no-deps` | Pass. |
+| `cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib` | Pass, compile-only. |
+| `cargo test --frozen --workspace -- --list` and `cargo test --frozen --workspace -- --ignored --list` | Both stdout captures byte-identical to the frozen test inventories (432 names, eight ignored). |
+| `env -u FERRETH_AUD002_ENDURANCE -u FERRETH_GHOST_ACTUAL cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null` | 424 passed, 0 failed, 8 ignored, 0 filtered, 45 summaries (136.20 s summed durations). |
+| `cargo run --frozen -q -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json` | Byte-identical arithmetic JSON. 1,012 cases per operation, 34 instructions each, unchanged hashes. |
+| `cargo run --frozen -q -p ferreth-conformance -- bench guest --format json` | Byte-identical guest JSON and executor label. |
+| `python3 research/ghost-of-ro/compare.py --expected research/compiler-housekeeping/ghost-baseline.tsv` | 63 expected, 63 actual, 0 differences. |
+| `python3 -B research/compiler-housekeeping/capture.py capture . /tmp/ferreth-housekeeping.77IzQa/checkpoint-b/capture` | 215 specimens, 1,894 exact files. Manifest SHA-256 `d38d41eec345ea2d097c40e29da03836f4dadab972863891e045adee0b7614ee`, byte-identical to frozen baseline. |
+| `python3 -B research/compiler-housekeeping/capture.py compare /tmp/ferreth-housekeeping.77IzQa/baseline-approved/records /tmp/ferreth-housekeeping.77IzQa/checkpoint-b/capture/records` | 1,894 raw files match byte for byte. Includes generated source and image, diagnostic outcomes, exact results/metadata, publisher selection and instruction counts. |
+| `git diff --check 311f066 HEAD`; manifest and lockfile comparison | Pass. |
+
+Raw outputs and command logs are retained in `/tmp/ferreth-housekeeping.77IzQa/checkpoint-b`, with the unchanged [tracked baseline and reproducible capture procedure](../../research/compiler-housekeeping/README.md). The separate capacity opt-ins remain scheduled for C and D. The exact reservation and far-publisher regressions ran in both the focused and grouped suites, and the Ghost snapshot includes the earlier capacity boundary images. The default workspace suite exercises the existing pinned-reference regressions. No new standalone EELS reference experiment, optional endurance campaign or historical AUD-008 laboratory replay was warranted by H4–H5. Linux arm64 qualification remains pending the combined and separately authorized publication/qualification gate. Wasm runtime is unqualified.
+
+**Maintainer review gate:** A is accepted. B (RF-061–062) is implemented and locally qualified at exact source SHA `3b729c946c6b2ca8b9cfe176a7c0954c6f2cd931`. C–D remain gated. The next proposed action after maintainer acceptance is H6a, extraction of declarations and lowering. No publication or further implementation has been authorized at this review boundary.
