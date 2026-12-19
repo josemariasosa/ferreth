@@ -15,8 +15,6 @@ use crate::DecodeError;
 mod publisher;
 pub(crate) mod symbolic;
 
-use publisher::Publisher;
-
 /// ADR-002 guest exception code for EVM stack overflow.
 pub const PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE: u64 =
     crate::rv64::guest::PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE;

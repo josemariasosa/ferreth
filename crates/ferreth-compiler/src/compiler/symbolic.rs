@@ -4,7 +4,9 @@ use std::collections::HashSet;
 
 use asm_rs::{Arch, Assembler, AssemblyResult};
 
-use super::{assembly_error, verification_error, CompileError, CompiledRv64Program, Publisher};
+use super::{assembly_error, verification_error, CompileError, CompiledRv64Program};
+
+pub(crate) use super::publisher::PublisherRole;
 use crate::rv64::opcodes::evm_return::generate_symbolic_return;
 use crate::{
     decode_detailed,
@@ -35,33 +37,6 @@ use crate::{
 use crate::rv64::opcodes::dup::generate_symbolic_dup1;
 #[cfg(test)]
 use crate::rv64::verify::{verify_final_image, PublisherLayout};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(crate) enum PublisherRole {
-    Normal,
-    Underflow,
-    Overflow,
-    OutOfGas,
-    Resource,
-    Return,
-}
-
-impl PublisherRole {
-    pub(crate) const fn label(self) -> &'static str {
-        self.publisher().label()
-    }
-
-    const fn publisher(self) -> Publisher {
-        match self {
-            Self::Normal => Publisher::Normal,
-            Self::Underflow => Publisher::Underflow,
-            Self::Overflow => Publisher::Overflow,
-            Self::OutOfGas => Publisher::OutOfGas,
-            Self::Resource => Publisher::Resource,
-            Self::Return => Publisher::Return,
-        }
-    }
-}
 
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct ExternalDeclaration {
@@ -314,7 +289,7 @@ fn emit(fragments: &[SymbolicFragment], publishers: &[PublisherRole]) -> String 
         source.push_str(&fragment.source);
     }
     for role in publishers {
-        source.push_str(&role.publisher().assembly());
+        source.push_str(&role.assembly());
     }
     source
 }

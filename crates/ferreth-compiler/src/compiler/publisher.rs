@@ -5,18 +5,19 @@ use crate::rv64::guest::{
     PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
 };
 
-#[derive(Clone, Copy)]
-pub(super) enum Publisher {
+/// Emitter-side publisher roles in canonical image order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum PublisherRole {
     Normal,
-    Overflow,
     Underflow,
+    Overflow,
     OutOfGas,
     Resource,
     Return,
 }
 
-impl Publisher {
-    pub(super) const fn label(self) -> &'static str {
+impl PublisherRole {
+    pub(crate) const fn label(self) -> &'static str {
         match self {
             Self::Normal => "normal_exit",
             Self::Overflow => "push1_stack_overflow_exit",
