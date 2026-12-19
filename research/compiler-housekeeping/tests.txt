@@ -1,0 +1,515 @@
+compiler::symbolic::tests::arithmetic::arithmetic_boundary_and_repeated_call_vectors: test
+compiler::symbolic::tests::arithmetic::arithmetic_verifier_rejects_incorrect_or_incomplete_declarations: test
+compiler::symbolic::tests::arithmetic::arithmetic_verifier_rejects_wrong_machine_words_and_destinations: test
+compiler::symbolic::tests::arithmetic::failing_arithmetic_preserves_operands_and_settles_residual_live_gas: test
+compiler::symbolic::tests::arithmetic::repeated_arithmetic_rejects_colliding_entry_and_leaf_names: test
+compiler::symbolic::tests::arithmetic::replays_all_phase_one_mixed_specimens: test
+compiler::symbolic::tests::arithmetic::replays_cancun_multilimb_dup_and_stopped_sub_vectors: test
+compiler::symbolic::tests::arithmetic::standalone_arithmetic_core_words_and_fingerprints_match: test
+compiler::symbolic::tests::capacity_check_preserves_decode_error: test
+compiler::symbolic::tests::capacity_check_preserves_unresolved_link_target: test
+compiler::symbolic::tests::declaration_site_must_belong_to_its_fragment: test
+compiler::symbolic::tests::declaration_verifier_rejects_misalignment_and_executable_bounds: test
+compiler::symbolic::tests::declarations_and_namespaces_reject_incomplete_or_corrupted_images: test
+compiler::symbolic::tests::evm_return::combined_image_rejects_illegal_transfers_but_accepts_publisher_sentinel: test
+compiler::symbolic::tests::evm_return::return_final_image_rejects_mutations_in_every_fragment_and_publisher_word: test
+compiler::symbolic::tests::evm_return::return_image_rejects_a_wrong_arithmetic_leaf_return: test
+compiler::symbolic::tests::evm_return::return_independent_verifier_rejects_coherent_guard_bypass_cycle_and_cross_fragment_entry: test
+compiler::symbolic::tests::evm_return::return_reservation_limit_and_far_exception_route: test
+compiler::symbolic::tests::final_image_rejects_corrupted_charge_and_oog_publication: test
+compiler::symbolic::tests::final_image_rejects_diverted_oog_even_when_declaration_agrees: test
+compiler::symbolic::tests::final_image_rejects_missing_misdirected_and_expanded_transfers: test
+compiler::symbolic::tests::first_push_reaches_oog_beyond_conditional_branch_range: test
+compiler::symbolic::tests::frontend_preserves_truncated_push_and_first_stop: test
+compiler::symbolic::tests::gas::gas_capacity_boundary: test
+compiler::symbolic::tests::gas::gas_failures_are_atomic_and_settle_residual_live_gas: test
+compiler::symbolic::tests::gas::gas_layout_and_success_instruction_counts: test
+compiler::symbolic::tests::gas::gas_reaches_both_publishers_beyond_conditional_branch_range: test
+compiler::symbolic::tests::gas::gas_verifier_rejects_corruption_even_when_declarations_agree: test
+compiler::symbolic::tests::gas::gas_writes_each_limb_before_advancing_the_stack_pointer: test
+compiler::symbolic::tests::long_push_programs_take_distant_overflow: test
+compiler::symbolic::tests::matching_pop_continuation_cannot_skip_the_next_fragment: test
+compiler::symbolic::tests::matching_push1_continuation_cannot_skip_the_next_fragment: test
+compiler::symbolic::tests::metered_push_failure_preserves_allocation_and_settles_residual_gas: test
+compiler::symbolic::tests::mstore::mstore_at_reservation_limit_and_first_oversize_layout: test
+compiler::symbolic::tests::mstore::mstore_rejects_coherent_guard_bypass_and_repeating_cycle: test
+compiler::symbolic::tests::normal_publisher_writes_remaining_before_status: test
+compiler::symbolic::tests::pop_dup1::combined_indexed_stack_exact_image_reservation_and_far_publishers: test
+compiler::symbolic::tests::pop_dup1::dup1_capacity_eof_overrun_is_layout_error: test
+compiler::symbolic::tests::pop_dup1::dup1_capacity_exact_eof_and_fitting_stop: test
+compiler::symbolic::tests::pop_dup1::dup1_capacity_stop_overrun_is_layout_error: test
+compiler::symbolic::tests::pop_dup1::dup1_runtime_boundaries: test
+compiler::symbolic::tests::pop_dup1::fixed_layout_rejects_swapped_dup1_publishers_even_with_matching_declarations: test
+compiler::symbolic::tests::pop_dup1::full_stack_dup1_preserves_v36_allocation_and_settles_live_gas: test
+compiler::symbolic::tests::pop_dup1::indexed_dup_exact_image_reservation_and_far_publisher: test
+compiler::symbolic::tests::pop_dup1::indexed_dup_fault_paths_preserve_entire_stack_and_settle_gas: test
+compiler::symbolic::tests::pop_dup1::indexed_dup_rejects_coherent_depth_guard_and_publisher_mutations: test
+compiler::symbolic::tests::pop_dup1::indexed_swap_far_publishers_and_image_reservation: test
+compiler::symbolic::tests::pop_dup1::indexed_swap_preserves_fault_state_and_full_stack: test
+compiler::symbolic::tests::pop_dup1::indexed_swap_rejects_coherent_guard_limb_and_route_mutations: test
+compiler::symbolic::tests::pop_dup1::mixed_stack_operations_preserve_stack_and_metrics: test
+compiler::symbolic::tests::pop_dup1::pop_dup1_capacity_probe: test
+compiler::symbolic::tests::pop_dup1::pop_runtime_boundaries: test
+compiler::symbolic::tests::pop_dup1::unfunded_pop_and_dup1_preserve_stack_allocation: test
+compiler::symbolic::tests::pop_dup1_inventory_and_mixed_runtime: test
+compiler::symbolic::tests::public_publisher_inventory_counts_resident_exceptional_bodies: test
+compiler::symbolic::tests::push1_capacity_boundary: test
+compiler::symbolic::tests::push32::intermediate_push_rejects_corrupted_wide_constants: test
+compiler::symbolic::tests::push32::push32_capacity_boundary: test
+compiler::symbolic::tests::push32::push32_rejects_wrong_transfers_with_stale_and_matching_declarations: test
+compiler::symbolic::tests::push32::push32_steps_preserve_the_allocation_except_for_the_four_successful_stores: test
+compiler::symbolic::tests::push32::push32_verifies_literal_words_and_rejects_non_transfer_corruption: test
+compiler::symbolic::tests::push_from_one_below_capacity_before_next_push_fails: test
+compiler::symbolic::tests::short_push_programs_preserve_layout_and_execution: test
+compiler::symbolic::tests::verifier_data_path::rejects_equivalent_noncanonical_capacity_adds: test
+compiler::symbolic::tests::verifier_data_path::rejects_missing_dup1_stack_advance: test
+compiler::symbolic::tests::verifier_data_path::rejects_missing_push1_stack_advance: test
+compiler::symbolic::tests::verifier_data_path::rejects_nonzero_truncated_push1_immediate: test
+compiler::symbolic::tests::verifier_data_path::rejects_wrong_dup1_source_limb: test
+compiler::symbolic::tests::verifier_data_path::rejects_wrong_push1_immediate: test
+compiler::symbolic::tests::word::combined_word_exact_reservation_and_far_publishers: test
+compiler::symbolic::tests::word::comparison_bitwise_exact_reservation_and_far_publishers: test
+compiler::symbolic::tests::word::comparison_bitwise_mixed_trace_never_repeats_physical_pc: test
+compiler::symbolic::tests::word::comparison_bitwise_path_counts_and_successful_full_stack: test
+compiler::symbolic::tests::word::comparison_bitwise_rejects_coherent_semantic_and_transfer_mutations: test
+compiler::symbolic::tests::word::comparison_bitwise_stepped_faults_preserve_allocation_and_live_gas: test
+compiler::symbolic::tests::word::shifts_exact_control_paths_and_failure_preservation: test
+compiler::symbolic::tests::word::shifts_reject_coherent_continuation_bypass: test
+compiler::symbolic::tests::word::shifts_reject_coherent_semantic_and_transfer_mutations: test
+compiler::symbolic::tests::word::shifts_reject_wrong_primary_shift_at_one_limb: test
+compiler::symbolic::tests::words::pinned_push_body_rejects_wrong_stack_store: test
+evm::decoder::tests::decodes_comparison_bitwise_with_exact_offsets: test
+evm::decoder::tests::decodes_dup1_and_ignores_it_after_stop: test
+evm::decoder::tests::decodes_indexed_dup_with_exact_offsets_and_terminal_cutoffs: test
+evm::decoder::tests::decodes_indexed_swap_with_exact_offsets_and_terminal_cutoffs: test
+evm::decoder::tests::decodes_push_widths_and_opcode_like_immediates: test
+evm::decoder::tests::decodes_stop_and_ignores_unreachable_trailing_bytes: test
+evm::decoder::tests::decodes_truncated_push_immediates_with_trailing_zeros: test
+evm::decoder::tests::mstore_admission_preserves_push_boundaries_and_first_stop: test
+evm::decoder::tests::rejects_unsupported_opcodes_at_byte_offsets: test
+evm::disassembler::tests::distinguishes_known_uncompiled_invalid_and_undefined: test
+evm::disassembler::tests::empty_bytecode_has_header_only: test
+evm::disassembler::tests::formats_multiple_instructions_with_byte_offsets: test
+evm::disassembler::tests::opcode_like_immediates_are_not_instructions: test
+evm::disassembler::tests::push2_and_push32_consume_their_immediates: test
+evm::disassembler::tests::shows_instructions_after_stop: test
+evm::disassembler::tests::simple_opcodes: test
+evm::disassembler::tests::truncated_push_reports_available_and_missing_bytes: test
+evm::opcodes::tests::matches_cancun_mnemonics_for_every_byte: test
+evm::opcodes::tests::matches_push_widths_for_every_byte: test
+hex::tests::parses_hex_case_insensitively_and_rejects_malformed_input: test
+orchestrator::mload_tests::mload_capacity_follows_affordability_and_preserves_prior_memory: test
+orchestrator::mload_tests::mload_final_image_is_exact_and_bound_to_its_memory_window: test
+orchestrator::mload_tests::mload_full_u64_gas_domain_has_exact_and_one_short_cost_boundaries: test
+orchestrator::mstore_tests::mstore_canonical_last_byte_and_first_overrun: test
+orchestrator::mstore_tests::mstore_capacity_preflight_comes_after_affordability_with_prior_memory: test
+orchestrator::mstore_tests::mstore_crossed_preflight_paths_preserve_inputs_and_prior_effects: test
+orchestrator::mstore_tests::mstore_full_domain_range_and_arithmetic_boundaries: test
+orchestrator::mstore_tests::mstore_mixed_growth_and_reuse_are_nonrepeating_and_fresh: test
+orchestrator::mstore_tests::mstore_pinned_multiply_and_byte_store_match_exact_oracle: test
+orchestrator::mstore_tests::mstore_resource_publication_rejects_inconsistent_records_and_incomplete_execution: test
+orchestrator::return_tests::combined_arithmetic_memory_dataflow_and_capacity_routes: test
+orchestrator::return_tests::combined_indexed_stack_memory_capacity_and_oog: test
+orchestrator::return_tests::combined_word_physical_pc_and_publication_routes: test
+orchestrator::return_tests::return_fault_and_cutoff_after_publication_are_executor_errors: test
+orchestrator::return_tests::return_full_width_failure_and_exact_cost_boundaries: test
+orchestrator::return_tests::return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts: test
+orchestrator::return_tests::return_reads_page_and_window_edges_from_fresh_verified_frames: test
+orchestrator::return_tests::return_rounded_capacity_follows_affordability_without_effects: test
+orchestrator::return_tests::return_underflow_checks_depth_before_operand_loads: test
+orchestrator::return_tests::return_verified_reader_checks_observed_route_and_sentinel: test
+orchestrator::tests::full_stack_overflow_publishes_an_exception_without_mutating_the_stack: test
+orchestrator::tests::isolated_arithmetic_uses_the_canonical_metered_image: test
+orchestrator::tests::linked_assembly_reassembles_to_the_loaded_machine_code: test
+orchestrator::tests::publisher_exhausts_only_the_budget_left_by_the_body: test
+orchestrator::tests::push1_normal_execution_publishes_rv64_stack_results: test
+orchestrator::tests::raw_program_enforces_multi_word_body_limit: test
+orchestrator::tests::raw_program_enforces_one_instruction_limit: test
+orchestrator::tests::verified_execution_requires_the_selected_window_even_at_equal_capacity: test
+rv64::guest::return_tests::return_extraction_distinguishes_injected_allocation_and_partial_read_failure: test
+rv64::guest::return_tests::return_fields_reject_malformed_routes_and_ranges: test
+rv64::guest::return_tests::return_verified_reader_keeps_metadata_and_output_read_failures_distinct: test
+rv64::guest::tests::decoding_rejects_unknown_status_and_wrong_record_size: test
+rv64::guest::tests::empty_and_full_stack_terminal_records_are_valid: test
+rv64::guest::tests::encoding_and_decoding_round_trip: test
+rv64::guest::tests::execution_status_values_match_the_abi: test
+rv64::guest::tests::normal_terminal_validation_requires_zero_exception_code: test
+rv64::guest::tests::record_has_exact_abi_length_and_little_endian_offsets: test
+rv64::guest::tests::running_metadata_is_not_a_published_terminal_result: test
+rv64::guest::tests::stack_preconditions_enforce_boundaries_without_mutating_state: test
+rv64::guest::tests::terminal_validation_rejects_invalid_stack_pointer: test
+rv64::guest::tests::terminal_validation_requires_an_executor_verified_exit_boundary: test
+rv64::memory::tests::code_can_end_immediately_before_the_exit_slot: test
+rv64::memory::tests::code_validation_rejects_the_exit_slot_oversize_empty_and_bad_alignment: test
+rv64::memory::tests::evm_memory_windows_reject_overlap_and_overflow: test
+rv64::memory::tests::evm_memory_windows_round_down_and_enforce_the_usable_boundary: test
+rv64::memory::tests::logical_access_rejects_address_overflow: test
+rv64::memory::tests::logical_accesses_require_the_entire_range_and_required_alignment: test
+rv64::memory::tests::region_sizes_and_boundaries_match_the_initial_layout: test
+rv64::memory::tests::stack_depth_accepts_empty_and_full_stack: test
+rv64::memory::tests::stack_depth_rejects_misaligned_and_out_of_range_pointers: test
+rv64::memory::tests::zero_length_accesses_are_limited_to_the_closed_region_boundary: test
+rv64::verify::tests::assembler_replays_historical_numeric_jal_ceiling_and_signed_transfer: test
+rv64::verify::tests::checks_full_word_site_and_target_bounds: test
+rv64::verify::tests::combined_indexed_stack_image_graph_and_transfers: test
+rv64::verify::tests::comparison_bitwise_verifier_checks_source_and_every_word: test
+rv64::verify::tests::declaration_scan_and_fixed_layout_reject_different_dup1_faults: test
+rv64::verify::tests::declared_publisher_at_zero_cannot_hide_a_missing_body: test
+rv64::verify::tests::decodes_signed_branch_literals: test
+rv64::verify::tests::decodes_signed_jal_literals: test
+rv64::verify::tests::gas_rejects_malformed_charge_stack_and_publisher_words: test
+rv64::verify::tests::indexed_dup_verifier_checks_source_and_all_machine_words: test
+rv64::verify::tests::indexed_swap_verifier_checks_source_and_all_machine_words: test
+rv64::verify::tests::metered_stack_and_arithmetic_reject_corrupted_charge_words_and_targets: test
+rv64::verify::tests::mstore_and_resource_publisher_reject_each_corrupted_word: test
+rv64::verify::tests::mstore_rejects_semantic_mutations_and_wrong_arithmetic_return: test
+rv64::verify::tests::physical_pc_graph_rejects_a_cycle_and_shared_arithmetic_return: test
+rv64::verify::tests::rejects_assembler_accepted_halfword_target: test
+rv64::verify::tests::rejects_lf027_missing_jal_sign_bit: test
+rv64::verify::tests::rejects_missing_duplicate_and_inconsistent_site_declarations: test
+rv64::verify::tests::rejects_missing_gas_stores_and_premature_status: test
+rv64::verify::tests::rejects_pc_arithmetic_wraparound: test
+rv64::verify::tests::rejects_single_word_corruption_across_all_fragments_and_publishers: test
+rv64::verify::tests::rejects_undeclared_indirect_transfers_and_non_base_widths: test
+rv64::verify::tests::rejects_unexpected_assembler_branch_expansion: test
+rv64::verify::tests::rejects_wrong_branch_condition_operands_and_target: test
+rv64::verify::tests::rejects_wrong_jal_target_register_and_opcode: test
+rv64::verify::tests::rejects_wrong_roles_and_local_anchors_in_reassembled_mixed_image: test
+rv64::verify::tests::shl_shr_reject_coherent_and_machine_mutations: test
+rv64::verify::tests::verified_binding_derives_publisher_roles_instead_of_trusting_a_coherent_extra_inventory: test
+rv64::verify::tests::verified_binding_rejects_altered_image_or_publisher_entries: test
+rv64::verify::tests::verifies_fragment_and_publisher_inventory_and_publication_roles: test
+standalone_arithmetic::tests::identifies_add_opcode: test
+
+182 tests, 0 benchmarks
+0 tests, 0 benchmarks
+run_laboratory: test
+specimen_child: test
+
+2 tests, 0 benchmarks
+cli_rejects_retired_opcode_commands: test
+
+1 test, 0 benchmarks
+dup1_copies_all_four_limbs_and_preserves_the_original: test
+dup1_executes_in_supported_bytecode_sequences: test
+dup1_overflow_does_not_write_the_next_slot_or_advance_s1: test
+dup1_underflow_publishes_exception_without_mutating_the_stack: test
+singleton_and_bytecode_dup1_preserve_stack_and_metering: test
+
+5 tests, 0 benchmarks
+arithmetic_runners_preserve_historical_instruction_metrics: test
+canonical_frames_publish_underflow_and_empty_completion: test
+decoder_preserves_wide_immediates_through_canonical_execution: test
+
+3 tests, 0 benchmarks
+arithmetic_runner_retains_its_ebreak_return_sentinel_behavior: test
+canonical_verified_guest_publishes_expected_result: test
+comparison_bitwise_new_rv64i_forms: test
+execute_until_stops_at_a_measured_publisher_boundary_before_fetching_it: test
+executes_loaded_program_and_stops_before_exit_sentinel: test
+execution_fault_is_not_normal_completion: test
+fetch_at_dram_end_returns_instruction_access_fault: test
+generated_code_cannot_overlap_the_reserved_exit_slot: test
+guest_accesses_to_last_dram_byte_and_doubleword_succeed: test
+guest_jumps_to_the_reserved_exit_pc_before_it_is_fetched: test
+instruction_limit_is_distinct_from_normal_completion: test
+load_at_dram_end_returns_load_access_fault: test
+load_crossing_dram_end_returns_load_access_fault: test
+registers_and_guest_memory_round_trip: test
+rejects_out_of_range_host_memory_accesses_including_crossing_width: test
+store_at_dram_end_returns_store_access_fault: test
+store_crossing_dram_end_returns_store_access_fault_without_partial_write: test
+
+17 tests, 0 benchmarks
+publisher_check_rejects_an_incorrect_terminal_jalr: test
+publisher_check_rejects_duplicate_metadata: test
+publisher_check_rejects_omitted_gas_store: test
+publisher_check_rejects_reordered_metadata: test
+publisher_check_rejects_status_before_gas: test
+publisher_check_rejects_swapped_exception_bodies_with_unchanged_pcs: test
+verified_images_without_exception_publishers_end_after_normal: test
+verified_isolated_arithmetic_keeps_three_publishers_for_both_paths: test
+verified_push_only_and_mixed_images_keep_public_artifacts_and_execution: test
+
+9 tests, 0 benchmarks
+arithmetic_charges_before_depth_validation: test
+arithmetic_charges_before_effects: test
+canonical_admission_distinguishes_immediates_and_first_stop: test
+cli_decode_and_execute_accept_case_insensitive_hex_and_empty_input: test
+cli_decode_and_execute_reject_malformed_hex: test
+cli_execute_rejects_signed_hex: test
+cli_execute_rejects_utf8_hex_without_panicking: test
+cli_executes_push2: test
+cli_passes_resolved_budget_to_guest: test
+cli_rejects_unsupported_opcodes_in_valid_hex: test
+cli_reports_normal_and_exceptional_frame_results: test
+cli_reports_overflow_and_preserves_the_full_stack: test
+cli_show_rv64_appends_the_complete_executed_image_and_metrics: test
+cli_show_rv64_preserves_failure_diagnostics: test
+dup1_charges_before_depth_and_capacity_validation: test
+dup1_charges_before_effects: test
+every_new_charge_compares_unsigned_at_full_width: test
+gas_decodes_with_offsets_and_first_stop: test
+gas_image_and_cli_default_are_budget_independent: test
+gas_preserves_successful_prefix_when_next_gas_is_unfunded: test
+gas_pushes_post_charge_u64_as_u256: test
+mixed_program_charges_all_six_opcodes_in_one_budget_independent_image: test
+pop_charges_before_depth_validation: test
+pop_charges_before_effects: test
+push1_boundaries_share_the_same_compiled_image: test
+push1_charges_before_capacity_check: test
+repeated_push1_preserves_successful_effects_on_later_oog: test
+stop_and_eof_publish_the_entire_budget: test
+
+28 tests, 0 benchmarks
+guest_add_links_both_exit_paths_and_has_deterministic_instruction_counts: test
+guest_add_publishes_the_rv64_computed_result: test
+guest_add_underflow_publishes_an_unchanged_stack_and_s1: test
+
+3 tests, 0 benchmarks
+fresh_backing_is_zero_after_loading_code_and_initializing_guest_state: test
+initialization_preserves_unrelated_native_sp: test
+initialization_sets_empty_stack_registers_and_exact_running_metadata: test
+initializes_frame_budget_before_execution: test
+reinitialization_discards_logical_stack_liveness_and_restores_abi_state: test
+
+5 tests, 0 benchmarks
+first_slot_has_exact_little_endian_limb_encoding: test
+invalid_stack_slots_are_rejected: test
+last_stack_slot_is_valid: test
+repeated_word_reads_and_writes_are_deterministic: test
+word_io_preserves_stack_registers_and_metadata: test
+words_round_trip_across_all_four_limbs: test
+writing_a_slot_overwrites_its_prior_word: test
+
+7 tests, 0 benchmarks
+failed_execution_cannot_produce_a_guest_result: test
+intermediate_boundary_cannot_authorize_terminal_metadata: test
+rejects_inconsistent_frame_gas: test
+retrieval_rejects_a_changed_live_stack_base: test
+retrieval_rejects_invalid_metadata_and_live_s1_mismatch: test
+rv64_can_publish_a_normal_empty_stack_result: test
+rv64_published_guest_exception_is_not_an_emulator_failure: test
+rv64_publishes_and_host_retrieves_a_normal_one_word_result: test
+
+8 tests, 0 benchmarks
+guest_sub_links_both_exit_paths_and_has_deterministic_instruction_counts: test
+guest_sub_publishes_the_rv64_computed_result: test
+guest_sub_underflow_publishes_an_unchanged_stack_and_s1: test
+
+3 tests, 0 benchmarks
+independent_frames_release_native_workers: test
+
+1 test, 0 benchmarks
+mstore_cli_reports_capacity_as_a_host_error: test
+mstore_equality_and_continuation: test
+mstore_static_depth_and_full_width_precedence: test
+
+3 tests, 0 benchmarks
+empty_pop_publishes_underflow_without_changing_s1_or_live_words: test
+pop_after_stop_is_unreachable: test
+pop_programs_update_only_the_live_stack_extent: test
+
+3 tests, 0 benchmarks
+bytecode_push1_and_add_programs_execute_as_one_linked_rv64_program: test
+bytecode_push1_and_sub_programs_execute_as_one_linked_rv64_program: test
+bytecode_push1_programs_execute_in_one_rv64_run: test
+compiled_add_underflow_publishes_terminal_metadata_without_mutating_stack: test
+compiled_sub_underflow_publishes_terminal_metadata_without_mutating_stack: test
+complete_and_truncated_push2_share_the_push32_image_layout: test
+explicit_stop_does_not_execute_trailing_bytecode: test
+explicit_stop_preserves_guest_state_and_uses_the_shared_normal_publisher: test
+linked_program_has_no_fallthrough_to_handlers_or_unpatched_trampoline: test
+one_push1_produces_one_stack_word_and_publishes_s1: test
+overflow_in_first_or_later_push1_is_exceptional_without_overflowing_write: test
+push1_execution_uses_the_compiled_bytecode_image: test
+repeated_push1_46_eof_completes_normally: test
+repeated_push1_46_stop_completes_normally: test
+repeated_push1_47_eof_completes_normally: test
+repeated_push1_47_eof_full_stack_publishes_overflow: test
+repeated_push1_47_stop_completes_normally: test
+repeated_push1_47_stop_full_stack_publishes_overflow: test
+truncated_push1_zero_pads_missing_immediate: test
+two_and_three_push1_operations_preserve_insertion_order_in_one_run: test
+zero_and_maximum_push1_immediates_are_guest_stack_words: test
+
+21 tests, 0 benchmarks
+empty_return_ignores_full_width_offset_and_retires_both_words: test
+return_cli_reports_owned_bytes_and_distinguishes_each_terminal_class: test
+return_cuts_execution_decode_at_opcode_boundary: test
+return_expands_and_copies_exact_bytes: test
+
+4 tests, 0 benchmarks
+benchmark::tests::guest_benchmark_reports_observed_components_and_is_deterministic: test
+benchmark::tests::json_evidence_is_deterministic_and_metrics_are_complete: test
+
+2 tests, 0 benchmarks
+0 tests, 0 benchmarks
+every_corpus_id_runs_once: test
+v01_stop: test
+v02_stop_before_gas: test
+v03_empty: test
+v04_push_below_cost: test
+v05_push_at_cost: test
+v06_push_excess_at_eof: test
+v07_truncated_push: test
+v08_pop_below_cost: test
+v09_pop_at_cost: test
+v10_pop_excess: test
+v11_pop_empty_below_cost: test
+v12_dup1_below_cost: test
+v13_dup1_at_cost: test
+v14_dup1_excess: test
+v15_dup1_empty_at_cost: test
+v16_add_below_cost: test
+v17_add_at_cost: test
+v18_add_excess: test
+v19_add_empty_zero_gas: test
+v20_add_empty_below_cost: test
+v21_add_empty_at_cost: test
+v22_add_one_operand: test
+v23_sub_below_cost: test
+v24_sub_at_cost: test
+v25_sub_excess: test
+v26_gas_zero_budget: test
+v27_gas_below_cost: test
+v28_gas_at_cost: test
+v29_repeated_gas: test
+v30_gas_max_budget: test
+v31_gas_unsigned_boundary: test
+v32_full_stack_below_cost: test
+v33_full_stack_at_cost: test
+v34_full_stack_gas_below_cost: test
+v35_full_stack_gas_at_cost: test
+v36_full_stack_dup1: test
+v37_mixed_gas_at_eof: test
+
+38 tests, 0 benchmarks
+profile_d_deploys_and_reads_the_mint_in_cancun: test
+
+1 test, 0 benchmarks
+combined_arithmetic_memory_cancun_dataflow: test
+combined_indexed_stack_arithmetic_memory_dataflow: test
+combined_word_memory_dataflow_and_exception_precedence: test
+comparison_bitwise_memory_dataflow_and_prior_effects: test
+frame_and_expansion_thresholds: test
+indexed_dup_memory_dataflow_and_prior_effects: test
+indexed_swap_memory_dataflow_and_prior_effects: test
+mload_composes_with_return_gas_and_word_operations: test
+mload_expands_zero_memory_at_the_exact_gas_boundary: test
+mload_preserves_charge_first_underflow_precedence: test
+mload_reads_big_endian_bytes_from_unaligned_memory: test
+mload_reads_zeroed_memory_after_a_prior_frame_wrote_memory: test
+mload_reconstructs_all_four_big_endian_stack_limbs: test
+mload_rounds_unaligned_exclusive_ends_to_memory_words: test
+mload_uses_full_width_offsets_without_wrapping: test
+operand_errors_and_terminal_boundaries: test
+unaligned_byte_order_overlap_and_return_slices: test
+
+17 tests, 0 benchmarks
+capture_canonical_observations: test
+
+1 test, 0 benchmarks
+combined_indexed_stack_all_encodings: test
+combined_indexed_stack_pop_and_gas_successors: test
+dup_family_admits_every_index: test
+dup_family_boundary_matrix: test
+dup_family_mixed_successors: test
+indexed_stack_reference_matrix: test
+swap_family_admits_every_index: test
+swap_family_boundary_matrix: test
+swap_family_identity_and_successors: test
+
+9 tests, 0 benchmarks
+mstore_cancun_byte_order_overlap_and_zero_gaps: test
+mstore_cancun_thresholds_and_failure_precedence: test
+
+2 tests, 0 benchmarks
+all_push32_truncations_right_pad_at_eof: test
+intermediate_push_charges_before_checking_stack_capacity: test
+intermediate_push_truncations_right_pad_at_eof: test
+intermediate_push_widths_compose_across_limb_boundaries: test
+push0_charges_two_before_checking_stack_capacity: test
+push0_pushes_zero_and_preserves_adjacent_instruction_boundaries: test
+push32_composes_with_stop_eof_and_mixed_successors: test
+push32_frames_cover_gas_and_capacity_boundaries: test
+push32_materializes_rf033_constants_in_every_limb: test
+
+9 tests, 0 benchmarks
+push32_migrated_directed: test
+push32_migrated_full_width: test
+push32_migrated_random: test
+
+3 tests, 0 benchmarks
+directed_rc_programs_match_revm_cancun: test
+revm_43_dup1_empty_stack_reports_stack_overflow_not_underflow: test
+seeded_generator_is_deterministic_and_stack_aware: test
+seeded_random_rc_programs_match_revm_cancun: test
+
+4 tests, 0 benchmarks
+canonical_directed_arithmetic_matches_complete_revm_frames: test
+canonical_sample_matches_complete_revm_frame: test
+canonical_seeded_random_arithmetic_matches_complete_revm_frames: test
+evm_add_matches_rv64: test
+evm_sub_matches_rv64: test
+evm_sub_pushes_b_before_a: test
+revm_reference_uses_cancun_and_reports_execution_errors: test
+
+7 tests, 0 benchmarks
+sub_uses_evm_top_first_order_confirmed_by_revm: test
+
+1 test, 0 benchmarks
+comparison_bitwise_admission: test
+comparison_bitwise_differential: test
+comparison_bitwise_gas_successor_and_retired_slot_reuse: test
+comparison_bitwise_prefixed_eels_rows: test
+word_eels_vectors: test
+word_reference_matrix: test
+
+6 tests, 0 benchmarks
+0 tests, 0 benchmarks
+rv64_assembler_result: test
+
+1 test, 0 benchmarks
+measure_symbolic_guest_capacity: test
+
+1 test, 0 benchmarks
+assembled_jal_destinations: test
+assembled_nearby_and_relaxed_branches: test
+branch_machine_words: test
+jal_machine_words: test
+rejects_invalid_control_transfers: test
+rejects_missing_jal_sign_bit_and_address_wraparound: test
+
+6 tests, 0 benchmarks
+first_push_takes_the_distant_overflow_jump: test
+long_range_layouts_execute_normally: test
+
+2 tests, 0 benchmarks
+arithmetic_across_limbs_and_standalone_core_hashes: test
+elementary_mixed_programs: test
+experimental_layout_rejects_a_wrong_unreachable_publisher_body: test
+label_inventory_rejects_duplicate_names: test
+normal_only_and_push_production_inventories: test
+production_layout_rejects_an_unexpected_label_alias: test
+repeated_fragments_at_eof_and_stop: test
+underflow_and_overflow_publishers: test
+
+8 tests, 0 benchmarks
+named_symbol_errors: test
+symbolic_conditional_branch_relaxation: test
+symbolic_jal_alignment: test
+symbolic_jal_backward: test
+symbolic_jal_forward: test
+symbolic_jal_signed_boundaries: test
+
+6 tests, 0 benchmarks
+one_push1: test
+repeated_push1_with_distinct_immediates: test
+two_push1_specimen: test
+
+3 tests, 0 benchmarks
+0 tests, 0 benchmarks
+0 tests, 0 benchmarks
+0 tests, 0 benchmarks
+0 tests, 0 benchmarks

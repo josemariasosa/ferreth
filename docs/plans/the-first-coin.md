@@ -30,6 +30,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 
 ## Architecture checkpoints
 
+- Before Frame Inputs and The Labyrinth, review the [compiler architectural housekeeping findings and proposed checkpoints](../research/compiler-housekeeping.md#implications-for-ferreth--proposed-qualification-checkpoints). The maintainer approved grouped checkpoints A (H1–H3), B (H4–H5), C (H6a–H6b), and D (H7–H9). Only A may proceed before the next maintainer review. No intermediate publication is authorized.
 - Review memory, frame publication and execution bounds together before expanding control flow or adopting a variable-length copy implementation that revisits physical PCs. Qualify the first looping slice and revisit the bounds before relying on them for copying. See the [ordering rationale](#roadmap-ordering-and-copy-dependency).
 - Review persistence, gas settlement and rollback after the first stateful slice, before full deployment. If stateless Cancun frames are already useful and stateful work needs more time, consider an intermediate release.
 - Review actual conformance and limitations before publication. Use these checkpoints to adjust the engineering sequence as evidence changes.
