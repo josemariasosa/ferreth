@@ -5,17 +5,13 @@ mod mload;
 mod mstore;
 mod word;
 
-use crate::{
-    compiler::{
-        OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
-        PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
-    },
-    evm::opcodes::push_width,
-    DecodedInstruction, WordOp,
-};
+use crate::{evm::opcodes::push_width, DecodedInstruction, WordOp};
 
 use super::{
-    guest::{GuestTerminalRoute, GUEST_STATE_ENCODED_SIZE},
+    guest::{
+        GuestTerminalRoute, GUEST_STATE_ENCODED_SIZE, OUT_OF_GAS_EXCEPTION_CODE,
+        PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE, PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
+    },
     memory::{
         validate_evm_stack_layout, validate_generated_code, EvmMemoryWindow, LayoutError, ENTRY_PC,
         METADATA_REGION, RV64_INSTRUCTION_SIZE,

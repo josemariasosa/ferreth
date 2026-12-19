@@ -1,10 +1,9 @@
 use std::fmt::Write;
 
-use super::{
-    OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
+use crate::rv64::guest::{
+    GuestExecutionStatus, OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
     PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
 };
-use crate::rv64::guest::GuestExecutionStatus;
 
 #[derive(Clone, Copy)]
 pub(super) enum Publisher {

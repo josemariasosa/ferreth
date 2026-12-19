@@ -18,11 +18,13 @@ pub(crate) mod symbolic;
 use publisher::Publisher;
 
 /// ADR-002 guest exception code for EVM stack overflow.
-pub const PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE: u64 = 1;
+pub const PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE: u64 =
+    crate::rv64::guest::PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE;
 /// ADR-002 guest exception code for EVM stack underflow.
-pub const PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE: u64 = 2;
+pub const PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE: u64 =
+    crate::rv64::guest::PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE;
 /// ADR-002 guest exception code for insufficient frame gas.
-pub const OUT_OF_GAS_EXCEPTION_CODE: u64 = 3;
+pub const OUT_OF_GAS_EXCEPTION_CODE: u64 = crate::rv64::guest::OUT_OF_GAS_EXCEPTION_CODE;
 
 /// A linked RV64 program made from the supported guest operations.
 #[derive(Debug, Clone, PartialEq, Eq)]

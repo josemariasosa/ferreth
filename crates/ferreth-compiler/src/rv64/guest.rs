@@ -16,6 +16,13 @@ use super::{
     },
 };
 
+/// ADR-002 guest exception code for EVM stack overflow.
+pub(crate) const PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE: u64 = 1;
+/// ADR-002 guest exception code for EVM stack underflow.
+pub(crate) const PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE: u64 = 2;
+/// ADR-002 guest exception code for insufficient frame gas.
+pub(crate) const OUT_OF_GAS_EXCEPTION_CODE: u64 = 3;
+
 /// Offset of the `status` field in the guest result record.
 pub const GUEST_METADATA_STATUS_OFFSET: usize = 0x00;
 /// Offset of the `exception_code` field in the guest result record.
@@ -466,7 +473,12 @@ impl GuestMetadata {
             return Err(GuestMetadataError::ExitBoundaryNotVerified);
         }
         if self.status == GuestExecutionStatus::GuestException
-            && !matches!(self.exception_code, 1..=3)
+            && !matches!(
+                self.exception_code,
+                PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE
+                    | PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE
+                    | OUT_OF_GAS_EXCEPTION_CODE
+            )
         {
             return Err(GuestMetadataError::UnknownExceptionCode(
                 self.exception_code,
