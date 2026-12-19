@@ -1,6 +1,6 @@
 # Ferreth v0.3.0 — The First Coin
 
-Status — living roadmap, updated 2026-12-19. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) completed Checkpoints 1–3 with maintainer acceptance and has closed Checkpoint 4 after independent review and maintainer acceptance. The maintainer authorized an independent MLOAD increment; its candidate is being qualified for independent review. Frame Inputs and all proposed ABI changes are deferred and unauthorized.
+Status — living roadmap, updated 2026-12-19. First Memory and the Indexed Stack increment are accepted within their qualified experimental scope. Indexed Stack acceptance, publication and native Linux qualification completed on December 17 (Mexico City time). The [remaining The Word plan](#remaining-the-word-implementation-and-qualification-plan) completed Checkpoints 1–3 with maintainer acceptance and has closed Checkpoint 4 after independent review and maintainer acceptance. The MLOAD-only source candidate `8308faad5c3231356b7b88d2a2304f5da44e89d0` has independent closure approval and maintainer acceptance; publication to `main` and its native Linux arm64 qualification remain to be completed. Frame Inputs and all proposed ABI changes are deferred and unauthorized.
 Combined The Word is accepted and closed at candidate
 `4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45`, following independent
 APPROVE with zero findings. Native Linux arm64 CI run `50358498712`
@@ -20,7 +20,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
 | 1 — The Word | **Accepted and closed.** `PUSH0`–`PUSH32`, `DUP1`–`DUP16`, `SWAP1`–`SWAP16`, comparison, bitwise and shift support compose under the accepted experimental scope. Combined candidate `4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45` passed independent review and native Linux arm64 qualification. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames matched Cancun EELS, and the combined regressions preserved prior memory and guest fault operands. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) · [Combined acceptance](../bitacora/2026-12-18.md#the-word-final-acceptance) |
-| 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. The maintainer authorized MLOAD as a separate increment under the accepted straight-line bound. Frame Inputs and all ABI changes are deferred and unauthorized; REVERT remains separate. | MLOAD expands and reads zero-initialized memory with exact gas, byte order, capacity precedence, settled faults and independently verified code. The current candidate awaits independent review and maintainer acceptance. [MLOAD-only increment](#mload-only-increment) |
+| 2 — The Memory | First Memory (`MSTORE`, `RETURN`) is accepted. The maintainer authorized MLOAD as a separate increment under the accepted straight-line bound. Frame Inputs and all ABI changes are deferred and unauthorized; REVERT remains separate. | Accepted source candidate `8308faad5c3231356b7b88d2a2304f5da44e89d0` expands and reads zero-initialized memory with exact gas, byte order, capacity precedence, settled faults and independently verified code. Publish to `main` to obtain the pending native Linux arm64 qualification. [MLOAD-only increment](#mload-only-increment) |
 | 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
 | 5 — The Ledger | Establish state ownership and commit/rollback before adding storage and logs. Cover Cancun warmth, dynamic charges, and refunds as required. | A successful frame persists its effects. A reverted frame discards writes and logs and preserves unused gas. |
@@ -1018,17 +1018,17 @@ separately gated.
 ## MLOAD-only increment
 
 Status — The maintainer authorized independent MLOAD implementation on
-2026-12-19. The candidate implements only opcode `0x51`; focused REVM/EELS
+2026-12-19. Candidate `8308faad5c3231356b7b88d2a2304f5da44e89d0`
+implements only opcode `0x51`; focused REVM/EELS
 references, RED evidence, integration regressions, and exact final-image
 verification are recorded in the [memory architecture research](../research/first-memory-architecture.md#mload-only-implementation-and-qualification).
 The candidate passed the established Darwin arm64 qualification (424 passed,
 0 failed, 8 ignored across 45 targets) plus strict Clippy, rustdoc, Wasm
-compiler-library, formatting and whitespace checks. A follow-up review
-APPROVED with no blocking defects; its medium verification gap and three low
-follow-ups are addressed in the research record. The local candidate is
-frozen for independent closure review. Native Linux arm64 qualification and
-maintainer acceptance remain outstanding; publication requires explicit
-maintainer acceptance.
+compiler-library, formatting and whitespace checks. Adversarial review and
+exact-SHA closure review APPROVED; all one medium and five low findings are
+dispositioned in the research record. The maintainer accepted this exact
+source SHA. Publication to `main` is authorized and will trigger the pending
+native Linux arm64 workflow qualification.
 
 ### Scope and acceptance
 
@@ -1045,9 +1045,10 @@ maintainer acceptance.
   composition with `RETURN`, `GAS` and existing word operations.
 - The established workspace suite (424 passed, 0 failed, 8 ignored across 45
   targets), formatting, Clippy, rustdoc and Wasm compiler-library check pass
-  on Darwin arm64. The follow-up review's findings are addressed and
-  independent closure review is pending. Native Linux arm64 qualification
-  remains outstanding. Publication remains gated on maintainer acceptance.
+  on Darwin arm64. Independent closure review and maintainer acceptance are
+  complete for source SHA `8308faad5c3231356b7b88d2a2304f5da44e89d0`.
+  Publication is authorized; native Linux arm64 qualification is pending
+  through the `main` push workflow.
 
 Frame Inputs (`CALLER`, `CALLVALUE`, `CALLDATASIZE`, `CALLDATALOAD`) and
 all proposed metadata, memory-partition or public-API changes are explicitly

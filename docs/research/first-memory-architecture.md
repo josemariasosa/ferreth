@@ -1692,11 +1692,13 @@ Status and authority — The maintainer authorized MLOAD as an independent
 implementation increment on 2026-12-19. This supersedes the earlier combined
 Frame Inputs + MLOAD work sequence: Frame Inputs and every proposed guest ABI,
 memory-partition or public-API change are deferred and explicitly unauthorized.
-The MLOAD-only candidate is implemented and has passed local qualification.
-Follow-up review items have been addressed; the local candidate is being
-frozen for independent closure review. Publication remains gated on maintainer
-acceptance. The historical proposal above is retained as planning evidence,
-not authority for the deferred work.
+MLOAD-only source candidate
+`8308faad5c3231356b7b88d2a2304f5da44e89d0` passed local qualification and
+independent closure review; the maintainer accepted that exact source
+candidate. All review findings are reconciled below. The source remains
+unchanged. Publication to `main` is authorized and will trigger the remaining
+native Linux arm64 qualification. The historical proposal above is retained
+as planning evidence, not authority for the deferred work.
 
 ### Question and scope
 
@@ -1806,9 +1808,12 @@ large memory range.
 The canonical frame path creates a new `RvemuExecutor` in
 [`execute_program`](../../crates/ferreth-compiler/src/orchestrator.rs) for
 each execution. The adapter constructs a new `Emulator::new_headless()`, and
-the lockfile-pinned backend at `552f7f9ca0894bedaa683d220bb20a0ce3606c41`
-constructs a new `Bus` and `Dram`; `Dram::new` allocates
-`vec![0; DRAM_SIZE]`, and loading code replaces only the image prefix.
+the Cargo.lock-pinned backend at
+`552f7f9ca0894bedaa683d220bb20a0ce3606c41` constructs `Dram::new`;
+that implementation allocates `vec![0; DRAM_SIZE as usize]`. This directly
+confirms fresh-zero backing for the accepted canonical frame contract; the
+pinned source does not contradict it. `Dram::initialize` replaces the binary
+prefix in that allocation, leaving the rest zero-initialized.
 [Pinned `Emulator::new_headless`](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/emulator.rs) ·
 [pinned `Dram::new`](https://github.com/josemariasosa/ferrum-rv/blob/552f7f9ca0894bedaa683d220bb20a0ce3606c41/src/dram.rs) ·
 [workspace lockfile](../../Cargo.lock).
@@ -1833,8 +1838,10 @@ isolation through the canonical API without changing the guest ABI.
 | Four-limb MLOAD and composition with MSTORE, RETURN, GAS, ADD, DUP1 and EQ | Focused REVM/Ferreth integration regressions pass; EELS cross-checks available stack/gas observations. |
 | Established workspace suite | Complete on Darwin arm64: 424 passed, 0 failed and 8 ignored across 45 test targets. |
 | Formatting, strict Clippy, workspace rustdoc and Wasm compiler-library check | Complete; all passed with warnings denied where applicable. |
-| Follow-up review | APPROVE; no blocking defects. One medium verification gap and three low-severity follow-ups are disposed below; independent closure review remains pending. |
-| Independent closure review and maintainer acceptance/publication | Pending; publication remains gated on explicit maintainer acceptance. |
+| Adversarial independent review | APPROVE; no blocking defects. One medium verification gap and four low-severity follow-ups are disposed below. |
+| Independent closure review | APPROVE for exact source SHA `8308faad5c3231356b7b88d2a2304f5da44e89d0`; no new blocking or medium findings. Its low documentation-status finding is closed below. |
+| Maintainer acceptance | Accepted for source SHA `8308faad5c3231356b7b88d2a2304f5da44e89d0`. |
+| Native Linux arm64 CI and publication | Pending; CI is triggered by publishing to `main`. |
 
 Final qualification ran with `rustc 1.98.1 (48a229cea 2026-09-01)` and
 `cargo 1.98.1 (797e8a9bc 2026-08-05)` on Darwin arm64, at baseline
@@ -1856,20 +1863,26 @@ three compiler/image/capacity cases passed. The two existing replay-subset
 fixtures were updated only to keep explicitly rejecting MLOAD as outside
 their scope; no MLOAD execution or coverage was added there. Strict all-target
 Clippy, rustdoc, Wasm compiler-library, formatting and whitespace checks all
-passed. Native Linux arm64 qualification remains outstanding.
+passed. The exact candidate SHA is maintainer-accepted; publication to
+`main` and native Linux arm64 qualification remain outstanding.
 
 ### Review finding dispositions and original RED reproduction
 
-The maintainer-reported follow-up review returned APPROVE with no blocking
-defects. The earlier independent review had reported no findings; the
-follow-up findings and their dispositions are:
+The initial read-only review reported no findings on its worktree snapshot.
+The subsequent adversarial review returned APPROVE with no blocking defects,
+one medium and four low findings. Closure review returned APPROVE for exact
+source SHA `8308faad5c3231356b7b88d2a2304f5da44e89d0`, with no new blocking or
+medium finding and one low documentation-status follow-up. The maintainer
+accepted that source SHA. Every finding and disposition is recorded here:
 
 | Severity / finding | Classification | Disposition |
 |---|---|---|
 | Medium — canonical fresh-zero frame memory was an assumption without a frame-isolation regression. | Verification gap; source behavior is correct. | Pinned source tracing establishes a fresh executor and zeroed DRAM per canonical frame. Added the sequential dirty-writer/zero-reader regression above. Manual reuse through `initialize_guest_state` remains intentionally different and is documented. |
 | Low — MLOAD verifier expressed memory base as `EVM_STACK_SIZE`, unlike the MSTORE verifier's `EVM_STACK_REGION.size()`. | Verification-contract inconsistency, not an observed behavior defect; both evaluate to 32 KiB under the validated layout. | MLOAD verifier now derives the base from `EVM_STACK_REGION.size()`, matching MSTORE's independent contract. |
 | Low — no named semantic mutations for MLOAD limb selection and shifts. | Targeted-verification gap; the existing whole-image mutation sweep already rejected changed words. | Added explicit verifier mutations changing the first source-byte offset from 24 to 16 and the first shift from 56 to 55; both are rejected. |
+| Low — earlier review record called the review complete without findings, while that review had used cached Clippy and had not run the full workspace. | Evidence/reporting gap, not an implementation defect. | The adversarial findings are recorded above. Closure review of exact SHA `8308faad5c3231356b7b88d2a2304f5da44e89d0` reran the full workspace, fresh all-target Clippy and rustdoc successfully; this task also reran local qualification. |
 | Low — the initial unsupported-opcode RED result was not repeated from an isolated worktree. | Reproducibility-evidence gap, not an implementation defect. | Repeated the four original probes in a detached worktree at `4b2ce04449a2360c8dc3ae706300e96f968e682a`; no production files were changed in that worktree. |
+| Low — closure-review status still said independent review was pending. | Stale documentation, not a code defect. | Updated this status to APPROVE for the exact accepted SHA and recorded maintainer acceptance. Publication is authorized; native Linux qualification follows the `main` push. |
 
 **Accepted limitation.** Calling `initialize_guest_state` again on a manually
 reused low-level executor does not clear the EVM-memory window. Canonical
