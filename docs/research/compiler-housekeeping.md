@@ -1,6 +1,6 @@
 # Compiler architectural housekeeping before Frame Inputs and The Labyrinth
 
-Status and baseline — Source and dependency review, 2026-12-19. Maintainer accepted Checkpoint A and authorized B. Checkpoint B is implemented and locally qualified, pending maintainer review before C. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
+Status and baseline — Source and dependency review, 2026-12-19. Maintainer accepted Checkpoints A and B and authorized C. Checkpoint C is implemented and locally qualified, pending maintainer review before D. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
 
 ## Recommended disposition
 
@@ -445,3 +445,127 @@ Darwin arm64, Rust/Cargo 1.98.1 and DTC 1.8.1. Cargo.lock SHA-256 `af5d159ed8de9
 Raw outputs and command logs are retained in `/tmp/ferreth-housekeeping.77IzQa/checkpoint-b`, with the unchanged [tracked baseline and reproducible capture procedure](../../research/compiler-housekeeping/README.md). The separate capacity opt-ins remain scheduled for C and D. The exact reservation and far-publisher regressions ran in both the focused and grouped suites, and the Ghost snapshot includes the earlier capacity boundary images. The default workspace suite exercises the existing pinned-reference regressions. No new standalone EELS reference experiment, optional endurance campaign or historical AUD-008 laboratory replay was warranted by H4–H5. Linux arm64 qualification remains pending the combined and separately authorized publication/qualification gate. Wasm runtime is unqualified.
 
 **Maintainer review gate:** A is accepted. B (RF-061–062) is implemented and locally qualified at exact source SHA `3b729c946c6b2ca8b9cfe176a7c0954c6f2cd931`. C–D remain gated. The next proposed action after maintainer acceptance is H6a, extraction of declarations and lowering. No publication or further implementation has been authorized at this review boundary.
+
+## Checkpoint C — compiler-stage separation
+
+The maintainer accepted Checkpoint B at exact source `3b729c946c6b2ca8b9cfe176a7c0954c6f2cd931` within its qualified scope and authorized H6a–H6b. The implementation remains scoped to RF-060. Checkpoint D and publication are unauthorized. C source candidate `129f0fdee6cbf8954bfce0646ace7d541e92d8c6`, tree `7a3e425896979ccbe82a6a9b097e7b4b8b588204`.
+
+### Resulting boundaries
+
+```text
+compiler.rs
+└── compiler/
+    ├── publisher.rs
+    ├── symbolic.rs                # Compilation coordinator and test fixture adapters
+    └── symbolic/
+        ├── fragment.rs            # Existing source and transfer declaration records
+        ├── lowering.rs            # Opcode dispatch and deterministic symbols
+        ├── composition.rs         # Inventory, source projection, and assembly
+        ├── binding.rs             # Resolved sites, independent checks, artifact construction
+        ├── tests.rs               # Same test namespace and bodies
+        └── tests/                 # Existing unchanged nested test modules
+```
+
+The coordinator is 83 lines, including imports and test-only fixture adapters. Fragment fields are visible only within the existing symbolic module subtree. Existing crate-private record constructors and reexports preserve generator imports. `PublisherRole` remains defined at `compiler/publisher.rs`; `Transfer`, `Fragment` and `VerifiedImage` remain defined in the independent verifier. No compiler-public types or paths changed.
+
+`compile_for_window` still validates the selected memory window, decodes the requested input, then derives the independent verification expectation through `Fragment::from_decoded` using the decoded operation and original bytecode. This happens before lowering. Production composition receives that descriptor iterator explicitly. The `fixed_layout` field remains `cfg(test)` and the synthetic test fixture helpers still use it through their original paths. No generated declaration can replace the production expectation.
+
+Lowering still creates the same deterministic occurrence-based continuation names, opcode dispatch, PUSH immediate padding, STOP body and transfer declarations. Composition still detects duplicate entries, sorts and deduplicates publisher inventory with Normal always present, emits source in original order, calculates one encoded word per non-label instruction line, checks reservation, then assembles once. It invokes binding and checks projected versus actual size only after binding, preserving error precedence. Binding still checks actual assembler base and length, resolves publisher and fragment labels, walks fragments backwards from Normal, checks each declared transfer's ownership bounds and resolves its target. It verifies declared transfers against encoded words and then invokes `VerifiedImage::new` with the independent expectation, actual publisher PCs and selected window. It retains the resident publisher counts and constructs the existing `CompiledRv64Program`. The independent verifier and its literal instruction, publisher, layout, graph and window checks are byte-identical to B. No new IR, CFG or execution model was introduced.
+
+### Individual local commits and focused qualification
+
+**H6a — extract fragment declarations and lowering.** `575f526fe5f7555ed633769a324e9d0e12980e21`. Moved the three fragment records and constructor to `fragment.rs`, changing fragment field visibility to `pub(super)`, and `lower_decoded`/`stop_fragment` to `lowering.rs` with `pub(super)` visibility. Coordinator, composition/binding and lowering bodies match B exactly. Existing qualified test imports were adjusted, with no test-body changes. Initial symbolic run passed with one unused test-root gas-generator import warning (a nested test already imported it). Removed the unused import and repeated the symbolic suite with the same result, then strict compiler all-target Clippy passed.
+
+| Command | Observed focused result |
+| --- | --- |
+| `cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests:: -- --test-threads=1` | 76 passed, 0 failed, four existing capacity opt-ins ignored; repeated after import correction (76/0/4). |
+| `cargo test --frozen -p ferreth-compiler --lib evm::decoder::tests:: -- --test-threads=1` | 9 passed. |
+| `cargo test --frozen -p ferreth-compiler --lib evm::disassembler::tests:: -- --test-threads=1` | 8 passed. |
+| `cargo test --frozen -p ferreth-conformance --test push32_boundaries --test push32_conformance --test indexed_stack_conformance --test word_conformance -- --test-threads=1` | 27 passed in four targets (9/9/3/6). |
+| `cargo clippy --frozen -p ferreth-compiler --all-targets -- -D warnings` | Pass. |
+| Public-client matrix capture and raw comparison | 215 specimens, 1,894 exact files, manifest and raw records match the frozen MLOAD baseline. |
+
+120 unique focused tests passed, 0 failed. Four capacity probes were qualified explicitly in H6b.
+
+**H6b — separate composition and final-image binding.** `129f0fdee6cbf8954bfce0646ace7d541e92d8c6`. Moved `compose_for_window`, `publisher_inventory`, `emit` and `assemble_image` into `composition.rs`, and `bind_program` and `transfer_site_pc` into `binding.rs`. The coordinator and test-only adapters remain in `symbolic.rs`. Only their imports and function visibility changed. Exact source comparison confirmed moved composition and binding bodies, coordinator and fixture adapters identical to H6a after accounting for `pub(super)` and formatter wrapping of the transfer-site function declaration. Test code after imports is byte-identical to B. Verifier implementation, publisher implementation, opcode emitters and public compiler facade are identical to B.
+
+| Command | Observed focused result |
+| --- | --- |
+| `cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests:: -- --test-threads=1` | 76 passed, 0 failed, four existing opt-ins ignored. Includes coherent declaration/image mutation, transfer-site ownership, exact layout, error precedence, and long reservation witnesses. |
+| `cargo test --frozen -p ferreth-compiler --lib rv64::verify::tests:: -- --test-threads=1` | 30 passed, 0 failed. |
+| Four canonical capacity opt-ins and historical linking-spike capacity probe (exact commands below) | Five passed, 0 failed. Each selected one test. |
+| `python3 research/ghost-of-ro/compare.py --expected research/compiler-housekeeping/ghost-baseline.tsv` | 63 expected, 63 actual, 0 differences. |
+| Public-client capture and raw comparison | 215 specimens, 1,894 exact files, manifest and raw records match MLOAD. |
+
+111 focused symbolic/verifier/capacity tests passed, plus the separate Ghost observation test and capture. The four capacity tests excluded by the ordinary symbolic suite passed explicitly. Earlier accepted test names and bodies remain intact. The accepted historical image and publisher evidence is maintained.
+
+### Capacity and error-precedence observations
+
+The five explicit probes executed on the H6b source candidate and retained their qualified test selectors. All returned exit 0. The actual outputs include the expected reservation, relocation and label-limit rejections, and reachable distant OOG, underflow and overflow publishers. The following are selected observed boundaries; Raw probe outputs are retained in the local scratch evidence directory with the SHA-256 inventory below.
+
+| Probe | Last accepted canonical layout (EOF / STOP) | Next/rejection witness |
+| --- | --- | --- |
+| GAS | 13,795 / 13,795, 1,048,536 / 1,048,540 bytes | 13,796 reservation rejection; 13,797 raw `BranchOutOfRange`, canonical layout rejection. Gas 0 reaches OOG in 6+10 RV64 steps. |
+| PUSH1 | 13,795 / 13,795, 1,048,536 / 1,048,540 bytes | 13,796 raw assembly succeeds, layout rejected at 1,048,612 / 1,048,616 bytes; 13,797 raw relocation rejection. |
+| POP | 21,842 / 21,842, 1,048,532 / 1,048,536 bytes | 21,843 layout rejection, 21,845 raw JAL range rejection, 33,333 EOF exceeds 100,000 label limit. |
+| DUP1 | 10,921 / 10,920, 1,048,572 / 1,048,480 bytes | STOP 10,921 measures 1,048,576 bytes and is rejected; 10,922 raw relocation rejection. Full stack and underflow select distinct publishers. |
+| PUSH32 repeated | 4,227 / 4,227, 1,048,412 / 1,048,416 bytes | 4,228 layout rejection. Budget 0 sees OOG; budget 3,079 sees full-stack overflow. |
+| PUSH32 mixed | 1,048 / 1,048, 1,048,156 / 1,048,160 bytes | 1,049 layout rejection. Budget 22,008 completes with zero remaining gas; EOF/STOP 244,193/244,194 RV64 steps. |
+| Historical linking-spike | Unmetered symbolic PUSH1 23,829 at 1,048,536 bytes; POP 33,332 at 533,404 bytes | Next PUSH1 layout rejected, next POP hits label exhaustion. This remains a historical assembler probe distinct from current metered compiler limits. |
+
+The POP/DUP1 capacity probe also reproduced the historical signed immediate overflows at POP count 124 (`2048`) and DUP1 count 32 (`2068`), and current ADD/SUB 5,139 EOF/STOP accepted, 5,140 rejected. Exact current reservation was reached by the combined-word witness (262,143 encoded words) and one extra rejected. The production tests `capacity_check_preserves_decode_error`, `capacity_check_preserves_unresolved_link_target`, `declaration_site_must_belong_to_its_fragment` and `matching_pop_continuation_cannot_skip_the_next_fragment` passed with the full symbolic suite. Independent verifier per-word and coherent mutation suites passed. These observations and exact source comparison support the existing precedence and ownership contracts within this domain.
+
+```sh
+cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::gas::gas_capacity_boundary -- --ignored --exact --nocapture --test-threads=1
+cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::pop_dup1::pop_dup1_capacity_probe -- --ignored --exact --nocapture --test-threads=1
+cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::push1_capacity_boundary -- --ignored --exact --nocapture --test-threads=1
+cargo test --frozen -p ferreth-compiler --lib compiler::symbolic::tests::push32::push32_capacity_boundary -- --ignored --exact --nocapture --test-threads=1
+cargo test --frozen -p ferreth-linking-spike --test capacity_probe -- --ignored --nocapture --test-threads=1
+```
+
+### C source review
+
+`git diff --numstat fb7f7f2 129f0fd`:
+
+| Path under `crates/ferreth-compiler/src/` | Added | Removed |
+| --- | ---: | ---: |
+| `compiler/symbolic.rs` | 14 | 375 |
+| `compiler/symbolic/fragment.rs` | 54 | 0 |
+| `compiler/symbolic/lowering.rs` | 133 | 0 |
+| `compiler/symbolic/composition.rs` | 86 | 0 |
+| `compiler/symbolic/binding.rs` | 137 | 0 |
+| `compiler/symbolic/tests.rs` | 20 | 4 |
+| Total | 444 | 379 |
+
+Capacity raw stdout SHA-256 checksums:
+
+```text
+1c544abc4b2a2650e2dc033bc89cdd19b3fc5099961d45bf8772f92b70104a0d  h6b-capacity-gas.stdout
+723c9e215867713c06096d1a1e3e8fb1b1923b106bf9dd8c18cd638b78a1af6e  h6b-capacity-historical.stdout
+d3d0a4f4c65ff0ae2c6fa693fe1ca47c2998ad14a6dd385fa085799b5ddc6163  h6b-capacity-pop-dup.stdout
+b2feeca1610860ddc65220ee22e8df3aeb6e95b601c1d741d840920d2b8f0783  h6b-capacity-push1.stdout
+7db2df145ecada904c15bd30182c11a7586ba82ad054250845d12bb5c67f1f66  h6b-capacity-push32.stdout
+```
+
+### Grouped qualification
+
+Darwin arm64, Rust/Cargo 1.98.1 and DTC 1.8.1. Cargo.lock SHA-256 `af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`. Exact C source candidate was clean at freeze. All grouped checks exited 0.
+
+| Check | Observed result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Pass. |
+| `cargo clippy --frozen --workspace --all-targets -- -D warnings` | Pass. |
+| `RUSTDOCFLAGS='-D warnings' cargo doc --frozen --workspace --no-deps` | Pass. |
+| `cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib` | Pass, compile-only. |
+| `cargo test --frozen --workspace -- --list` and `cargo test --frozen --workspace -- --ignored --list` | Entire stdout byte-identical to frozen inventories (432 named tests, eight ignored). |
+| `env -u FERRETH_AUD002_ENDURANCE -u FERRETH_GHOST_ACTUAL cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null` | 424 passed, 0 failed, 8 ignored, 0 filtered, 45 target summaries (134.09 s summed durations). |
+| `cargo run --frozen -q -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json` | Byte-identical arithmetic JSON. 1,012/1,012 ADD and SUB, each 34 instructions/case and original fingerprints. |
+| `cargo run --frozen -q -p ferreth-conformance -- bench guest --format json` | Byte-identical guest JSON and executor label. |
+| `python3 research/ghost-of-ro/compare.py --expected research/compiler-housekeeping/ghost-baseline.tsv` | 63 expected, 63 actual, 0 differences. |
+| `python3 -B research/compiler-housekeeping/capture.py capture . /tmp/ferreth-housekeeping.77IzQa/checkpoint-c/capture` | 215 specimens, 1,894 exact files. Manifest match, SHA-256 `d38d41eec345ea2d097c40e29da03836f4dadab972863891e045adee0b7614ee`. |
+| `python3 -B research/compiler-housekeeping/capture.py compare /tmp/ferreth-housekeeping.77IzQa/baseline-approved/records /tmp/ferreth-housekeeping.77IzQa/checkpoint-c/capture/records` | 1,894 raw files match byte for byte, including generated source/images, compile and execute diagnostics, result records, and stepped publisher and memory observations. |
+| `git diff --check 311f066 HEAD`; dependency scope and lockfile equality | Pass. |
+
+The [tracked frozen baseline](../../research/compiler-housekeeping/README.md) stays intact. Candidate observations, commands and raw capacity outputs are retained locally in `/tmp/ferreth-housekeeping.77IzQa/checkpoint-c`. All native workspace reference-based regressions ran. A separate standalone EELS replay was unnecessary for this file-level extraction. Native Linux arm64 qualification remains pending the combined and separately authorized publication/qualification gate. The optional backend endurance and historical AUD-008 replay remain planned for the backend-related checkpoint; Wasm execution is unqualified. The verified equivalence is within the captured inputs and independent current regressions.
+
+**Maintainer review gate:** A and B accepted. C (H6a–H6b / RF-060) implemented and locally qualified at exact source SHA `129f0fdee6cbf8954bfce0646ace7d541e92d8c6`. Review the two local commits and grouped qualification before D. H7–H9, publication and Frame Inputs/The Labyrinth remain unauthorized.
