@@ -1,0 +1,90 @@
+case=canonical_verified_image evm_bytecode=602a00 initial_stack=[] gas_limit=3 entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc image_le_hex=1303048013030380833203029303300063f472006f008008b382724023305302b7820000b302540063f054029302a00223b0540023b4040023b8040023bc0400938404026f0080006f00c0026f00400013030480130303802338930083320302233453029302100023305304233053006700c3ff1303048013030380233893009302100023345300233003022334030293022000233053006700c3ff1303048013030380233893009302300023345300233003022334030293022000233053006700c3ff guest_result=GuestResult { metadata: PublishedGuestMetadata { metadata: GuestMetadata { status: Normal, exception_code: 0, final_s1: 2148536352, gas_limit: 3, live_remaining: 0, published_remaining: 0 }, stack_depth: 1, gas_used: 3 }, stack: [42], success_reason: Some(Stop), return_data: [] } instruction_metrics=GuestInstructionMetrics { opcode_body: 18, guest_termination: 9, total: 27 }
+
+case=raw_positive_control image_le=[93, 02, a0, 02, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x000000000000002a
+x6=0x0000000000000000
+
+case=load_last_byte image_le=[03, c3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225471)] initial_memory=[(3221225471, [165])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bfffffff
+x6=0x00000000000000a5
+
+case=store_last_byte image_le=[23, 80, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225471), (6, 90)] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bfffffff
+x6=0x000000000000005a
+final_dram_byte=0x5a
+
+case=load_last_doubleword image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225464)] initial_memory=[(3221225464, [17, 18, 19, 20, 21, 22, 23, 24])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x00000000bffffff8
+x6=0x1817161514131211
+
+case=misaligned_load image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 2147491841)] initial_memory=[(2147491841, [17, 18, 19, 20, 21, 22, 23, 24])]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000080002001
+x6=0x1817161514131211
+
+case=load_outside_region image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225480)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "LoadAccessFault" })
+x5=0x00000000c0000008
+x6=0x0000000000000000
+
+case=store_outside_region image_le=[23, b0, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225480), (6, 1735880461161533969)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "StoreAMOAccessFault" })
+x5=0x00000000c0000008
+x6=0x1817161514131211
+
+case=load_at_exclusive_end image_le=[03, c3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225472)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "LoadAccessFault" })
+x5=0x00000000c0000000
+x6=0x0000000000000000
+
+case=load_crossing_end image_le=[03, b3, 02, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225468)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "LoadAccessFault" })
+x5=0x00000000bffffffc
+x6=0x0000000000000000
+
+case=store_at_exclusive_end image_le=[23, 80, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225472), (6, 165)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "StoreAMOAccessFault" })
+x5=0x00000000c0000000
+x6=0x00000000000000a5
+
+case=store_crossing_end image_le=[23, b0, 62, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[(5, 3221225468), (6, 1735880461161533969)] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "StoreAMOAccessFault" })
+x5=0x00000000bffffffc
+x6=0x1817161514131211
+
+case=fetch_at_exclusive_end image_le=[6f, 00, 40, 00] entry_pc=0x00000000bffffffc exit_pc=0x00000000800ffffc instruction_limit=2
+result=Err(ExecutionFault { executed_instructions: 1, description: "InstructionAccessFault" })
+
+case=reserved_slli_funct6 image_le=[13, 13, 00, 04, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+
+case=architectural_breakpoint image_le=[73, 00, 10, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Err(ExecutionFault { executed_instructions: 0, description: "Breakpoint" })
+x5=0x0000000000000000
+x6=0x0000000000000000
+
+case=compressed_and_two_mod_four_target image_le=[6f, 00, 60, 00, 01, 00, 01, 00, 6f, f0, 5f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 3, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+
+case=fence image_le=[0f, 00, 00, 00, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+
+case=csr image_le=[73, 23, 00, 30, 6f, f0, 9f, 7f] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=4 registers=[] initial_memory=[]
+result=Ok(ExecutionReport { executed_instructions: 2, exit_pc: 2148532220 })
+x5=0x0000000000000000
+x6=0x0000000000000000
+
+case=instruction_limit image_le=[6f, 00, 00, 00] entry_pc=0x0000000080000000 exit_pc=0x00000000800ffffc instruction_limit=3 registers=[] initial_memory=[]
+result=Err(InstructionLimitExceeded { limit: 3, executed_instructions: 3 })
+x5=0x0000000000000000
+x6=0x0000000000000000

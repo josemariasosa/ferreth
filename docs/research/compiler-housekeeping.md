@@ -1,6 +1,6 @@
 # Compiler architectural housekeeping before Frame Inputs and The Labyrinth
 
-Status and baseline — Source and dependency review, 2026-12-19. Maintainer accepted Checkpoints A and B and authorized C. Checkpoint C is implemented and locally qualified, pending maintainer review before D. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
+Status and baseline — Source and dependency review, 2026-12-19. Maintainer accepted Checkpoints A, B and C and authorized D. Combined housekeeping is locally qualified and frozen for independent peer-agent review and maintainer disposition. Reviewed clean `main` and local `origin/main` at `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`. The compiler, conformance sources, manifests and lockfile match accepted MLOAD source `8308faad5c3231356b7b88d2a2304f5da44e89d0`. The published MLOAD revision `6862810147d11f2b3a9cf0176df397d23944523d` passed Linux arm64 CI run 50528963082. These qualifications are inherited from MLOAD acceptance. [Acceptance evidence](first-memory-architecture.md#published-revision-and-native-qualification)
 
 ## Recommended disposition
 
@@ -569,3 +569,91 @@ Darwin arm64, Rust/Cargo 1.98.1 and DTC 1.8.1. Cargo.lock SHA-256 `af5d159ed8de9
 The [tracked frozen baseline](../../research/compiler-housekeeping/README.md) stays intact. Candidate observations, commands and raw capacity outputs are retained locally in `/tmp/ferreth-housekeeping.77IzQa/checkpoint-c`. All native workspace reference-based regressions ran. A separate standalone EELS replay was unnecessary for this file-level extraction. Native Linux arm64 qualification remains pending the combined and separately authorized publication/qualification gate. The optional backend endurance and historical AUD-008 replay remain planned for the backend-related checkpoint; Wasm execution is unqualified. The verified equivalence is within the captured inputs and independent current regressions.
 
 **Maintainer review gate:** A and B accepted. C (H6a–H6b / RF-060) implemented and locally qualified at exact source SHA `129f0fdee6cbf8954bfce0646ace7d541e92d8c6`. Review the two local commits and grouped qualification before D. H7–H9, publication and Frame Inputs/The Labyrinth remain unauthorized.
+
+## Checkpoint D — executor ownership and combined housekeeping qualification
+
+Status — Maintainer accepted C at `129f0fdee6cbf8954bfce0646ace7d541e92d8c6` within its qualified scope on December 20 and authorized H7–H9. Source candidate `5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1`, tree `952da52598ec8d5c8946316d9566365703861950`, frozen locally for independent peer-agent review. Publication, backend identity transition, Frame Inputs and dynamic control flow remain unauthorized.
+
+### H7 — executor identity ownership (RF-063)
+
+Commit `d1b32a6929a9ac3784f3cc7e06fca2662e4219cd`. The crate-private associated constant `RvemuExecutor::IDENTITY` owns the existing package label `rvemu 0.0.11`. Public `orchestrator::EXECUTOR_IDENTITY` remains a `&str` alias and `OrchestratorResult::executor_identity()` returns the same stored value. The backend module remains private. There is no new trait method or public field. The concrete backend constructor and every operation are byte-identical to the accepted baseline after the new associated constant. Native `Emulator::new_headless()` and Wasm `Emulator::new()` remain the selected constructors. Cargo package `rvemu` 0.0.11 is pinned to ferrum-rv tag `ferrum-rv-v0.2.0`, commit `552f7f9ca0894bedaa683d220bb20a0ce3606c41`. This pin identifies the source precisely while the historical JSON label remains unchanged.
+
+| Command | Result |
+| --- | --- |
+| `cargo test --frozen -p ferreth-compiler --test rv64_executor --test rv64_lifecycle -- --test-threads=1` | 18 passed (17 executor and 1 lifecycle), 0 failed. Includes all five typed DRAM boundary cases. |
+| `cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib` | Pass, compile-only. |
+| `cargo run --frozen -q -p ferreth-conformance -- bench guest --format json` | Byte-identical to frozen current and historical metered guest report. |
+| Frozen public-client capture and raw comparison | 215 specimens, 1,894 files match byte for byte, including identity accessor for successful and exceptional frames. |
+
+### H8 — shared image-word count (RF-064)
+
+Commit `5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1`. Crate-private `rv64::memory::image_word_count(code_len: usize) -> u64` returns the existing floor division `u64::try_from(code_len / RV64_INSTRUCTION_SIZE as usize).expect("code length fits u64")`. Both `CompiledRv64Program::instruction_limit` and `orchestrator::execute_program` use it. No stored derived value was added. On the supported hosts the former compiled accessor (`len as u64 / 4`) and runner's previous checked word-count conversion agree exactly. Raw test-only images retain truncation on trailing bytes. Verification continues to validate the canonical code length and alignment independently. The body receives `N` and the publisher receives `N - body_report.executed_instructions`, with the same checked subtraction and addition, pre-fetch sentinel, count-before/after boundaries and typed failures. The unrelated standalone 256-step leaf limit remains intact.
+
+Extended the existing `orchestrator::tests::raw_program_enforces_one_instruction_limit` case to run the same self-loop with 0, 1, 2 and 3 trailing bytes (length 4–7). This directly protects truncation, including malformed raw input that bypasses the verified image admission path. Each case returns `InstructionLimitExceeded { limit: 1, executed_instructions: 1 }`. The extended test ran successfully with the original calculation before H8 production edits and with the shared helper afterwards. Existing test names, count and the aligned case remain preserved. No production raw route was added.
+
+| Command | Result |
+| --- | --- |
+| `cargo test --frozen -p ferreth-compiler --lib orchestrator::tests::raw_program_enforces_one_instruction_limit -- --exact --test-threads=1` | 1 passed on H7 source with the extended regression before H8. |
+| `cargo test --frozen -p ferreth-compiler --lib orchestrator:: -- --test-threads=1` | 28 passed on H8. Includes the extended regression, both raw bound cases, shared publisher remainder, selected window mismatch, combined word, MLOAD/MSTORE/RETURN and prior-effect stepped witnesses. |
+| `cargo test --frozen -p ferreth-compiler --lib rv64::memory::tests:: -- --test-threads=1` | 10 passed. |
+| `cargo test --frozen -p ferreth-compiler --lib reservation -- --test-threads=1` | 8 passed, including exact 262,143-word image, rejection of one additional word, distant publishers, and distinct error routes. |
+| `cargo test --frozen -p ferreth-compiler --test rv64_executor --test rv64_final_image --test rv64_frame_gas -- --test-threads=1` | 54 passed (17/9/28). |
+| Frozen public-client capture and raw comparison | 215 specimens, 1,894 files match byte for byte. |
+
+100 focused tests passed, 0 failed. The pre-change trailing-byte regression passed separately. Exact source comparison from original MLOAD confirms the entire `execute_program` function body differs only in the shared count expression, and the executor implementation beneath its associated constant is identical. No execution policy or guest ABI change.
+
+### H9 — combined source review
+
+No H9 production change. Group D production and test diff from accepted C handoff `9c2d3d8` to `5bdd8f0` consists of five compiler files (28 insertions, 14 deletions). Across A–D, the source-only diff from pre-housekeeping revision `311f066` has 18 files (1,166 insertions, 1,080 deletions, net +86 lines). The complete list is reproducible with `git diff --stat 311f066 5bdd8f0 -- crates`. Source additions predominantly relocate previously existing bodies and imports. All compiler changes remain inside `crates/ferreth-compiler/src/`; all manifests, lockfile, compiler integration tests, conformance, research workspace code, opcode emitters, decoder/disassembler, and crate-root exports are identical to MLOAD. The final module tree is the [A structural tree](#checkpoint-a--structural-acceptance) with the [C symbolic children](#resulting-boundaries). B and D change ownership within existing modules. Independent review should inspect these bounded commits in order:
+
+| Checkpoint | Individual source commits | Responsibility |
+| --- | --- | --- |
+| A (accepted) | `c818be9`, `8ac046b`, `13cd09e` | Relocated eight tests, singleton compatibility adapters, standalone arithmetic runner. |
+| B (accepted) | `2fe1871`, `3b729c9` | Guest-owned numeric codes and historical aliases, unified emission-side publisher roles. |
+| C (accepted) | `575f526`, `129f0fd` | Fragment records and lowering, composition, final-image binding. |
+| D (review candidate) | `d1b32a6`, `5bdd8f0` | Backend-owned compatibility label and shared existing count, trailing-byte regression. |
+
+Independent verifier `rv64/verify.rs` differs only in H4 imports for the guest-owned code constants. The entire source from `const BRANCH:` onward and all verifier child modules are byte-identical to MLOAD. Publisher label/assembly bodies, `compile_for_window` expectation derivation before lowering, all original binder/composition checks and raw error precedence remain intact. This was checked by comparing actual old and new source sections as well as executing the original mutation tests. The `VerifiedImage` constructor remains the sole acceptance authority; generation, composition, byte inspection, and host result extraction retain their independent responsibilities. The existing test names and all original semantic assertions are retained, with the explicitly strengthened raw limit regression.
+
+### Combined qualification
+
+Darwin arm64, Rust/Cargo 1.98.1 (rustc `48a229ceaefd4985c50990b14116b6d856af0985`), DTC 1.8.1 and Cargo.lock SHA-256 `af5d159ed8de9e8f663bb7fb2902f9244d5c2451d2c1ed047ffa33e9873d94db`. Candidate clean at freeze. Every grouped command exited 0.
+
+| Check | Actual result |
+| --- | --- |
+| `cargo fmt --all -- --check` | Pass. |
+| `cargo clippy --frozen --workspace --all-targets -- -D warnings` | Pass. |
+| `RUSTDOCFLAGS='-D warnings' cargo doc --frozen --workspace --no-deps` | Pass. |
+| `cargo check --frozen --target wasm32-unknown-unknown -p ferreth-compiler --lib` | Pass, compile-only. |
+| `cargo test --frozen --workspace -- --list` and `cargo test --frozen --workspace -- --ignored --list` | Both exact stdout inventories match the frozen MLOAD files, 432 named tests and eight ignored. |
+| `env -u FERRETH_AUD002_ENDURANCE -u FERRETH_GHOST_ACTUAL cargo test --frozen --workspace --no-fail-fast -- --test-threads=1 </dev/null` | 424 passed, 0 failed, 8 ignored, 0 filtered, 45 summaries (133.97 s summed durations). All prior default focused regression suites execute here. |
+| `cargo run --frozen -q -p ferreth-conformance -- bench --op ALL --cases 1000 --seed 42 --format json` | Byte-identical frozen arithmetic report, ADD and SUB each 1,012/1,012, 34 instructions/case, hashes `0xf1fff32ff47962f3`, `0x9f008f320eeb7a7b`. |
+| `cargo run --frozen -q -p ferreth-conformance -- bench guest --format json` | Byte-identical frozen and historical metered report, executor label `rvemu 0.0.11`. |
+| `python3 research/ghost-of-ro/compare.py --expected research/compiler-housekeeping/ghost-baseline.tsv` | 63 expected, 63 actual, 0 differences. |
+| `python3 -B research/compiler-housekeeping/capture.py capture . /tmp/ferreth-housekeeping.77IzQa/checkpoint-d/capture` | 215 specimens, 1,894 exact files. Manifest matches the **original frozen pre-housekeeping MLOAD baseline** exactly, SHA-256 `d38d41eec345ea2d097c40e29da03836f4dadab972863891e045adee0b7614ee`. |
+| `python3 -B research/compiler-housekeeping/capture.py compare /tmp/ferreth-housekeeping.77IzQa/baseline-approved/records /tmp/ferreth-housekeeping.77IzQa/checkpoint-d/capture/records` | 1,894 complete files match byte for byte. Exact assembly, code images, input/result/diagnostic records, settled gas, metadata, stepped memory/stack, selected publisher and dynamic instruction counts. No normalization. |
+| Five explicit capacity probes (commands and vectors under [Checkpoint C](#capacity-and-error-precedence-observations)) | 5 passed, 0 failed. Each selected one test. All diagnostic/layout records byte-identical to C after removing only the test-harness `finished in ...s` duration from the comparison. Raw stdout files have the checksums below. |
+| `env -u FERRETH_HOLLOW_OUTPUT FERRETH_AUD002_ENDURANCE=1 cargo test --frozen --release -p ferreth-compiler --test rv64_lifecycle -- --nocapture --test-threads=1 </dev/null` | 1 passed, 0 failed. Completed 5,000 independent frames at 2 native threads (59.18 s), including each fixture's exact stack, status, exception, gas and counts. |
+| `git diff --check 311f066 HEAD` and dependency-manifest/lockfile comparison | Pass. No dependency or source changes outside the reviewed compiler files. |
+
+Raw capacity stdout digests (D):
+
+```text
+a28c9462748b35320fc02b11c11678aee3ad8a843f6d730afb0843e958066cda  capacity-gas.stdout
+5684cf6b13f2da6a13815ecba285b87e5f117045304fe0bcde3ac2c69f056d43  capacity-historical.stdout
+c6f942eceb4c2e10c4f458ad4ce81c7286aac5c875f04ed217b129292b295293  capacity-pop-dup.stdout
+a1d78b9758607caa14b1993d2886265bf2960256d59ff5b473e7540ab0652760  capacity-push1.stdout
+c9ed935dab351a2f253ebbcc414b5b347207d312109ddc19c31c975387aa8  capacity-push32.stdout
+```
+
+The eight default ignores retain their original names and dispositions. The four canonical and one historical capacity opt-ins and Ghost capture were explicitly run. The historical AUD-008 parent retains obsolete panic expectations. Its 19 individual children were replayed separately against disposable exact archives of MLOAD `311f06642ed249b804a7a7d98e5b690a4a3b541a` and combined `5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1`, each with the same frozen lock. All 19 passed in each, including five typed DRAM boundary errors. The raw ordered observation records are byte-identical. Compared with the older Hollow observations, 18 raw cases match; the canonical verified-image/result row already differs on MLOAD because of the accepted First Memory changes. The previous artifact is preserved. The current supplemental MLOAD reproduction records all observations in `research/compiler-housekeeping/combined/aud008-mload-replay.txt` and is distinct from the original frozen public-client baseline. See the [supplementary replay instructions](../../research/compiler-housekeeping/README.md#combined-qualification-supplements-december-20).
+
+The installed EELS runtime was independently checked as `ethereum-execution` 2.19.0 with direct Git revision `d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. The replay reran eight accepted composite word/RETURN/exception rows and 15 MLOAD reference rows, 23/23 matches on the specified raw EELS outputs, stacks, memory, remaining gas, and diagnostics (including PC assertions for the eight combined rows). The MLOAD and word conformance suite also passed its direct REVM Cancun comparisons. Underfunded empty MLOAD/shift cases retain the previously recorded raw EELS underflow diagnostic, with Ferreth preserving charge-first behavior and settled exception gas. The supplementary replay script and actual raw observations are in the [combined qualification supplements](../../research/compiler-housekeeping/README.md#pinned-eels-replay).
+
+Candidate command logs, raw capacity/benchmark results and captures are available locally at `/tmp/ferreth-housekeeping.77IzQa/checkpoint-d`. The frozen baseline and exact output capture procedures are tracked and reproducible from the pinned revisions. Supplementary replay scripts and observations are tracked under `research/compiler-housekeeping/combined/`, with no change to original baseline capture inputs or files. The full test-count and image-identity conclusions apply to the current supported straight-line domain and recorded input set. Browser runtime and Linux arm64 runtime for the new candidate remain unqualified. Native Linux qualification requires a later separately authorized gate; no publication occurred. The accepted older MLOAD Linux evidence remains applicable to the original revision only. Full ERC-20, dynamic control and full Cancun conformance remain outside this qualification.
+
+### Independent peer-agent review handoff
+
+Review exact combined source candidate `5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1`, tree `952da52598ec8d5c8946316d9566365703861950`, against clean original `311f06642ed249b804a7a7d98e5b690a4a3b541a`, tree `a74832930beea2de8b5cc0c54edc2eebf3fbfce1`, and the nine individual source changes listed above (H1, H2, H3, H4, H5, H6a, H6b, H7 and H8). The final documentation/evidence handoff follows that source candidate and does not alter its production tree. Review the accepted ADR-001/002 contracts, preservation of public names and semantics, exact independent verification and binding-before-projection order, count and fault behavior including raw trailing bytes, and historical benchmark identity. Reproduce the grouped tests, [frozen baseline comparison](../../research/compiler-housekeeping/README.md#capture-and-comparison), capacity tests and optional backend/EELS replay using the pinned toolchain. The full command inventory and baseline digest make it possible to verify a fresh disposable checkout without relying on scratch paths. Prior A–C acceptance remains recorded. The independent reviewer must disposition any finding separately, then the maintainer must accept the exact combined source before any publication or later architecture work.
+
+**Review status:** RF-057–064 implemented and locally qualified; H9 combined local qualification complete. Final independent review and maintainer acceptance remain pending. Publication, backend identity changes, Frame Inputs, new ABI design and dynamic control flow remain unauthorized.

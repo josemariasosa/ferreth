@@ -31,3 +31,40 @@ python3 research/ghost-of-ro/compare.py --expected research/compiler-housekeepin
 ```
 
 The first public-client build attempt had the wrong Cargo library search directory. The second filtered out the compiler's top-level rlib. Corrected both by using the alloy artifact's dependency directory and Cargo's emitted compiler path. A Python `py_compile` check attempted to write the system Python cache and was denied. The script subsequently ran with `-B`. The first successful public-client capture used gas 13/12 for the simple RETURN specimen, both short. Corrected to the already accepted 16/15 exact/short budgets and reran the full capture on the identical source before freezing the manifest. No production files changed during capture. The historical comparator failure stopped the first baseline shell before a redundant full baseline workspace rerun. The accepted source's existing 424/0/8 qualification remains the baseline evidence. Full workspace execution is required at each approved grouped candidate.
+
+## Combined qualification supplements (December 20)
+
+The pre-housekeeping baseline above is preserved exactly. The following supplementary observations were collected for H9 from the pinned original MLOAD revision and the frozen final combined source. They extend evidence for the existing architecture and do not replace the original capture or historical artifacts. The [combined qualification record](../../docs/research/compiler-housekeeping.md#checkpoint-d--executor-ownership-and-combined-housekeeping-qualification) records exact revisions, environment, commands, results and acceptance status.
+
+### AUD-008 child replay
+
+The current backend fixes the faults that the historical parent expects to panic. Replay each of its 19 children individually, following the observation extraction in `research/the-hollow/ferreth/qualify.py`. The parent remains ignored with its original expectations. The two replay trees were constructed from the exact baseline `311f06642ed249b804a7a7d98e5b690a4a3b541a` and combined candidate `5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1`. Both use the frozen lock and fresh target directories. All 19 children passed in both trees. Their ordered raw records match exactly, including the current canonical image, success-reason fields, result, metrics, raw registers and five formerly panicking DRAM boundary cases. The older Hollow record differs only in its canonical image/result row; all other 18 rows equal the reconstructed MLOAD baseline. This earlier artifact remains unchanged.
+
+From the repository root, using fresh disposable paths:
+
+```sh
+review_dir="$(mktemp -d)"
+for rev in 311f06642ed249b804a7a7d98e5b690a4a3b541a 5bdd8f0ba92ec8a24bfc09ca98227e7084a802d1; do
+    mkdir "$review_dir/$rev"
+    git archive --format=tar --output="$review_dir/$rev.tar" "$rev" \
+      Cargo.toml Cargo.lock crates research/revm-frame research/guest-linking/phase-1
+    tar -xf "$review_dir/$rev.tar" -C "$review_dir/$rev"
+    python3 -B research/compiler-housekeeping/combined/replay-aud008.py \
+      "$review_dir/$rev" "$review_dir/$rev-observations"
+    cmp research/compiler-housekeeping/combined/aud008-mload-replay.txt \
+      "$review_dir/$rev-observations/observations.txt"
+done
+```
+
+The tracked current observation replay is [aud008-mload-replay.txt](combined/aud008-mload-replay.txt), SHA-256 `cc4991482430bc7a797cf20b0a1391aacaf737577a3c23d2c6bfb504769b409f`. It was reconstructed from the accepted MLOAD SHA after the original baseline capture, and the candidate matched every byte. The historical record remains at [The Hollow](../the-hollow/ferreth/aud008.txt).
+
+### Pinned EELS replay
+
+Run with the existing `research/eels-cancun` locked environment. The script verifies installed `ethereum-execution` 2.19.0 and exact VCS revision `d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. It replays the eight accepted combined-word rows from the [December 18 handoff](../../docs/bitacora/2026-12-18.md#composition-results) and 15 accepted MLOAD rows from the [MLOAD reference matrix](../../docs/research/first-memory-architecture.md#reference-observations). All 23 assertions passed. The raw EELS diagnostic differences on pre-charge underflow and exceptional stack behavior remain distinct from the accepted Ferreth charge-first contract. Existing direct Cancun REVM and transaction differential tests ran in the combined workspace suite.
+
+```sh
+research/eels-cancun/.venv/bin/python -B research/compiler-housekeeping/combined/replay-eels.py > /tmp/ferreth-eels-review.txt
+cmp research/compiler-housekeeping/combined/eels-replay.txt /tmp/ferreth-eels-review.txt
+```
+
+[Raw reference observations](combined/eels-replay.txt), SHA-256 `5110af33febab0783405e08c73ea906284a1854f7210e7d95130913cd97c8812`.
