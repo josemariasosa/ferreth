@@ -68,3 +68,35 @@ cmp research/compiler-housekeeping/combined/eels-replay.txt /tmp/ferreth-eels-re
 ```
 
 [Raw reference observations](combined/eels-replay.txt), SHA-256 `5110af33febab0783405e08c73ea906284a1854f7210e7d95130913cd97c8812`.
+
+## Closure M-1 supplements
+
+The replacement candidate `fa222221c4154630d3ee9bca6e62f181992ffffd` was checked against the original MLOAD revision. Neon independently reported exact isolated-wrapper equivalence for the prior candidate at the omitted input depths described in the [finding disposition](../../docs/research/compiler-housekeeping.md#finding-dispositions). The following separate constructor proof reproduces the omitted coverage on the replacement. It leaves the original `observe.rs`, baseline inventory and qualified workspace test names intact.
+
+Create fresh archived trees from the original MLOAD and replacement source, as in the combined AUD-008 replay. Use the same pinned Rust/Cargo and lockfile, fresh target directories and working DTC. This example runs the supplemental wrapper probe before appending a scratch-only stage precedence test. These are research fixtures and are excluded from the production/workspace test inventory.
+
+```sh
+closure_dir="$(mktemp -d)"
+for rev in 311f06642ed249b804a7a7d98e5b690a4a3b541a fa222221c4154630d3ee9bca6e62f181992ffffd; do
+    mkdir "$closure_dir/$rev"
+    git archive --format=tar --output="$closure_dir/$rev.tar" "$rev" \
+      Cargo.toml Cargo.lock crates research/revm-frame research/guest-linking/phase-1
+    tar -xf "$closure_dir/$rev.tar" -C "$closure_dir/$rev"
+    python3 -B research/compiler-housekeeping/closure/wrapper-capture.py \
+      "$closure_dir/$rev" "$closure_dir/$rev-wrappers"
+    cat research/compiler-housekeeping/closure/stage-precedence.rs \
+      >> "$closure_dir/$rev/crates/ferreth-compiler/src/compiler/symbolic/tests.rs"
+    (
+      cd "$closure_dir/$rev"
+      cargo test --frozen -p ferreth-compiler --lib \
+        compiler::symbolic::tests::scratch_projection_mismatch_preserves_binding_error \
+        -- --exact --nocapture --test-threads=1
+    )
+done
+cmp "$closure_dir/311f06642ed249b804a7a7d98e5b690a4a3b541a-wrappers/observations.txt" \
+    "$closure_dir/fa222221c4154630d3ee9bca6e62f181992ffffd-wrappers/observations.txt"
+```
+
+The wrapper probe uses the same historical API paths at PUSH1 immediates 0/5/255 and ADD/SUB/POP/DUP1 seed depths 0/1/2/1024/1025 (deterministic seed words `1..=depth`). All 23 records match exactly between archives, with complete generated assembly, machine image, guest result, metrics and typed failure diagnostics. SHA-256 of both raw outputs is `7a3f362d36f96ecfc8d81d05758f5a4d9329ba8ce5a94ff076be47fb4d58068a`. The scratch-only precedence test passed on both trees with `projected=44 actual=48 error=Link { description: "RV64 final-image verification failed: unexpected control transfer 0x0040006f at 0x80000008" }`. It demonstrates the binding failure preceding the length-projection mismatch. Raw local logs are retained under `/tmp/ferreth-housekeeping.77IzQa/closure-m1`.
+
+The EELS replay is reference-only. It checks the pinned EELS runtime against existing expected EELS outputs and does not execute Ferreth or directly compare the replacement with EELS. Its 23 rows reproduced the existing raw reference artifact, while the candidate's semantic evidence comes from the frozen MLOAD equivalence capture, current verifier and differential regression suites, and inherited cross-engine evidence at the referenced qualified revisions.

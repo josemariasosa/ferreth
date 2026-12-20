@@ -38,7 +38,7 @@ status against the execution decoder, compiler, and frame execution evidence
 when changing opcode coverage.
 [Disassembler](../crates/ferreth-compiler/src/evm/disassembler.rs) ·
 [Execution decoder](../crates/ferreth-compiler/src/lib.rs) ·
-[Canonical lowering](../crates/ferreth-compiler/src/compiler/symbolic.rs) ·
+[Canonical lowering](../crates/ferreth-compiler/src/compiler/symbolic/lowering.rs) ·
 [Frame runner](../crates/ferreth-compiler/src/orchestrator.rs)
 
 ## Arithmetic
