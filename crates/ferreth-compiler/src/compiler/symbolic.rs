@@ -8,7 +8,8 @@ mod fragment;
 mod lowering;
 
 pub(crate) use super::publisher::PublisherRole;
-use composition::compose_for_window;
+use binding::bind_program;
+use composition::{compose_image, ComposedImage};
 pub(crate) use fragment::{ExternalDeclaration, LocalDeclaration, SymbolicFragment};
 use lowering::lower_decoded;
 
@@ -22,8 +23,6 @@ use crate::{
 
 #[cfg(test)]
 use asm_rs::AssemblyResult;
-#[cfg(test)]
-use binding::bind_program;
 
 pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
     compile_for_window(bytecode, UNASSIGNED_REGION.size())
@@ -42,6 +41,27 @@ pub(crate) fn compile_for_window(
         .map_err(verification_error)?;
     let fragments = lower_decoded(bytecode, &instructions, window);
     compose_for_window(&fragments, expected.into_iter(), window)
+}
+
+fn compose_for_window(
+    fragments: &[SymbolicFragment],
+    expected: impl Iterator<Item = Fragment> + Clone,
+    window: EvmMemoryWindow,
+) -> Result<CompiledRv64Program, CompileError> {
+    let ComposedImage {
+        publishers,
+        assembly,
+        image,
+        projected_len,
+    } = compose_image(fragments)?;
+    let program = bind_program(fragments, &publishers, assembly, image, expected, window)?;
+    // Preserve binding errors ahead of any source-projection mismatch.
+    if program.machine_code().len() != projected_len {
+        return Err(verification_error(
+            "assembled image length differs from canonical source projection".to_owned(),
+        ));
+    }
+    Ok(program)
 }
 
 #[cfg(test)]

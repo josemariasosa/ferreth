@@ -5,20 +5,21 @@ use std::collections::HashSet;
 use asm_rs::{Arch, Assembler, AssemblyResult};
 
 use crate::{
-    compiler::{assembly_error, verification_error, CompileError, CompiledRv64Program},
-    rv64::{
-        memory::{validate_generated_code, EvmMemoryWindow, ENTRY_PC, RV64_INSTRUCTION_SIZE},
-        verify::Fragment,
-    },
+    compiler::{assembly_error, verification_error, CompileError},
+    rv64::memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
 };
 
-use super::{binding::bind_program, PublisherRole, SymbolicFragment};
+use super::{PublisherRole, SymbolicFragment};
 
-pub(super) fn compose_for_window(
-    fragments: &[SymbolicFragment],
-    expected: impl Iterator<Item = Fragment> + Clone,
-    window: EvmMemoryWindow,
-) -> Result<CompiledRv64Program, CompileError> {
+/// The assembled, unverified image and the composition inputs needed by the coordinator.
+pub(super) struct ComposedImage {
+    pub(super) publishers: Vec<PublisherRole>,
+    pub(super) assembly: String,
+    pub(super) image: AssemblyResult,
+    pub(super) projected_len: usize,
+}
+
+pub(super) fn compose_image(fragments: &[SymbolicFragment]) -> Result<ComposedImage, CompileError> {
     let mut entries = HashSet::with_capacity(fragments.len());
     for fragment in fragments {
         if !entries.insert(fragment.entry_symbol.as_str()) {
@@ -43,13 +44,12 @@ pub(super) fn compose_for_window(
     validate_generated_code(ENTRY_PC, projected_len)?;
 
     let image = assemble_image(&source)?;
-    let program = bind_program(fragments, &publishers, source, image, expected, window)?;
-    if program.machine_code().len() != projected_len {
-        return Err(verification_error(
-            "assembled image length differs from canonical source projection".to_owned(),
-        ));
-    }
-    Ok(program)
+    Ok(ComposedImage {
+        publishers,
+        assembly: source,
+        image,
+        projected_len,
+    })
 }
 
 pub(super) fn publisher_inventory(fragments: &[SymbolicFragment]) -> Vec<PublisherRole> {
