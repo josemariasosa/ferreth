@@ -35,7 +35,7 @@ PY
 
 Both frozen builds, probe compilation, both probe invocations, `cmp`, the opt-in test command and the Python driver exited 0. The opt-ins returned four passes, zero failures and 118 filtered tests. The CLI subprocesses each exited 1 as expected. An initial build command using the wrong CLI target name `ferreth` exited 101. The corrected target is `ferreth-compiler`.
 
-The initial `git ls-remote --exit-code origin refs/heads/main` exited 128 due to sandbox DNS. A scoped retry exited 0 and returned the same `c0cd5c93755c2dd4aa2e41c5d8466b4cc4880ae8` as local `origin/main`. `git rev-list --left-right --count HEAD...origin/main` returned `1 0`. `git diff --exit-code origin/main HEAD -- Cargo.toml Cargo.lock crates` exited 0. The additional commit contains the release provenance procedure and updates to the December 7 bitácora. The earlier hosted CI and AUD-009 commits are ancestors of both refs. See the [December 7 handoff](../../docs/bitacora/2026-12-07.md) for their acceptance states.
+The initial `git ls-remote --exit-code origin refs/heads/main` exited 128 due to sandbox DNS. A scoped retry exited 0 and returned the same `c0cd5c93755c2dd4aa2e41c5d8466b4cc4880ae8` as local `origin/main`. `git rev-list --left-right --count HEAD...origin/main` returned `1 0`. `git diff --exit-code origin/main HEAD -- Cargo.toml Cargo.lock crates` exited 0. The additional commit contains the release provenance procedure and updates to the December 7 bitácora. The earlier hosted CI and AUD-009 commits are ancestors of both refs. See the [December 7 handoff](../../docs/bitacora/2026/12-07.md) for their acceptance states.
 
 ### Pinned assembler source
 

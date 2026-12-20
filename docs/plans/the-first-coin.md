@@ -19,7 +19,7 @@ v0.2.1 is published and The Reckoning is closed. That release covers eight strai
 | Stage | Capability and work | Observable outcome |
 | --- | --- | --- |
 | 0 — The Blueprint | Assess the repository and run a directed Profile D deployment and `balanceOf(deployer)` against pinned Cancun REVM before extending Ferreth. | Confirm the paired runtime, mint and balance. Record executed PCs and gas at the frame and transaction boundaries. |
-| 1 — The Word | **Accepted and closed.** `PUSH0`–`PUSH32`, `DUP1`–`DUP16`, `SWAP1`–`SWAP16`, comparison, bitwise and shift support compose under the accepted experimental scope. Combined candidate `4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45` passed independent review and native Linux arm64 qualification. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames matched Cancun EELS, and the combined regressions preserved prior memory and guest fault operands. [Cross-check](../bitacora/2026-12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) · [Combined acceptance](../bitacora/2026-12-18.md#the-word-final-acceptance) |
+| 1 — The Word | **Accepted and closed.** `PUSH0`–`PUSH32`, `DUP1`–`DUP16`, `SWAP1`–`SWAP16`, comparison, bitwise and shift support compose under the accepted experimental scope. Combined candidate `4f61ec02e3b14b9b5517c1bd0bffa80a76de1c45` passed independent review and native Linux arm64 qualification. | Fixed-cost word operations match REVM at normal and exceptional boundaries. Seven directed `PUSH0` frames matched Cancun EELS, and the combined regressions preserved prior memory and guest fault operands. [Cross-check](../bitacora/2026/12-09.md#a2-directed-cancun-eels-cross-check) · [Indexed stack acceptance](#indexed-stack-increment-proposed-plan) · [Combined acceptance](../bitacora/2026/12-18.md#the-word-final-acceptance) |
 | 2 — The Memory | First Memory (`MSTORE`, `RETURN`) and the independent MLOAD increment are accepted within the straight-line bound. Frame Inputs and all ABI changes are deferred and unauthorized; REVERT remains separate. | MLOAD expands and reads zero-initialized memory with exact gas, byte order, capacity precedence, settled faults and independently verified code. Published source candidate `8308faad5c3231356b7b88d2a2304f5da44e89d0` passed Linux arm64 CI run `50528963082` at publication tip `6862810147d11f2b3a9cf0176df397d23944523d`. [MLOAD-only increment](#mload-only-increment) |
 | 3 — The Labyrinth | Establish execution bounds for repeated physical PCs, map EVM byte PCs to valid destinations, and implement dynamic jumps and loops. Follow the bounds checkpoint with the variable-length copying slice (`CODECOPY`, stateless init code, and `MCOPY` as further traced paths require it). | A valid loop can exceed the image-word count. Invalid destinations, EVM out-of-gas, and the host watchdog have distinct outcomes. Stateless init code returns exact runtime bytes with verified copying and gas. |
 | 4 — The Oracle | Add `KECCAK256` once the memory interface is stable. Evaluate implementation placement against the guest/host contract. | Hash bytes and gas match REVM for empty and boundary inputs. |
@@ -71,7 +71,7 @@ candidate for independent review before beginning SWAP.
 
 Planning publication — `14dcbaa9fcef74f9789ad2c18ae9d955c530f4c5` on
 `origin/main`. Checkpoint 1 reference observations and Checkpoint 2 DUP
-candidate qualification are recorded in the [December 17 handoff](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2).
+candidate qualification are recorded in the [December 17 handoff](../bitacora/2026/12-17.md#indexed-dup-checkpoints-1-and-2).
 
 ### Objective and scope
 
@@ -183,8 +183,8 @@ The deeper-family counts were design predictions. The DUP and SWAP checkpoint qu
 
 The feasibility argument is source-derived. Actual assembly, verifier
 acceptance and differential execution are recorded in the December 17
-[DUP](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2) and
-[SWAP](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) qualifications.
+[DUP](../bitacora/2026/12-17.md#indexed-dup-checkpoints-1-and-2) and
+[SWAP](../bitacora/2026/12-17.md#indexed-swap-checkpoint-3) qualifications.
 [DUP1 emitter](../../crates/ferreth-compiler/src/rv64/opcodes/dup.rs) ·
 [Static charging](../../crates/ferreth-compiler/src/rv64/opcodes/gas.rs) ·
 [Decoder](../../crates/ferreth-compiler/src/evm/decoder.rs)
@@ -267,10 +267,10 @@ Specific mixed-frame witnesses, with empty initial memory and stack:
 
 The five expectations in the table were established through the direct
 Cancun reference and Ferreth execution observations recorded in the
-[SWAP handoff](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3).
+[SWAP handoff](../bitacora/2026/12-17.md#indexed-swap-checkpoint-3).
 IS-01–IS-07 are provisional requirement identifiers local to this
-increment. [DUP checkpoint traceability](../bitacora/2026-12-17.md#indexed-dup-checkpoints-1-and-2)
-records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026-12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. [Combined qualification](../bitacora/2026-12-17.md#indexed-stack-checkpoint-4-combined-qualification) reconciles all seven requirements. Independent APPROVE with zero new findings satisfied the maintainer acceptance gate.
+increment. [DUP checkpoint traceability](../bitacora/2026/12-17.md#indexed-dup-checkpoints-1-and-2)
+records the completed DUP portion. [SWAP checkpoint traceability](../bitacora/2026/12-17.md#indexed-swap-checkpoint-3) records the completed SWAP portion. [Combined qualification](../bitacora/2026/12-17.md#indexed-stack-checkpoint-4-combined-qualification) reconciles all seven requirements. Independent APPROVE with zero new findings satisfied the maintainer acceptance gate.
 
 #### Reference diagnostics and normalization
 
@@ -381,8 +381,8 @@ The run completed December 17 at 21:35:52 CST (UTC−06:00), and its logs
 were verified December 18. All six combined regressions passed on Linux.
 The prior First Memory and DUP Linux runs also succeeded. Wasm remains
 compile-only and the existing qualification limitations carry forward.
-[Final acceptance](../bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
-[Linux qualification and closure verification](../bitacora/2026-12-18.md#native-linux-qualification)
+[Final acceptance](../bitacora/2026/12-17.md#indexed-stack-final-acceptance) ·
+[Linux qualification and closure verification](../bitacora/2026/12-18.md#native-linux-qualification)
 
 ### Roadmap ordering and copy dependency
 
@@ -392,7 +392,7 @@ distinct missing encodings across the constructor and balance-read paths.
 The next development objective is to plan and review the traced fixed-cost
 word operations (LT, GT, SLT, EQ, ISZERO, AND, OR, NOT, SHL and SHR), with
 62 executed occurrences across both reference paths. Implementation
-requires the next maintainer authorization. [Roadmap reconciliation](../bitacora/2026-12-17.md#post-increment-roadmap-reassessment)
+requires the next maintainer authorization. [Roadmap reconciliation](../bitacora/2026/12-17.md#post-increment-roadmap-reassessment)
 Then exploit the established First Memory preflight for MLOAD. Frame inputs can establish immutable caller/value
 and calldata data sources (including CALLDATALOAD zero padding); REVERT
 can extend the range publisher and preserve unused gas for stateless
@@ -437,7 +437,7 @@ The maintainer accepted DUP following independent APPROVE with zero findings,
 accepted SWAP following independent APPROVE, and authorized Checkpoint 4.
 The independent combined review returned APPROVE with zero new findings at
 `66a3594457036b129204dc9db30a780ff87eb0f7`, satisfying the maintainer
-condition for acceptance and publication. [Final disposition](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
+condition for acceptance and publication. [Final disposition](../bitacora/2026/12-17.md#indexed-stack-final-acceptance)
 
 ## Remaining The Word implementation and qualification plan
 
@@ -445,7 +445,7 @@ condition for acceptance and publication. [Final disposition](../bitacora/2026-1
 Baseline `314070d9941bd221776fdc6eedf2f1024bbb6738`, tree
 `a5f81cd675c8e3e5e058a9cc66bff3bd37798746`. The accepted Indexed Stack
 candidate and its native Darwin/Linux qualification carry forward.
-[Closure](../bitacora/2026-12-18.md#native-linux-qualification)
+[Closure](../bitacora/2026/12-18.md#native-linux-qualification)
 
 ### Scope and contract
 
@@ -622,8 +622,8 @@ coherent semantic mutation coverage, including the reproduced RED witness.
 The maintainer accepted this replacement on December 18 following
 independent **APPROVE** and resolution of all four adversarial audit
 findings, and authorized Checkpoint 4. The rejected revision and
-[RED/GREEN remediation history](../bitacora/2026-12-18.md#checkpoint-3-verifier-requalification)
-remain part of the qualification record. [Acceptance](../bitacora/2026-12-18.md#checkpoint-3-acceptance-and-combined-authorization)
+[RED/GREEN remediation history](../bitacora/2026/12-18.md#checkpoint-3-verifier-requalification)
+remain part of the qualification record. [Acceptance](../bitacora/2026/12-18.md#checkpoint-3-acceptance-and-combined-authorization)
 
 4. **Combined qualification.** Close W-01–W-05 with minimal integration
    regressions and carry forward accepted evidence. Freeze an exact
@@ -643,11 +643,11 @@ remain part of the qualification record. [Acceptance](../bitacora/2026-12-18.md#
 The maintainer approved the plan, including the decoder enum impact, inline
 lowering and graph verification scope. Checkpoints 1 and 2 were accepted
 at `ab87483` and Checkpoint 3 was authorized.
-[Evidence](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification)
+[Evidence](../bitacora/2026/12-18.md#comparison-and-bitwise-qualification)
 Checkpoint 3 is accepted at `de8dd93` after independent APPROVE and
 resolution of four audit findings. Checkpoint 4 adds focused composition
 and execution-bound regressions, preserving production source and lockfile.
-[Combined qualification](../bitacora/2026-12-18.md#the-word-combined-qualification)
+[Combined qualification](../bitacora/2026/12-18.md#the-word-combined-qualification)
 records the evidence and frozen candidate. Independent review and maintainer
 acceptance remain required before publication or subsequent implementation.
 The Memory and Labyrinth gates remain in the accepted roadmap order.
@@ -655,13 +655,13 @@ The Memory and Labyrinth gates remain in the accepted roadmap order.
 ## First Memory increment checkpoint
 
 - **Phase 0 accepted.** The maintainer accepted the architecture
-  reconnaissance. [December 9 handoff](../bitacora/2026-12-09.md)
+  reconnaissance. [December 9 handoff](../bitacora/2026/12-09.md)
 - **Phase 1 accepted.** The maintainer independently reproduced the 26
   Cancun REVM specimens covering exact bytes and gas, expansion
   thresholds, operand failures and termination. The December 15
   resumption reproduced the focused reference and Profile D checks.
   [Phase 1 reference](../research/first-memory-reference.md) ·
-  [December 15 validation](../bitacora/2026-12-15.md#validation)
+  [December 15 validation](../bitacora/2026/12-15.md#validation)
 - **Phase 2A formally accepted on December 15, 2026.** The final disposition
   consolidates Candidate 2, arithmetic, resource publication and the
   memory and return ABI. Existing ADD/SUB leaves are duplicated per
@@ -675,7 +675,7 @@ The Memory and Labyrinth gates remain in the accepted roadmap order.
   Checkpoint 2 was unauthorized at that handoff. Each subsequent checkpoint requires
   separate maintainer authorization. Lowering and its independent
   verification land together.
-  [Checkpoint 1 evidence](../bitacora/2026-12-16.md#checkpoint-1--the-foundations)
+  [Checkpoint 1 evidence](../bitacora/2026/12-16.md#checkpoint-1--the-foundations)
   · [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
 - **Phase 2B Checkpoint 2 accepted on December 16, 2026.** The maintainer
   accepted the independent **APPROVE** disposition for
@@ -686,7 +686,7 @@ The Memory and Labyrinth gates remain in the accepted roadmap order.
   The incomplete semantic RED/GREEN history and redundant metadata reads
   are non-blocking observations. Strict Clippy, Wasm compilation and rustdoc
   are constructor-reported results.
-  [Review evidence](../bitacora/2026-12-16.md#checkpoint-2-independent-review-and-acceptance)
+  [Review evidence](../bitacora/2026/12-16.md#checkpoint-2-independent-review-and-acceptance)
 - **Phase 2B Checkpoint 3 accepted on December 16, 2026.** The maintainer
   accepted the independent **APPROVE** disposition for
   `ea50a3f9cef22eb0373e5559d0f65eaeab947c06` with no mandatory corrections.
@@ -694,8 +694,8 @@ The Memory and Labyrinth gates remain in the accepted roadmap order.
   targets and confirmed the first end-to-end MSTORE-to-RETURN CLI result
   and its one-gas-short boundary. The [opcode atlas](../opcodes-cancun.md)
   records 41 accepted Cancun opcodes.
-  [Independent review and acceptance](../bitacora/2026-12-16.md#checkpoint-3-independent-review-and-acceptance) ·
-  [CLI witness](../bitacora/2026-12-16.md#first-accepted-mstore-to-return-witness)
+  [Independent review and acceptance](../bitacora/2026/12-16.md#checkpoint-3-independent-review-and-acceptance) ·
+  [CLI witness](../bitacora/2026/12-16.md#first-accepted-mstore-to-return-witness)
 - **Phase 2B Checkpoint 4 and First Memory accepted on December 17, 2026.**
   The maintainer accepted the independent **APPROVE** disposition with
   zero findings for `1650dc0a7871ff82d9889f27699aabdd2828d664`.
@@ -706,8 +706,8 @@ The Memory and Labyrinth gates remain in the accepted roadmap order.
   The accepted Linux arm64 baseline is production-identical to the
   candidate. Linux execution of the three added integration tests
   remains unverified at acceptance until CI reproduces them.
-  [Acceptance and qualification limits](../bitacora/2026-12-17.md#final-maintainer-acceptance)
-  · [Regression traceability](../bitacora/2026-12-17.md#regression-traceability)
+  [Acceptance and qualification limits](../bitacora/2026/12-17.md#final-maintainer-acceptance)
+  · [Regression traceability](../bitacora/2026/12-17.md#regression-traceability)
 
   1. [The Foundations](../research/first-memory-architecture.md#checkpoint-1--the-foundations) — ABI, layout, initialization and image/configuration binding.
   2. [Verified MSTORE and resource termination](#checkpoint-2-implementation-and-qualification-plan).
@@ -875,7 +875,7 @@ independent final-image verification together, including the resource publisher.
 The accepted increment includes lowering, host interpretation and independent
 verification. Evidence covers the crossed preflight paths, exact range edges,
 differential specimens and linked-image mutations.
-[Qualification and remaining limits](../bitacora/2026-12-16.md#checkpoint-2-qualification)
+[Qualification and remaining limits](../bitacora/2026/12-16.md#checkpoint-2-qualification)
 
 ### Checkpoint 3 implementation and qualification plan
 
@@ -952,8 +952,8 @@ extraction and reporting described above. At Checkpoint 3 closure, the
 next action was maintainer review of the Combined Qualification contract.
 Checkpoint 4 subsequently closed the First Memory increment. ERC-20
 conformance remains open.
-[Implementation evidence](../bitacora/2026-12-16.md#checkpoint-3-qualification) ·
-[Qualification limits](../bitacora/2026-12-16.md#qualification-limits)
+[Implementation evidence](../bitacora/2026/12-16.md#checkpoint-3-qualification) ·
+[Qualification limits](../bitacora/2026/12-16.md#qualification-limits)
 
 ### Checkpoint 4 Combined qualification plan
 
@@ -1013,8 +1013,8 @@ experimental scope. First Memory and the Indexed Stack increment remain
 closed within their existing scopes. Full FerrumToken conformance,
 production readiness and subsequent opcode implementation remain
 separately gated.
-[Candidate evidence and reproduction](../bitacora/2026-12-17.md) ·
-[Final acceptance](../bitacora/2026-12-17.md#final-maintainer-acceptance)
+[Candidate evidence and reproduction](../bitacora/2026/12-17.md) ·
+[Final acceptance](../bitacora/2026/12-17.md#final-maintainer-acceptance)
 
 ## MLOAD-only increment
 

@@ -6,7 +6,7 @@ The versioned [v0.2.0 acceptance record](v0.2.0-acceptance.md) established the r
 
 ## v0.2.1 gates
 
-Use the [ordered v0.2.1 command ledger](v0.2.1-gates.md) for all 20 gates, including preparation, exact-commit qualification, evidence retention and publication. The ledger carries forward [The Reckoning acceptance criteria](../bitacora/2026-11-29.md#proposed-v021-release-acceptance), the [December 1 checkpoint](../bitacora/2026-12-01.md#a6-the-reckoning--hardening-checkpoint) and the [December 2 handoff](../bitacora/2026-12-02.md#on-top-of-mind). Complete the hosted provenance prerequisite and review the release contents before authorizing candidate selection.
+Use the [ordered v0.2.1 command ledger](v0.2.1-gates.md) for all 20 gates, including preparation, exact-commit qualification, evidence retention and publication. The ledger carries forward [The Reckoning acceptance criteria](../bitacora/2026/11-29.md#proposed-v021-release-acceptance), the [December 1 checkpoint](../bitacora/2026/12-01.md#a6-the-reckoning--hardening-checkpoint) and the [December 2 handoff](../bitacora/2026/12-02.md#on-top-of-mind). Complete the hosted provenance prerequisite and review the release contents before authorizing candidate selection.
 
 ## Select and qualify the candidate
 

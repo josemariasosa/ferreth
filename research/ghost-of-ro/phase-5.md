@@ -129,8 +129,8 @@ mechanisms establish different properties.
 
 The full original-to-current inventory is reconstructible from the [seven
 Phase 2 migration rows](../../docs/research/ghost-of-ro.md#phase-2-migration-matrix),
-[Phase 3 assertions and rationale](../../docs/bitacora/2026-11-27.md#phase-3b-replacement-assertions),
-[Phase 3 exact names](../../docs/bitacora/2026-11-27.md#phase-3c4-exact-test-inventory),
+[Phase 3 assertions and rationale](../../docs/bitacora/2026/11-27.md#phase-3b-replacement-assertions),
+[Phase 3 exact names](../../docs/bitacora/2026/11-27.md#phase-3c4-exact-test-inventory),
 [Phase 4A consumer matrix and Phase 4B witnesses](phase-4b.md#accepted-phase-4a-audit)
 and [Phase 4C exact retirements](phase-4c.md#exact-inventory-disposition).
 The seven Phase 4 raw generator targets in that matrix include the original
@@ -331,7 +331,7 @@ leaf interface. The removed API has no entries in the generated docs.
   now point readers to the current contracts.
   [RF-032](../../docs/research/ghost-of-ro.md) ·
   [Retirement plan](../../docs/plans/ghost-of-ro.md) ·
-  [Engineering handoff](../../docs/bitacora/2026-11-29.md)
+  [Engineering handoff](../../docs/bitacora/2026/11-29.md)
 
 Final worktree, index and committed-range `git diff --check` commands
 exited 0. Each new Markdown file's no-index whitespace check exited 1

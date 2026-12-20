@@ -2,11 +2,11 @@
 
 The maintainer approved Option B, architectural retirement, on the accepted post-ADR-002 baseline. The original investigation authorized evidence capture and additive witnesses in Phases 0–1. Its inventory and trade-offs were reconstructed from repository sources. The descriptions of A and C and the effort estimates are working interpretations.
 
-On November 27 the maintainer accepted the three Phase 1 compiler witnesses and superseded the Phase 2 archival replay disposition for historical arithmetic programs. Phase 2 preserves those programs as executable canonical conformance tests. PUSH32 is required for v0.2.0 and remains intentionally RED during Ghost of RO. Historical replay still applies to implementation details such as legacy linker layouts and research probes. See the [November 26 handoff](../bitacora/2026-11-26.md) for the earlier decisions and measured Phase 0–1 results and the [November 27 handoff](../bitacora/2026-11-27.md#phase-2-evidence) for the Phase 2 review checkpoint.
+On November 27 the maintainer accepted the three Phase 1 compiler witnesses and superseded the Phase 2 archival replay disposition for historical arithmetic programs. Phase 2 preserves those programs as executable canonical conformance tests. PUSH32 is required for v0.2.0 and remains intentionally RED during Ghost of RO. Historical replay still applies to implementation details such as legacy linker layouts and research probes. See the [November 26 handoff](../bitacora/2026/11-26.md) for the earlier decisions and measured Phase 0–1 results and the [November 27 handoff](../bitacora/2026/11-27.md#phase-2-evidence) for the Phase 2 review checkpoint.
 
 ## Responsibilities and inventory
 
-ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and selected isolated RV64 arithmetic leaves. It accepted decoded wide pushes, returned only the top word, and reported host errors. The canonical Rust Compiler (RC) admits STOP, PUSH1, POP, DUP1, ADD, SUB and GAS and emits one verified guest image. ADR-002 makes that guest authoritative for metering, stack changes and terminal publication. The `orchestrator` module exposes the canonical guest execution APIs and metered singleton adapters. The accepted ADR-002 implementation establishes the revision used for this study. [ADR-001](../adr/001-evm-guest-state-abi.md) · [ADR-002](../adr/002-cancun-evm-gas-metering.md) · [Acceptance and public API audit](../bitacora/2026-11-26.md)
+ADR-001's historical Rust Orchestrator (RO) used a Rust operand stack and selected isolated RV64 arithmetic leaves. It accepted decoded wide pushes, returned only the top word, and reported host errors. The canonical Rust Compiler (RC) admits STOP, PUSH1, POP, DUP1, ADD, SUB and GAS and emits one verified guest image. ADR-002 makes that guest authoritative for metering, stack changes and terminal publication. The `orchestrator` module exposes the canonical guest execution APIs and metered singleton adapters. The accepted ADR-002 implementation establishes the revision used for this study. [ADR-001](../adr/001-evm-guest-state-abi.md) · [ADR-002](../adr/002-cancun-evm-gas-metering.md) · [Acceptance and public API audit](../bitacora/2026/11-26.md)
 
 | Classification | Source inventory at bdce730 | Disposition |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ A replay of the legacy deterministic generator found an immediate greater than 2
 
 The new test helper seeds the pinned REVM Cancun interpreter using its stack API. The inputs are EVM storage order, bottom to top. Each frame asserts REVM raw STOP, compares the entire REVM stack to Ferreth's published state and checks initial, remaining and gross used gas. Normal STOP preserves the raw remaining gas; the existing portable suite continues to distinguish raw from settled outcomes on exceptions. Fixed expected directed stacks are an additional assertion. Transaction-based checks in `rc_revm_conformance` and independent machine-image verification remain separate. [Test-only reference helper](../../crates/ferreth-conformance/tests/support/revm_frame.rs) · [RF-028](adr-002-reference-corpus.md)
 
-The Phase 0 snapshot detects changes to the reviewed canonical revision. Phase 3B adds direct metered layout and corruption tests, compact literal body and leaf assertions, and assembler replay for LF-026 and LF-027. The [replacement matrix and provenance](../bitacora/2026-11-27.md#phase-3b-replacement-assertions) record the executable evidence and historical dispositions alongside the original oracles. [Snapshot and reproduction](../../research/ghost-of-ro/README.md) · [Retirement roadmap](../plans/ghost-of-ro.md)
+The Phase 0 snapshot detects changes to the reviewed canonical revision. Phase 3B adds direct metered layout and corruption tests, compact literal body and leaf assertions, and assembler replay for LF-026 and LF-027. The [replacement matrix and provenance](../bitacora/2026/11-27.md#phase-3b-replacement-assertions) record the executable evidence and historical dispositions alongside the original oracles. [Snapshot and reproduction](../../research/ghost-of-ro/README.md) · [Retirement roadmap](../plans/ghost-of-ro.md)
 
 ## Phase 3 retirement disposition
 
@@ -83,7 +83,7 @@ the validated revision `e1d6379`. The maintainer reviewed the Phase 3B
 source and tests. The documented maintainer manual RED, frozen identity
 and GREEN replays belong to Phase 2. The agent performed the Phase 3B
 fault controls and Phase 3C.4 audit and validation.
-[Final Phase 3 acceptance and evidence provenance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
+[Final Phase 3 acceptance and evidence provenance](../bitacora/2026/11-27.md#phase-3-maintainer-acceptance)
 
 The maintainer accepted 3C.1 at `d0578109a7c2b8a6d552ec1e207e7e7eea71764d`
 (whole-program linkers), 3C.2 at `d0567e2fc8dbc89bb6c8d6abd5ba754931e70a45`
@@ -94,8 +94,8 @@ groups, their exclusive patching helpers and the obsolete verifier
 layouts. The normal symbolic compile path still calls the declared-transfer
 scan and independent fixed-layout verifier. The exact inventory delta from
 Phase 3B is six renames and two legacy-only verifier fixture removals.
-[Source audit](../bitacora/2026-11-27.md#phase-3c4-retirement-audit) ·
-[Exact test names](../bitacora/2026-11-27.md#phase-3c4-exact-test-inventory)
+[Source audit](../bitacora/2026/11-27.md#phase-3c4-retirement-audit) ·
+[Exact test names](../bitacora/2026/11-27.md#phase-3c4-exact-test-inventory)
 
 The agent-executed Phase 3C.4 gates passed their contracts. GREEN passed
 299 with zero failures, five ignores and the three intentional PUSH32
@@ -105,7 +105,7 @@ offset 0 and zero unexpected outcomes. The frozen capture matched all
 63 specimens exactly. Both complete benchmark JSON reports matched every
 field, and the guest report also matched byte for byte. All three canonical
 capacity probes and the historical linking probe passed.
-[Commands and results](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate)
+[Commands and results](../bitacora/2026/11-27.md#phase-3c4-acceptance-gate)
 
 At the Phase 3 checkpoint, the Phase 4 audit still had to account for the
 five unlinked emitters and two carriers, their raw fragment consumers, the
@@ -169,7 +169,7 @@ contracts, preserved all 63 frozen rows and both deterministic benchmark
 reports, and passed all four capacity probes. The remaining work is the
 maintainer's closure and integration decision followed by The Giant Word.
 [Closure report](../../research/ghost-of-ro/phase-5.md) ·
-[November 29 handoff](../bitacora/2026-11-29.md)
+[November 29 handoff](../bitacora/2026/11-29.md)
 
 ## Authorized PUSH32 RED inventory
 

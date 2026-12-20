@@ -127,7 +127,7 @@ checkouts. A shared target directory produced a stale 17-test binary in one
 audit run. Baseline discovery should contain 135 tests and RED discovery
 should contain 141.
 [Workspace inventory](../../runs/phase-0/workspace-verification.json) ·
-[Engineering log](../../docs/bitacora/2026-11-20.md)
+[Engineering log](../../docs/bitacora/2026/11-20.md)
 
 ## Production migration readiness
 

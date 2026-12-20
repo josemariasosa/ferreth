@@ -55,8 +55,8 @@ all address calculations and the actual linked CFG.
 
 ## Methodology and evidence baseline
 
-- Read the [December 9 bitácora and Blueprint handoff](../bitacora/2026-12-09.md),
-  [December 10 bitácora](../bitacora/2026-12-10.md),
+- Read the [December 9 bitácora and Blueprint handoff](../bitacora/2026/12-09.md),
+  [December 10 bitácora](../bitacora/2026/12-10.md),
   [First Coin roadmap](../plans/the-first-coin.md), [Profile D research](the-first-coin.md),
   [Opcode Atlas](../opcodes-cancun.md), [ADR-001](../adr/001-evm-guest-state-abi.md)
   and [ADR-002](../adr/002-cancun-evm-gas-metering.md).
@@ -856,7 +856,7 @@ minimal memory use. Candidate 2 distinguishes affordable requests beyond
 the usable window from EVM OOG. The maintainer accepted the full
 unassigned window, metadata and resource fields, range publication and
 owned extraction. Contiguous DRAM remains canonical after The Hollow.
-[December 15 handoff](../bitacora/2026-12-15.md#decisions-and-lessons)
+[December 15 handoff](../bitacora/2026/12-15.md#decisions-and-lessons)
 
 The numerical fit and overflow arguments are exact integer analysis.
 Source inspection and executed leaf traces support the existing image
