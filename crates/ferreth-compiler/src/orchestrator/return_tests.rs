@@ -207,7 +207,7 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
             &report,
             gas,
             route,
-            UNASSIGNED_REGION.size() / 32,
+            FrameMemoryPartition::new(0, None).unwrap(),
             &FrameInputs::default(),
         )
         .unwrap();
@@ -398,7 +398,7 @@ fn return_fault_and_cutoff_after_publication_are_executor_errors() {
                 entries: pcs,
                 resource_pc: Some(pcs[3]),
                 terminal_routes: None,
-                available_words: UNASSIGNED_REGION.size() / 32,
+                partition: FrameMemoryPartition::new(0, None).unwrap(),
             },
             &[U256::ZERO, U256::ZERO],
             0,
@@ -440,13 +440,14 @@ fn return_verified_reader_checks_observed_route_and_sentinel() {
             program.instruction_limit() - body.executed_instructions,
         )
         .unwrap();
+    let two_word_partition = FrameMemoryPartition::new(0, Some(64)).unwrap();
     assert!(matches!(
         read_verified_guest_result(
             &mut executor,
             &terminal,
             0,
             GuestTerminalRoute::Stop,
-            2,
+            two_word_partition,
             &FrameInputs::default(),
         ),
         Err(GuestResultError::Metadata(
@@ -469,7 +470,7 @@ fn return_verified_reader_checks_observed_route_and_sentinel() {
             &wrong,
             0,
             GuestTerminalRoute::Return,
-            2,
+            two_word_partition,
             &FrameInputs::default(),
         ),
         Err(GuestResultError::Metadata(

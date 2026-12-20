@@ -14,8 +14,8 @@ use super::{
         PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE, PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE,
     },
     memory::{
-        validate_evm_stack_layout, validate_generated_code, EvmMemoryWindow, LayoutError, ENTRY_PC,
-        METADATA_REGION, RV64_INSTRUCTION_SIZE,
+        validate_evm_stack_layout, validate_generated_code, FrameMemoryPartition, LayoutError,
+        ENTRY_PC, METADATA_REGION, RV64_INSTRUCTION_SIZE,
     },
 };
 
@@ -53,6 +53,8 @@ pub(crate) enum Fragment {
     Return,
     Caller,
     CallValue,
+    CallDataLoad,
+    CallDataSize,
 }
 
 #[derive(Clone, Copy)]
@@ -169,7 +171,7 @@ pub(crate) struct VerifiedExecutionParts {
     pub publisher_pcs: Vec<u64>,
     pub terminal_routes: Vec<Option<GuestTerminalRoute>>,
     pub resource_pc: Option<u64>,
-    pub available_words: u64,
+    pub partition: FrameMemoryPartition,
 }
 
 impl VerifiedImage {
@@ -199,8 +201,12 @@ impl VerifiedImage {
                 | Fragment::MeteredPush1(_)
                 | Fragment::MeteredWidePush { .. }
                 | Fragment::Gas => overflow = true,
-                Fragment::Caller | Fragment::CallValue => {
+                Fragment::Caller | Fragment::CallValue | Fragment::CallDataSize => {
                     overflow = true;
+                    has_frame_input = true;
+                }
+                Fragment::CallDataLoad => {
+                    underflow = true;
                     has_frame_input = true;
                 }
                 Fragment::MeteredPop
@@ -287,16 +293,15 @@ impl VerifiedImage {
 
     pub(crate) fn into_execution_parts(
         self,
-        requested_bytes: u64,
-    ) -> Result<VerifiedExecutionParts, LayoutError> {
-        let window = EvmMemoryWindow::new(requested_bytes)?;
-        Ok(VerifiedExecutionParts {
+        partition: FrameMemoryPartition,
+    ) -> VerifiedExecutionParts {
+        VerifiedExecutionParts {
             bytes: self.bytes,
             publisher_pcs: self.publisher_pcs,
             terminal_routes: self.terminal_routes,
             resource_pc: self.resource_pc,
-            available_words: window.available_words(),
-        })
+            partition,
+        }
     }
 }
 
@@ -394,6 +399,22 @@ fn verify_image(
                 verify_charge(&image, pc, 2, oog)?,
                 field_offset,
                 overflow,
+            )?
+        } else if matches!(fragment, Fragment::CallDataSize) {
+            let oog = oog.ok_or("CALLDATASIZE requires an OOG publisher")?;
+            let overflow = overflow.ok_or("CALLDATASIZE requires an overflow publisher")?;
+            frame_input::verify_calldatasize_body(
+                &image,
+                verify_charge(&image, pc, 2, oog)?,
+                overflow,
+            )?
+        } else if matches!(fragment, Fragment::CallDataLoad) {
+            let oog = oog.ok_or("CALLDATALOAD requires an OOG publisher")?;
+            let underflow = underflow.ok_or("CALLDATALOAD requires an underflow publisher")?;
+            frame_input::verify_calldataload_body(
+                &image,
+                verify_charge(&image, pc, 3, oog)?,
+                underflow,
             )?
         } else {
             fragment.verify(&image, pc, normal, overflow, underflow, oog)?
@@ -598,6 +619,18 @@ impl Fragment {
                 }
                 Self::CallValue
             }
+            DecodedInstruction::CallDataLoad { offset } => {
+                if bytecode.get(offset) != Some(&0x35) {
+                    return Err("decoded CALLDATALOAD does not match source opcode".to_owned());
+                }
+                Self::CallDataLoad
+            }
+            DecodedInstruction::CallDataSize { offset } => {
+                if bytecode.get(offset) != Some(&0x36) {
+                    return Err("decoded CALLDATASIZE does not match source opcode".to_owned());
+                }
+                Self::CallDataSize
+            }
         })
     }
 
@@ -638,7 +671,7 @@ impl Fragment {
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
             Self::Mload => return Err("MLOAD requires a verified memory window".to_owned()),
             Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),
-            Self::Caller | Self::CallValue => {
+            Self::Caller | Self::CallValue | Self::CallDataLoad | Self::CallDataSize => {
                 return Err("frame input requires independent body verification".to_owned())
             }
         };

@@ -11,8 +11,8 @@ use alloy_primitives::{Address, U256};
 use super::{
     executor::{ExecutionReport, ExecutorError, IntegerRegister, Rv64Executor},
     memory::{
-        evm_stack_depth, validate_evm_stack_layout, LayoutError, EVM_STACK_CAPACITY,
-        EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION, UNASSIGNED_REGION,
+        evm_stack_depth, validate_evm_stack_layout, FrameMemoryPartition, LayoutError,
+        EVM_STACK_CAPACITY, EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION, UNASSIGNED_REGION,
     },
 };
 
@@ -62,30 +62,43 @@ pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 176;
 
 /// Host-owned, guest-immutable context inputs for one EVM frame.
 ///
-/// The guest reads `CALLER` and `CALLVALUE` from the initialized metadata
-/// extension and never modifies them. `caller` is a 20-byte Ethereum address
+/// The guest reads `CALLER`, `CALLVALUE`, `CALLDATASIZE`, and `CALLDATALOAD`
+/// from the host-initialized metadata extension and high-end calldata region
+/// without ever modifying them. `caller` is a 20-byte Ethereum address
 /// zero-extended to 256 bits in guest memory; it is independent of `tx.origin`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct FrameInputs {
     caller: Address,
     call_value: U256,
+    calldata: Vec<u8>,
 }
 
 impl FrameInputs {
-    /// Creates immutable frame inputs with explicit `caller` and `call_value`.
+    /// Creates immutable frame inputs with explicit `caller`, `call_value`,
+    /// and empty calldata.
     pub const fn new(caller: Address, call_value: U256) -> Self {
-        Self { caller, call_value }
+        Self {
+            caller,
+            call_value,
+            calldata: Vec::new(),
+        }
     }
 
     /// Returns a copy with `caller` replaced.
-    pub const fn with_caller(mut self, caller: Address) -> Self {
+    pub fn with_caller(mut self, caller: Address) -> Self {
         self.caller = caller;
         self
     }
 
     /// Returns a copy with `call_value` replaced.
-    pub const fn with_call_value(mut self, call_value: U256) -> Self {
+    pub fn with_call_value(mut self, call_value: U256) -> Self {
         self.call_value = call_value;
+        self
+    }
+
+    /// Returns a copy with `calldata` replaced.
+    pub fn with_calldata(mut self, calldata: impl Into<Vec<u8>>) -> Self {
+        self.calldata = calldata.into();
         self
     }
 
@@ -98,6 +111,12 @@ impl FrameInputs {
     pub const fn call_value(&self) -> U256 {
         self.call_value
     }
+
+    /// Immutable frame calldata bytes observed by `CALLDATASIZE` (`0x36`)
+    /// and `CALLDATALOAD` (`0x35`).
+    pub fn calldata(&self) -> &[u8] {
+        &self.calldata
+    }
 }
 
 fn caller_to_u256(caller: Address) -> U256 {
@@ -108,15 +127,14 @@ fn caller_to_u256(caller: Address) -> U256 {
 
 pub(crate) fn encode_frame_inputs_record(
     inputs: &FrameInputs,
-    available_memory_words: u64,
+    partition: FrameMemoryPartition,
 ) -> [u8; FRAME_INPUTS_FIELDS_SIZE] {
     let mut block = [0u8; FRAME_INPUTS_FIELDS_SIZE];
     block[0x00..0x20].copy_from_slice(&encode_evm_word(caller_to_u256(inputs.caller)));
     block[0x20..0x40].copy_from_slice(&encode_evm_word(inputs.call_value));
-    // Increment 1 fixes calldata to the empty high-end range [UNASSIGNED_REGION.end(), end()).
-    block[0x40..0x48].copy_from_slice(&0u64.to_le_bytes());
-    block[0x48..0x50].copy_from_slice(&UNASSIGNED_REGION.end().to_le_bytes());
-    block[0x50..0x58].copy_from_slice(&available_memory_words.to_le_bytes());
+    block[0x40..0x48].copy_from_slice(&partition.calldata_len().to_le_bytes());
+    block[0x48..0x50].copy_from_slice(&partition.calldata_base().to_le_bytes());
+    block[0x50..0x58].copy_from_slice(&partition.available_memory_words().to_le_bytes());
     block
 }
 
@@ -388,25 +406,44 @@ pub fn initialize_guest_state(
 }
 
 /// Initializes the ABI-owned state for one new EVM guest execution with
-/// explicit immutable [`FrameInputs`].
+/// explicit immutable [`FrameInputs`], partitioning [`UNASSIGNED_REGION`]
+/// between low-end EVM linear memory and high-end calldata.
 pub fn initialize_guest_frame_state(
     executor: &mut impl Rv64Executor,
     gas_limit: u64,
     frame_inputs: &FrameInputs,
 ) -> Result<(), GuestInitializationError> {
-    initialize_guest_frame_state_with_capacity(
-        executor,
-        gas_limit,
-        frame_inputs,
-        UNASSIGNED_REGION.size() / EVM_WORD_SIZE,
-    )
+    let calldata_len =
+        u64::try_from(frame_inputs.calldata().len()).expect("calldata length fits u64");
+    let partition = FrameMemoryPartition::new(calldata_len, None)?;
+    initialize_guest_frame_state_with_partition(executor, gas_limit, frame_inputs, partition)
 }
 
+#[cfg(test)]
 pub(crate) fn initialize_guest_frame_state_with_capacity(
     executor: &mut impl Rv64Executor,
     gas_limit: u64,
     frame_inputs: &FrameInputs,
     available_memory_words: u64,
+) -> Result<(), GuestInitializationError> {
+    let calldata_len =
+        u64::try_from(frame_inputs.calldata().len()).expect("calldata length fits u64");
+    let requested_bytes =
+        available_memory_words
+            .checked_mul(EVM_WORD_SIZE)
+            .ok_or(LayoutError::AddressOverflow {
+                address: UNASSIGNED_REGION.start(),
+                width: u64::MAX,
+            })?;
+    let partition = FrameMemoryPartition::new(calldata_len, Some(requested_bytes))?;
+    initialize_guest_frame_state_with_partition(executor, gas_limit, frame_inputs, partition)
+}
+
+pub(crate) fn initialize_guest_frame_state_with_partition(
+    executor: &mut impl Rv64Executor,
+    gas_limit: u64,
+    frame_inputs: &FrameInputs,
+    partition: FrameMemoryPartition,
 ) -> Result<(), GuestInitializationError> {
     validate_evm_stack_layout()?;
     METADATA_REGION.validate_aligned_access(
@@ -414,6 +451,30 @@ pub(crate) fn initialize_guest_frame_state_with_capacity(
         GUEST_STATE_ENCODED_SIZE,
         std::mem::size_of::<u64>() as u64,
     )?;
+    let calldata = frame_inputs.calldata();
+    let calldata_len = u64::try_from(calldata.len()).expect("calldata length fits u64");
+    if calldata_len != partition.calldata_len() {
+        return Err(LayoutError::CalldataLengthMismatch {
+            partition_bytes: partition.calldata_len(),
+            input_bytes: calldata_len,
+        }
+        .into());
+    }
+    if !calldata.is_empty() {
+        UNASSIGNED_REGION.validate_aligned_access(
+            partition.calldata_base(),
+            calldata.len(),
+            EVM_WORD_SIZE,
+        )?;
+        if partition.memory_usable().end() > partition.calldata_base() {
+            return Err(LayoutError::EvmMemoryWindowOverlapsCalldata {
+                window_bytes: partition.memory_usable().size(),
+                available_memory_bytes: partition.calldata_base() - UNASSIGNED_REGION.start(),
+                calldata_bytes: calldata_len,
+            }
+            .into());
+        }
+    }
 
     let stack_base = EVM_STACK_REGION.start();
     let metadata = GuestMetadata::new(
@@ -425,13 +486,16 @@ pub(crate) fn initialize_guest_frame_state_with_capacity(
         0,
     )
     .encode();
-    let frame_record = encode_frame_inputs_record(frame_inputs, available_memory_words);
+    let frame_record = encode_frame_inputs_record(frame_inputs, partition);
     let mut state = [0; GUEST_STATE_ENCODED_SIZE];
     state[..GUEST_METADATA_ENCODED_SIZE].copy_from_slice(&metadata);
     // [0x30, 0x58) initializes resource tag, active word count, success reason,
     // return offset and return length to zero in ABI order.
     state[GUEST_METADATA_CALLER_OFFSET..GUEST_STATE_ENCODED_SIZE].copy_from_slice(&frame_record);
     executor.write_memory(METADATA_REGION.start(), &state)?;
+    if !calldata.is_empty() {
+        executor.write_memory(partition.calldata_base(), calldata)?;
+    }
     executor.write_register(IntegerRegister::EVM_STACK_BASE, stack_base);
     executor.write_register(IntegerRegister::EVM_STACK_NEXT_FREE, stack_base);
     Ok(())
@@ -921,14 +985,14 @@ pub(crate) enum GuestTerminalRoute {
 pub(crate) fn verify_frame_inputs_immutable(
     executor: &mut impl Rv64Executor,
     expected_frame_inputs: &FrameInputs,
-    available_words: u64,
+    partition: FrameMemoryPartition,
 ) -> Result<(), GuestResultError> {
     let mut observed_inputs = [0; FRAME_INPUTS_FIELDS_SIZE];
     executor.read_memory(
         METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
         &mut observed_inputs,
     )?;
-    if observed_inputs != encode_frame_inputs_record(expected_frame_inputs, available_words) {
+    if observed_inputs != encode_frame_inputs_record(expected_frame_inputs, partition) {
         return Err(GuestMetadataError::FrameInputsMutated.into());
     }
     Ok(())
@@ -939,7 +1003,7 @@ pub(crate) fn read_verified_guest_result(
     execution_report: &ExecutionReport,
     original_limit: u64,
     route: GuestTerminalRoute,
-    available_words: u64,
+    partition: FrameMemoryPartition,
     expected_frame_inputs: &FrameInputs,
 ) -> Result<GuestResult, GuestResultError> {
     let mut result = read_guest_result_prefix(executor, execution_report, original_limit)?;
@@ -953,9 +1017,9 @@ pub(crate) fn read_verified_guest_result(
         route,
         result.status(),
         result.exception_code(),
-        available_words,
+        partition.available_memory_words(),
     )?;
-    verify_frame_inputs_immutable(executor, expected_frame_inputs, available_words)?;
+    verify_frame_inputs_immutable(executor, expected_frame_inputs, partition)?;
     result.success_reason = reason;
     if let Some((address, length)) = range {
         result.return_data = extract_return_data(

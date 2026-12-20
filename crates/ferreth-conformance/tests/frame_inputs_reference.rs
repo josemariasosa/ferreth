@@ -1,6 +1,6 @@
-//! Direct Cancun REVM reference vectors, Increment 1 differential conformance
-//! for CALLER (0x33) and CALLVALUE (0x34), and pre-Increment-2 reference/RED
-//! baselines for CALLDATALOAD (0x35) and CALLDATASIZE (0x36).
+//! Direct Cancun REVM reference vectors and Ferreth differential conformance
+//! for all four Frame Input opcodes: CALLER (0x33), CALLVALUE (0x34),
+//! CALLDATALOAD (0x35), and CALLDATASIZE (0x36).
 //!
 //! Pins raw direct-frame REVM 43.0.3 / interpreter 43.0.2 behavior and verifies
 //! Ferreth's compiled RV64 execution against it under the ADR-002 charge-first
@@ -10,7 +10,7 @@ use ferreth_compiler::{
     DecodeError,
     compiler::{
         CompileError, OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
-        compile_evm_bytecode,
+        PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE, compile_evm_bytecode,
     },
     decode_detailed,
     orchestrator::{
@@ -54,7 +54,7 @@ fn address_to_u256(address: Address) -> U256 {
 }
 
 fn ferreth_inputs(inputs: &CancunFrameInputs) -> FrameInputs {
-    FrameInputs::new(inputs.caller, inputs.call_value)
+    FrameInputs::new(inputs.caller, inputs.call_value).with_calldata(inputs.calldata.to_vec())
 }
 
 /// Independent specification oracle for CALLDATALOAD: big-endian 32-byte slice
@@ -110,6 +110,7 @@ fn assert_ferreth_matches_revm(
         Return => (Some(GuestSuccessReason::Return), 0),
         OutOfGas => (None, OUT_OF_GAS_EXCEPTION_CODE),
         StackOverflow => (None, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE),
+        StackUnderflow => (None, PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE),
         other => panic!("{id}: unexpected REVM disposition {other:?}"),
     };
 
@@ -144,27 +145,33 @@ fn assert_ferreth_matches_revm(
 }
 
 #[test]
-fn ferreth_increment1_admits_caller_and_callvalue_while_rejecting_deferred_calldata() {
-    // CALLER (0x33) and CALLVALUE (0x34) are admitted in Increment 1.
+fn ferreth_increment3_admits_all_four_frame_inputs_while_rejecting_calldatacopy() {
+    // CALLER (0x33), CALLVALUE (0x34), CALLDATALOAD (0x35), and CALLDATASIZE (0x36) are admitted.
     for code in [
         &[0x33u8, 0x00][..],
         &[0x34, 0x00][..],
-        &[0x33, 0x34, 0x00][..],
+        &[0x35, 0x00][..],
+        &[0x36, 0x00][..],
+        &[0x33, 0x34, 0x36, 0x5f, 0x35, 0x00][..],
     ] {
         assert!(decode_detailed(code).is_ok());
         assert!(compile_evm_bytecode(code).is_ok());
     }
 
-    // CALLDATALOAD (0x35) and CALLDATASIZE (0x36) remain deferred to Increment 2.
+    // CALLDATACOPY (0x37) remains out of scope.
     let deferred: &[(&str, &[u8], usize, u8)] = &[
-        ("calldataload-at-0", &[0x35, 0x00], 0, 0x35),
-        ("calldatasize-at-0", &[0x36, 0x00], 0, 0x36),
-        ("calldataload-after-push0", &[0x5f, 0x35, 0x00], 1, 0x35),
+        ("calldatacopy-at-0", &[0x37, 0x00], 0, 0x37),
         (
-            "calldatasize-after-push32",
-            &[&[0x7f][..], &ASCENDING_WORD[..], &[0x36, 0x00][..]].concat(),
+            "calldatacopy-after-calldatasize",
+            &[0x36, 0x37, 0x00],
+            1,
+            0x37,
+        ),
+        (
+            "calldatacopy-after-push32",
+            &[&[0x7f][..], &ASCENDING_WORD[..], &[0x37, 0x00][..]].concat(),
             33,
-            0x36,
+            0x37,
         ),
     ];
     for &(id, bytecode, expected_offset, expected_opcode) in deferred {
@@ -188,9 +195,9 @@ fn ferreth_increment1_admits_caller_and_callvalue_while_rejecting_deferred_calld
         );
     }
 
-    // STOP and RETURN continue to cut decoding before trailing deferred bytes.
-    assert!(compile_evm_bytecode(&[0x00, 0x35, 0x36]).is_ok());
-    assert!(compile_evm_bytecode(&[0x5f, 0x5f, 0xf3, 0x35, 0x36]).is_ok());
+    // STOP and RETURN continue to cut decoding before trailing unsupported bytes.
+    assert!(compile_evm_bytecode(&[0x00, 0x37]).is_ok());
+    assert!(compile_evm_bytecode(&[0x5f, 0x5f, 0xf3, 0x37]).is_ok());
 }
 
 #[test]
@@ -584,6 +591,14 @@ fn revm_calldatasize_reference_lengths_gas_and_stack_bounds() {
             &[U256::from(len), U256::from(6)],
             "len={len}"
         );
+        assert_ferreth_matches_revm(
+            &format!("calldatasize-len-{len}"),
+            &[0x36, 0x5a, 0x00],
+            &[],
+            &inputs,
+            10,
+            None,
+        );
     }
 
     let inputs = CancunFrameInputs {
@@ -612,7 +627,25 @@ fn revm_calldatasize_reference_lengths_gas_and_stack_bounds() {
             assert!(interp.stack.is_empty());
         }
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("calldatasize-gas-{gas}"),
+            &[0x36, 0x00],
+            &[],
+            &inputs,
+            gas,
+            Some(&[]),
+        );
     }
+
+    let stack_1023: Vec<_> = (0..1023).map(U256::from).collect();
+    assert_ferreth_matches_revm(
+        "calldatasize-1023",
+        &[0x36, 0x00],
+        &stack_1023,
+        &inputs,
+        2,
+        None,
+    );
 
     let stack_1024: Vec<_> = (0..1024).map(U256::from).collect();
     for (gas, expected_res, expected_raw_rem) in [
@@ -630,6 +663,14 @@ fn revm_calldatasize_reference_lengths_gas_and_stack_bounds() {
         .unwrap();
         assert_eq!(raw.result, expected_res);
         assert_eq!(raw.gas.remaining(), expected_raw_rem);
+        assert_ferreth_matches_revm(
+            &format!("calldatasize-1024-gas-{gas}"),
+            &[0x36, 0x00],
+            &stack_1024,
+            &inputs,
+            gas,
+            Some(&stack_1024),
+        );
     }
 }
 
@@ -662,6 +703,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
         assert_eq!(interp.memory.len(), 0);
         assert_eq!(raw.gas.memory().words_num, 0);
         assert_eq!(interp.stack.data(), &[U256::ZERO]);
+        assert_ferreth_matches_revm(
+            &format!("calldataload-empty-{offset}"),
+            &[0x35, 0x00],
+            &[offset],
+            &empty_inputs,
+            3,
+            None,
+        );
     }
 
     // 2. Nonempty calldata lengths: boundary offsets + full-width offsets.
@@ -704,6 +753,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
                 &[expected],
                 "len={len} offset={offset}"
             );
+            assert_ferreth_matches_revm(
+                &format!("calldataload-len-{len}-offset-{offset}"),
+                &[0x35, 0x00],
+                &[offset],
+                &inputs,
+                3,
+                None,
+            );
         }
     }
 
@@ -727,6 +784,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
         assert_eq!(raw.gas.remaining(), 0);
         assert_eq!(interp.memory.len(), 0);
         assert_eq!(interp.stack.data(), &[expected], "tail offset={offset}");
+        assert_ferreth_matches_revm(
+            &format!("calldataload-tail-{offset}"),
+            &[0x35, 0x00],
+            &[U256::from(offset)],
+            &inputs_32,
+            3,
+            None,
+        );
     }
 
     // 4. Gas boundaries, underflow precedence, and full-depth 1024 admissibility.
@@ -748,6 +813,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
         assert_eq!(raw.gas.remaining(), expected_raw_rem);
         assert!(interp.stack.is_empty());
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("calldataload-empty-stack-gas-{gas}"),
+            &[0x35, 0x00],
+            &[],
+            &inputs_32,
+            gas,
+            Some(&[]),
+        );
     }
 
     for (gas, expected_res, expected_raw_rem) in [
@@ -776,6 +849,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
             assert_eq!(interp.stack.data(), &[U256::ONE]);
         }
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("calldataload-depth1-gas-{gas}"),
+            &[0x35, 0x00],
+            &[U256::ONE],
+            &inputs_32,
+            gas,
+            Some(&[U256::ONE]),
+        );
     }
 
     // Full stack (depth 1024): CALLDATALOAD replaces top word in-place without overflow.
@@ -797,6 +878,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
         expected_calldataload(&data_32, U256::from(4))
     );
     assert_eq!(interp.memory.len(), 0);
+    assert_ferreth_matches_revm(
+        "calldataload-depth-1024",
+        &[0x35, 0x00],
+        &stack_1024,
+        &inputs_32,
+        3,
+        None,
+    );
 
     // Depth 1024 with gas 2 -> OOG.
     let (_, raw) = run_cancun_frame_with_inputs(
@@ -809,6 +898,14 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
     .unwrap();
     assert_eq!(raw.result, OutOfGas);
     assert_eq!(raw.gas.remaining(), 0);
+    assert_ferreth_matches_revm(
+        "calldataload-depth-1024-oog",
+        &[0x35, 0x00],
+        &stack_1024,
+        &inputs_32,
+        2,
+        Some(&stack_1024),
+    );
 
     // Successor GAS after PUSH0; CALLDATALOAD; GAS; STOP.
     let (interp, raw) = run_cancun_frame_with_inputs(
@@ -826,11 +923,20 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
         &[expected_calldataload(&data_32, U256::ZERO), U256::from(3)]
     );
     assert_eq!(interp.memory.len(), 0);
+    assert_ferreth_matches_revm(
+        "calldataload-gas-successor",
+        &[0x5f, 0x35, 0x5a, 0x00],
+        &[],
+        &inputs_32,
+        10,
+        None,
+    );
 }
 
 #[test]
 fn revm_straight_line_frame_inputs_compose_with_memory_word_and_return() {
-    // Pre-Increment-2 reference composition combining all four frame-input opcodes.
+    // Full Frame Inputs composition combining CALLER, CALLVALUE, CALLDATALOAD,
+    // CALLDATASIZE, SHR, EQ, ADD, MSTORE, MLOAD, GAS, and RETURN.
     let mut calldata = Vec::with_capacity(36);
     calldata.extend_from_slice(&[0x70, 0xa0, 0x82, 0x31]);
     calldata.extend_from_slice(&[0u8; 12]);
@@ -856,6 +962,7 @@ fn revm_straight_line_frame_inputs_compose_with_memory_word_and_return() {
     assert_eq!(raw.output.as_ref(), expected_output.as_slice());
     assert_eq!(interp.stack.data(), &[U256::from(5)]);
     assert_eq!(interp.bytecode.pc(), code.len());
+    assert_ferreth_matches_revm("compose-exact", &code, &[], &inputs, 60, None);
 
     // One gas short fails on the final PUSH0 before RETURN, leaving mem[0..32] = sum.
     let (interp, raw) =
@@ -868,4 +975,75 @@ fn revm_straight_line_frame_inputs_compose_with_memory_word_and_return() {
         expected_output.as_slice()
     );
     assert!(raw.output.is_empty());
+    assert_ferreth_matches_revm(
+        "compose-short",
+        &code,
+        &[],
+        &inputs,
+        59,
+        Some(&[U256::from(4), U256::from(32)]),
+    );
+
+    // Reuse one compiled verified image across distinct calldata lengths,
+    // callers, values, and admissible memory windows against direct REVM.
+    let compiled = compile_evm_bytecode(&code).unwrap();
+    for (id, caller, call_value, data, window) in [
+        ("reuse-empty", Address::ZERO, U256::ZERO, Vec::new(), None),
+        (
+            "reuse-1b",
+            Address::from(CALLER_LEADING_ZERO),
+            U256::ONE,
+            vec![0xfe],
+            Some(32u64),
+        ),
+        (
+            "reuse-31b",
+            Address::from(CALLER_FULL),
+            U256::from(123),
+            patterned_calldata(31),
+            Some(64),
+        ),
+        (
+            "reuse-33b",
+            Address::from(CALLER_FULL),
+            U256::from_be_bytes(ASCENDING_WORD),
+            patterned_calldata(33),
+            Some(UNASSIGNED_REGION.size() - 64),
+        ),
+        (
+            "reuse-68b",
+            Address::repeat_byte(0x99),
+            U256::MAX,
+            patterned_calldata(68),
+            None,
+        ),
+    ] {
+        let case_inputs = CancunFrameInputs {
+            caller,
+            origin: Address::from(DISTINCT_ORIGIN),
+            call_value,
+            calldata: Bytes::from(data),
+        };
+        let (revm_interp, revm_raw) =
+            run_cancun_frame_with_inputs(id, &code, &[], &case_inputs, 60).unwrap();
+        let finputs = ferreth_inputs(&case_inputs);
+        let ferreth = match window {
+            Some(w) => execute_compiled_program_with_memory_window(&compiled, &[], &finputs, w, 60)
+                .unwrap(),
+            None => {
+                execute_compiled_program_with_frame_inputs(&compiled, &[], &finputs, 60).unwrap()
+            }
+        };
+        assert_eq!(ferreth.machine_code(), compiled.machine_code(), "{id}");
+        let guest = ferreth.guest_result();
+        assert_eq!(guest.status(), GuestExecutionStatus::Normal, "{id}");
+        assert_eq!(
+            guest.success_reason(),
+            Some(GuestSuccessReason::Return),
+            "{id}"
+        );
+        assert_eq!(guest.remaining_gas(), revm_raw.gas.remaining(), "{id}");
+        assert_eq!(guest.return_data(), revm_raw.output.as_ref(), "{id}");
+        assert_eq!(guest.stack(), revm_interp.stack.data().as_slice(), "{id}");
+    }
 }

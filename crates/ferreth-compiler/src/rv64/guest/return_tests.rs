@@ -159,7 +159,9 @@ fn return_verified_reader_keeps_metadata_and_output_read_failures_distinct() {
     let mut executor = RvemuExecutor::new().unwrap();
     executor.load_code(code.machine_code()).unwrap();
     let default_inputs = FrameInputs::default();
-    initialize_guest_frame_state_with_capacity(&mut executor, 8, &default_inputs, 2).unwrap();
+    let partition = FrameMemoryPartition::new(0, Some(2 * EVM_WORD_SIZE)).unwrap();
+    initialize_guest_frame_state_with_partition(&mut executor, 8, &default_inputs, partition)
+        .unwrap();
     let limit = code.instruction_limit();
     let body = executor
         .execute_until(code.entry_pc(), code.termination_entry_pcs(), limit)
@@ -191,7 +193,7 @@ fn return_verified_reader_keeps_metadata_and_output_read_failures_distinct() {
                 &terminal,
                 8,
                 GuestTerminalRoute::Return,
-                2,
+                partition,
                 &default_inputs,
             ),
             Err(expected)
@@ -211,7 +213,7 @@ fn return_verified_reader_keeps_metadata_and_output_read_failures_distinct() {
             &terminal,
             8,
             GuestTerminalRoute::Return,
-            2,
+            partition,
             &default_inputs,
         ),
         Err(GuestMetadataError::FrameInputsMutated.into())

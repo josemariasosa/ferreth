@@ -486,7 +486,7 @@ fn mstore_resource_publication_rejects_inconsistent_records_and_incomplete_execu
                 entries,
                 terminal_routes: None,
                 resource_pc: entries.last().copied(),
-                available_words: 2,
+                partition: FrameMemoryPartition::new(0, Some(64)).unwrap(),
             },
             &[U256::MAX, U256::from(33)],
             12,

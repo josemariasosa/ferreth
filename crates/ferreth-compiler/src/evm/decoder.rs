@@ -39,6 +39,8 @@ pub enum Instruction {
     Return,
     Caller,
     CallValue,
+    CallDataLoad,
+    CallDataSize,
 }
 
 /// One decoded EVM instruction with source metadata for compiler diagnostics.
@@ -92,6 +94,12 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     CallValue {
+        offset: usize,
+    },
+    CallDataLoad {
+        offset: usize,
+    },
+    CallDataSize {
         offset: usize,
     },
 }
@@ -158,6 +166,8 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
                 DecodedInstruction::Caller { .. } => Instruction::Caller,
                 DecodedInstruction::CallValue { .. } => Instruction::CallValue,
+                DecodedInstruction::CallDataLoad { .. } => Instruction::CallDataLoad,
+                DecodedInstruction::CallDataSize { .. } => Instruction::CallDataSize,
             })
             .collect()
     })
@@ -219,6 +229,8 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
             },
             0x33 => DecodedInstruction::Caller { offset },
             0x34 => DecodedInstruction::CallValue { offset },
+            0x35 => DecodedInstruction::CallDataLoad { offset },
+            0x36 => DecodedInstruction::CallDataSize { offset },
             0x50 => DecodedInstruction::Pop { offset },
             0xf3 => DecodedInstruction::Return { offset },
             0x51 => DecodedInstruction::Mload { offset },

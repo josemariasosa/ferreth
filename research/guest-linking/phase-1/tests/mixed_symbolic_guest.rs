@@ -34,6 +34,8 @@ fn entry_name(op: Instruction, index: usize) -> String {
         Instruction::Gas
         | Instruction::Caller
         | Instruction::CallValue
+        | Instruction::CallDataLoad
+        | Instruction::CallDataSize
         | Instruction::Mload
         | Instruction::Mstore
         | Instruction::Return
@@ -127,6 +129,8 @@ fn experimental_source(ops: &[Instruction]) -> String {
             Instruction::Gas
             | Instruction::Caller
             | Instruction::CallValue
+            | Instruction::CallDataLoad
+            | Instruction::CallDataSize
             | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return
@@ -323,6 +327,8 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
                 Instruction::Gas
                 | Instruction::Caller
                 | Instruction::CallValue
+                | Instruction::CallDataLoad
+                | Instruction::CallDataSize
                 | Instruction::Mload
                 | Instruction::Mstore
                 | Instruction::Return
@@ -428,6 +434,8 @@ fn check_layout(image: &AssemblyResult, ops: &[Instruction], experimental: bool)
             Instruction::Gas
             | Instruction::Caller
             | Instruction::CallValue
+            | Instruction::CallDataLoad
+            | Instruction::CallDataSize
             | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return
