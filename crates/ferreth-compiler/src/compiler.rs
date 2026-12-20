@@ -8,7 +8,7 @@
 
 use std::fmt;
 
-use crate::rv64::memory::{LayoutError, ENTRY_PC, EXIT_PC, RV64_INSTRUCTION_SIZE};
+use crate::rv64::memory::{image_word_count, LayoutError, ENTRY_PC, EXIT_PC};
 use crate::rv64::verify::VerifiedImage;
 use crate::DecodeError;
 
@@ -52,7 +52,7 @@ impl CompiledRv64Program {
 
     /// Conservative instruction limit: every emitted instruction at most once.
     pub fn instruction_limit(&self) -> u64 {
-        self.machine_code().len() as u64 / RV64_INSTRUCTION_SIZE
+        image_word_count(self.machine_code().len())
     }
 
     /// Number of resident RV64 words in the STOP/EOF publisher.

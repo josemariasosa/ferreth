@@ -11,6 +11,11 @@ use std::fmt;
 /// Compressed instructions are not part of the current generation model.
 pub const RV64_INSTRUCTION_SIZE: u64 = 4;
 
+/// Counts complete encoded RV64 instruction words in an image.
+pub(crate) fn image_word_count(code_len: usize) -> u64 {
+    u64::try_from(code_len / RV64_INSTRUCTION_SIZE as usize).expect("code length fits u64")
+}
+
 /// The entry address for generated RV64 code in the initial rvemu layout.
 pub const ENTRY_PC: u64 = 0x8000_0000;
 /// The deliberately reserved exit sentinel PC.

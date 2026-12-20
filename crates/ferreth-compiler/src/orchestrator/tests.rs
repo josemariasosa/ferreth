@@ -37,15 +37,20 @@ fn verified_execution_requires_the_selected_window_even_at_equal_capacity() {
 fn raw_program_enforces_one_instruction_limit() {
     let self_loop = 0x0000_006f_u32.to_le_bytes(); // jal zero, 0
 
-    assert_eq!(
-        execute_raw_program(String::new(), self_loop.to_vec(), &[EXIT_PC], &[], 0),
-        Err(OrchestratorError::Executor(
-            ExecutorError::InstructionLimitExceeded {
-                limit: 1,
-                executed_instructions: 1,
-            }
-        ))
-    );
+    // The test-only raw path counts complete words even with trailing bytes.
+    for trailing_bytes in 0..4 {
+        let mut machine_code = self_loop.to_vec();
+        machine_code.resize(machine_code.len() + trailing_bytes, 0);
+        assert_eq!(
+            execute_raw_program(String::new(), machine_code, &[EXIT_PC], &[], 0),
+            Err(OrchestratorError::Executor(
+                ExecutorError::InstructionLimitExceeded {
+                    limit: 1,
+                    executed_instructions: 1,
+                }
+            ))
+        );
+    }
 }
 
 #[test]

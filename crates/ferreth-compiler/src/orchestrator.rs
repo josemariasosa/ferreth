@@ -16,7 +16,8 @@ use crate::{
             GuestResult, GuestResultError, GuestTerminalRoute,
         },
         memory::{
-            LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC, UNASSIGNED_REGION,
+            image_word_count, LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC,
+            UNASSIGNED_REGION,
         },
         verify::VerifiedImage,
     },
@@ -312,7 +313,7 @@ fn execute_program(
         + u64::try_from(initial_stack.len()).expect("stack capacity fits u64") * 32;
     executor.write_register(IntegerRegister::EVM_STACK_NEXT_FREE, initial_s1);
 
-    let instruction_limit = u64::try_from(machine_code.len() / 4).expect("code length fits u64");
+    let instruction_limit = image_word_count(machine_code.len());
     // Stop before the dynamically selected publisher, then execute that
     // publisher to the sentinel. Both component counts are observed by rvemu.
     let body_report = executor.execute_until(ENTRY_PC, stops.entries, instruction_limit)?;
