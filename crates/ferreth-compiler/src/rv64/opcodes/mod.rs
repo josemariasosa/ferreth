@@ -8,6 +8,7 @@ pub mod add;
 mod arithmetic;
 pub mod dup;
 pub(crate) mod evm_return;
+pub(crate) mod frame_input;
 pub(crate) mod gas;
 pub(crate) mod mload;
 pub(crate) mod mstore;

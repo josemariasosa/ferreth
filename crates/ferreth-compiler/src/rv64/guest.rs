@@ -6,13 +6,13 @@
 
 use std::fmt;
 
-use alloy_primitives::U256;
+use alloy_primitives::{Address, U256};
 
 use super::{
     executor::{ExecutionReport, ExecutorError, IntegerRegister, Rv64Executor},
     memory::{
         evm_stack_depth, validate_evm_stack_layout, LayoutError, EVM_STACK_CAPACITY,
-        EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION,
+        EVM_STACK_REGION, EVM_WORD_SIZE, METADATA_REGION, UNASSIGNED_REGION,
     },
 };
 
@@ -39,14 +39,86 @@ pub const GUEST_METADATA_PUBLISHED_REMAINING_OFFSET: usize = 40;
 pub const GUEST_METADATA_ENCODED_SIZE: usize = 48;
 /// Offset of the tagged resource publication word.
 pub(crate) const GUEST_METADATA_RESOURCE_OFFSET: usize = 0x30;
-/// Size of the full initialized metadata record, including the memory fields.
+/// Size of the full initialized metadata record, including memory and immutable
+/// frame-input fields (`[+0x00, +0xb0)`).
 const ACTIVE_WORDS_OFFSET: usize = 0x38;
 const SUCCESS_REASON_OFFSET: usize = 0x40;
 const RETURN_OFFSET: usize = 0x48;
 const RETURN_LENGTH_OFFSET: usize = 0x50;
 const RETURN_FIELDS_SIZE: usize = 0x20;
+/// Offset of the immutable 32-byte zero-extended frame caller word.
+pub const GUEST_METADATA_CALLER_OFFSET: usize = 0x58;
+/// Offset of the immutable 32-byte frame call value word.
+pub const GUEST_METADATA_CALL_VALUE_OFFSET: usize = 0x78;
+/// Offset of the immutable `u64` calldata byte length.
+pub const GUEST_METADATA_CALLDATA_LEN_OFFSET: usize = 0x98;
+/// Offset of the immutable `u64` calldata base address.
+pub const GUEST_METADATA_CALLDATA_BASE_OFFSET: usize = 0xa0;
+/// Offset of the immutable `u64` available EVM memory word capacity.
+pub const GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET: usize = 0xa8;
+const FRAME_INPUTS_FIELDS_SIZE: usize = 0x58;
 
-pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 88;
+pub(super) const GUEST_STATE_ENCODED_SIZE: usize = 176;
+
+/// Host-owned, guest-immutable context inputs for one EVM frame.
+///
+/// The guest reads `CALLER` and `CALLVALUE` from the initialized metadata
+/// extension and never modifies them. `caller` is a 20-byte Ethereum address
+/// zero-extended to 256 bits in guest memory; it is independent of `tx.origin`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FrameInputs {
+    caller: Address,
+    call_value: U256,
+}
+
+impl FrameInputs {
+    /// Creates immutable frame inputs with explicit `caller` and `call_value`.
+    pub const fn new(caller: Address, call_value: U256) -> Self {
+        Self { caller, call_value }
+    }
+
+    /// Returns a copy with `caller` replaced.
+    pub const fn with_caller(mut self, caller: Address) -> Self {
+        self.caller = caller;
+        self
+    }
+
+    /// Returns a copy with `call_value` replaced.
+    pub const fn with_call_value(mut self, call_value: U256) -> Self {
+        self.call_value = call_value;
+        self
+    }
+
+    /// The 20-byte frame caller address observed by `CALLER` (`0x33`).
+    pub const fn caller(&self) -> Address {
+        self.caller
+    }
+
+    /// The 256-bit frame value observed by `CALLVALUE` (`0x34`).
+    pub const fn call_value(&self) -> U256 {
+        self.call_value
+    }
+}
+
+fn caller_to_u256(caller: Address) -> U256 {
+    let mut word = [0u8; EVM_WORD_ENCODED_SIZE];
+    word[12..].copy_from_slice(caller.as_slice());
+    U256::from_be_bytes(word)
+}
+
+pub(crate) fn encode_frame_inputs_record(
+    inputs: &FrameInputs,
+    available_memory_words: u64,
+) -> [u8; FRAME_INPUTS_FIELDS_SIZE] {
+    let mut block = [0u8; FRAME_INPUTS_FIELDS_SIZE];
+    block[0x00..0x20].copy_from_slice(&encode_evm_word(caller_to_u256(inputs.caller)));
+    block[0x20..0x40].copy_from_slice(&encode_evm_word(inputs.call_value));
+    // Increment 1 fixes calldata to the empty high-end range [UNASSIGNED_REGION.end(), end()).
+    block[0x40..0x48].copy_from_slice(&0u64.to_le_bytes());
+    block[0x48..0x50].copy_from_slice(&UNASSIGNED_REGION.end().to_le_bytes());
+    block[0x50..0x58].copy_from_slice(&available_memory_words.to_le_bytes());
+    block
+}
 
 /// Exact byte width of one EVM word in guest memory.
 pub const EVM_WORD_ENCODED_SIZE: usize = EVM_WORD_SIZE as usize;
@@ -288,10 +360,11 @@ impl From<ExecutorError> for GuestInitializationError {
     }
 }
 
-/// Initializes the ABI-owned state for one new EVM guest execution.
+/// Initializes the ABI-owned state for one new EVM guest execution with
+/// default zero frame inputs (`caller = 0`, `call_value = 0`).
 ///
 /// This uses only [`Rv64Executor`]: it sets `s0` and `s1` to the EVM stack
-/// base and writes the initial 88-byte `RUNNING` metadata record. Therefore
+/// base and writes the initial 176-byte `RUNNING` metadata record. Therefore
 /// the stack is logically empty even when a reused executor still contains
 /// stale bytes in the stack reservation; no stack word is live while
 /// `s0 == s1`, so the initializer neither clears nor reads those bytes.
@@ -303,13 +376,37 @@ impl From<ExecutorError> for GuestInitializationError {
 /// also remain the caller's responsibilities: use [`super::memory::ENTRY_PC`]
 /// and [`super::memory::EXIT_PC`] with [`Rv64Executor::execute`].
 ///
-/// Repeated calls restore the two ABI registers and overwrite all 88 metadata
+/// Repeated calls restore the two ABI registers and overwrite all 176 metadata
 /// bytes. The metadata write occurs before either register is changed, so a
 /// reported write failure does not present a newly initialized register pair as
 /// successful initialization.
 pub fn initialize_guest_state(
     executor: &mut impl Rv64Executor,
     gas_limit: u64,
+) -> Result<(), GuestInitializationError> {
+    initialize_guest_frame_state(executor, gas_limit, &FrameInputs::default())
+}
+
+/// Initializes the ABI-owned state for one new EVM guest execution with
+/// explicit immutable [`FrameInputs`].
+pub fn initialize_guest_frame_state(
+    executor: &mut impl Rv64Executor,
+    gas_limit: u64,
+    frame_inputs: &FrameInputs,
+) -> Result<(), GuestInitializationError> {
+    initialize_guest_frame_state_with_capacity(
+        executor,
+        gas_limit,
+        frame_inputs,
+        UNASSIGNED_REGION.size() / EVM_WORD_SIZE,
+    )
+}
+
+pub(crate) fn initialize_guest_frame_state_with_capacity(
+    executor: &mut impl Rv64Executor,
+    gas_limit: u64,
+    frame_inputs: &FrameInputs,
+    available_memory_words: u64,
 ) -> Result<(), GuestInitializationError> {
     validate_evm_stack_layout()?;
     METADATA_REGION.validate_aligned_access(
@@ -328,10 +425,12 @@ pub fn initialize_guest_state(
         0,
     )
     .encode();
+    let frame_record = encode_frame_inputs_record(frame_inputs, available_memory_words);
     let mut state = [0; GUEST_STATE_ENCODED_SIZE];
     state[..GUEST_METADATA_ENCODED_SIZE].copy_from_slice(&metadata);
-    // The suffix initializes the resource tag, active word count, success
-    // reason, return offset and return length to zero in ABI order.
+    // [0x30, 0x58) initializes resource tag, active word count, success reason,
+    // return offset and return length to zero in ABI order.
+    state[GUEST_METADATA_CALLER_OFFSET..GUEST_STATE_ENCODED_SIZE].copy_from_slice(&frame_record);
     executor.write_memory(METADATA_REGION.start(), &state)?;
     executor.write_register(IntegerRegister::EVM_STACK_BASE, stack_base);
     executor.write_register(IntegerRegister::EVM_STACK_NEXT_FREE, stack_base);
@@ -825,6 +924,7 @@ pub(crate) fn read_verified_guest_result(
     original_limit: u64,
     route: GuestTerminalRoute,
     available_words: u64,
+    expected_frame_inputs: &FrameInputs,
 ) -> Result<GuestResult, GuestResultError> {
     let mut result = read_guest_result_prefix(executor, execution_report, original_limit)?;
     let mut fields = [0; RETURN_FIELDS_SIZE];
@@ -839,6 +939,14 @@ pub(crate) fn read_verified_guest_result(
         result.exception_code(),
         available_words,
     )?;
+    let mut observed_inputs = [0; FRAME_INPUTS_FIELDS_SIZE];
+    executor.read_memory(
+        METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
+        &mut observed_inputs,
+    )?;
+    if observed_inputs != encode_frame_inputs_record(expected_frame_inputs, available_words) {
+        return Err(GuestMetadataError::FrameInputsMutated.into());
+    }
     result.success_reason = reason;
     if let Some((address, length)) = range {
         result.return_data = extract_return_data(
@@ -1001,6 +1109,7 @@ pub enum GuestMetadataError {
         marker: u64,
         resource_route: bool,
     },
+    FrameInputsMutated,
 }
 
 impl fmt::Display for GuestMetadataError {
@@ -1048,6 +1157,10 @@ impl fmt::Display for GuestMetadataError {
             Self::ExitBoundaryNotVerified => write!(
                 f,
                 "guest metadata cannot be accepted before the executor verifies the exit boundary"
+            ),
+            Self::FrameInputsMutated => write!(
+                f,
+                "immutable frame-input metadata was modified during guest execution"
             ),
         }
     }

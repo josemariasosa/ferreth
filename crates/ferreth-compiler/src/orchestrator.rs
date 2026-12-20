@@ -11,9 +11,9 @@ use crate::{
     rv64::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
         guest::{
-            initialize_guest_state, read_guest_result, read_resource_request,
-            read_verified_guest_result, write_evm_word, GuestInitializationError, GuestMemoryError,
-            GuestResult, GuestResultError, GuestTerminalRoute,
+            initialize_guest_frame_state_with_capacity, read_guest_result, read_resource_request,
+            read_verified_guest_result, write_evm_word, FrameInputs, GuestInitializationError,
+            GuestMemoryError, GuestResult, GuestResultError, GuestTerminalRoute,
         },
         memory::{
             image_word_count, LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC,
@@ -196,7 +196,8 @@ impl From<CompileError> for OrchestratorError {
     }
 }
 
-/// Executes a supported Cancun EVM frame with an empty stack and a `u64` budget.
+/// Executes a supported Cancun EVM frame with an empty stack, default zero
+/// [`FrameInputs`], and a `u64` budget.
 ///
 /// The verified RV64 program owns the stack and charges each positive-cost
 /// opcode before stack validation. STOP and EOF complete without an additional
@@ -208,10 +209,26 @@ pub fn execute_guest_evm_bytecode(
     bytecode: &[u8],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    execute_guest_evm_bytecode_with_initial_stack(bytecode, &[], gas_limit)
+    execute_guest_evm_bytecode_with_frame_inputs(bytecode, &FrameInputs::default(), gas_limit)
 }
 
-/// Executes supported bytecode once with a host-provided valid initial stack.
+/// Executes a supported Cancun EVM frame with an empty stack, explicit
+/// immutable [`FrameInputs`], and a `u64` budget.
+pub fn execute_guest_evm_bytecode_with_frame_inputs(
+    bytecode: &[u8],
+    frame_inputs: &FrameInputs,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
+        bytecode,
+        &[],
+        frame_inputs,
+        gas_limit,
+    )
+}
+
+/// Executes supported bytecode once with a host-provided valid initial stack
+/// and default zero [`FrameInputs`].
 ///
 /// This is test-facing ABI setup; compilation itself never interprets EVM
 /// operations. It also exposes ADD's zero- and one-word underflow paths.
@@ -220,7 +237,35 @@ pub fn execute_guest_evm_bytecode_with_initial_stack(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    execute_linked_program(compile_evm_bytecode(bytecode)?, initial_stack, gas_limit)
+    execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
+        bytecode,
+        initial_stack,
+        &FrameInputs::default(),
+        gas_limit,
+    )
+}
+
+/// Executes supported bytecode once with a host-provided valid initial stack
+/// and explicit immutable [`FrameInputs`].
+pub fn execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
+    bytecode: &[u8],
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    let linked = compile_evm_bytecode(bytecode)?;
+    execute_linked_program_with_frame_inputs(linked, initial_stack, frame_inputs, gas_limit)
+}
+
+/// Executes an already compiled and verified program in a fresh frame with
+/// explicit immutable [`FrameInputs`], initial stack, and `u64` gas budget.
+pub fn execute_compiled_program_with_frame_inputs(
+    linked: &CompiledRv64Program,
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    execute_linked_program_with_frame_inputs(linked.clone(), initial_stack, frame_inputs, gas_limit)
 }
 
 fn execute_linked_program(
@@ -228,16 +273,32 @@ fn execute_linked_program(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    let (assembly, image) = linked.into_parts();
-    execute_verified_program(
-        assembly,
-        image,
-        UNASSIGNED_REGION.size(),
+    execute_linked_program_with_frame_inputs(
+        linked,
         initial_stack,
+        &FrameInputs::default(),
         gas_limit,
     )
 }
 
+fn execute_linked_program_with_frame_inputs(
+    linked: CompiledRv64Program,
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    let (assembly, image) = linked.into_parts();
+    execute_verified_program_with_frame_inputs(
+        assembly,
+        image,
+        UNASSIGNED_REGION.size(),
+        initial_stack,
+        frame_inputs,
+        gas_limit,
+    )
+}
+
+#[cfg(test)]
 fn execute_verified_program(
     assembly: String,
     image: VerifiedImage,
@@ -245,8 +306,26 @@ fn execute_verified_program(
     initial_stack: &[U256],
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
+    execute_verified_program_with_frame_inputs(
+        assembly,
+        image,
+        window_bytes,
+        initial_stack,
+        &FrameInputs::default(),
+        gas_limit,
+    )
+}
+
+fn execute_verified_program_with_frame_inputs(
+    assembly: String,
+    image: VerifiedImage,
+    window_bytes: u64,
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
     let parts = image.into_execution_parts(window_bytes)?;
-    execute_program(
+    execute_program_with_frame_inputs(
         assembly,
         parts.bytes,
         PublisherStops {
@@ -256,6 +335,7 @@ fn execute_verified_program(
             available_words: parts.available_words,
         },
         initial_stack,
+        frame_inputs,
         gas_limit,
     )
 }
@@ -289,11 +369,30 @@ fn execute_raw_program(
     )
 }
 
+#[cfg(test)]
 fn execute_program(
     assembly: String,
     machine_code: Vec<u8>,
     stops: PublisherStops<'_>,
     initial_stack: &[U256],
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    execute_program_with_frame_inputs(
+        assembly,
+        machine_code,
+        stops,
+        initial_stack,
+        &FrameInputs::default(),
+        gas_limit,
+    )
+}
+
+fn execute_program_with_frame_inputs(
+    assembly: String,
+    machine_code: Vec<u8>,
+    stops: PublisherStops<'_>,
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
     if initial_stack.len() > EVM_STACK_CAPACITY as usize {
@@ -308,7 +407,12 @@ fn execute_program(
     // an executor fault. A valid run is instead stopped by `execute` before
     // this instruction is fetched.
     executor.write_memory(EXIT_PC, &EBREAK.to_le_bytes())?;
-    initialize_guest_state(&mut executor, gas_limit)?;
+    initialize_guest_frame_state_with_capacity(
+        &mut executor,
+        gas_limit,
+        frame_inputs,
+        stops.available_words,
+    )?;
 
     for (slot, word) in initial_stack.iter().copied().enumerate() {
         write_evm_word(&mut executor, slot, word)?;
@@ -354,6 +458,7 @@ fn execute_program(
             gas_limit,
             route,
             stops.available_words,
+            frame_inputs,
         )?
     } else {
         read_guest_result(&mut executor, &termination_report, gas_limit)?
@@ -381,6 +486,9 @@ fn execute_program(
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+mod frame_inputs_tests;
 
 #[cfg(test)]
 mod mload_tests;

@@ -1,6 +1,7 @@
 //! Final-image instruction and layout checks for the symbolic guest composer.
 
 mod evm_return;
+mod frame_input;
 mod mload;
 mod mstore;
 mod word;
@@ -50,6 +51,8 @@ pub(crate) enum Fragment {
     Mload,
     Mstore,
     Return,
+    Caller,
+    CallValue,
 }
 
 #[derive(Clone, Copy)]
@@ -188,12 +191,17 @@ impl VerifiedImage {
         let mut resource = false;
         let mut has_return = false;
         let mut has_word = false;
+        let mut has_frame_input = false;
         for fragment in fragments.clone() {
             match fragment {
                 Fragment::MeteredPush0
                 | Fragment::MeteredPush1(_)
                 | Fragment::MeteredWidePush { .. }
                 | Fragment::Gas => overflow = true,
+                Fragment::Caller | Fragment::CallValue => {
+                    overflow = true;
+                    has_frame_input = true;
+                }
                 Fragment::MeteredPop
                 | Fragment::MeteredSwap(_)
                 | Fragment::MeteredArithmetic(_) => underflow = true,
@@ -240,7 +248,7 @@ impl VerifiedImage {
             (remaining_pcs, None)
         };
         verify_image(&bytes, fragments, layout, evm_pcs, capacity, return_pc)?;
-        if capacity.is_some() || has_word {
+        if capacity.is_some() || has_word || has_frame_input {
             verify_physical_pc_graph(&bytes)?;
         }
         let terminal_routes = [
@@ -381,6 +389,20 @@ fn verify_image(
                 underflow.ok_or("MLOAD requires an underflow publisher")?,
                 oog,
                 resource_pc,
+            )?
+        } else if matches!(fragment, Fragment::Caller | Fragment::CallValue) {
+            let oog = oog.ok_or("frame input requires an OOG publisher")?;
+            let overflow = overflow.ok_or("frame input requires an overflow publisher")?;
+            let field_offset = match fragment {
+                Fragment::Caller => 0x58,
+                Fragment::CallValue => 0x78,
+                _ => unreachable!(),
+            };
+            frame_input::verify_body(
+                &image,
+                verify_charge(&image, pc, 2, oog)?,
+                field_offset,
+                overflow,
             )?
         } else {
             fragment.verify(&image, pc, normal, overflow, underflow, oog)?
@@ -573,6 +595,18 @@ impl Fragment {
             }
             DecodedInstruction::Mstore { .. } => Self::Mstore,
             DecodedInstruction::Return { .. } => Self::Return,
+            DecodedInstruction::Caller { offset } => {
+                if bytecode.get(offset) != Some(&0x33) {
+                    return Err("decoded CALLER does not match source opcode".to_owned());
+                }
+                Self::Caller
+            }
+            DecodedInstruction::CallValue { offset } => {
+                if bytecode.get(offset) != Some(&0x34) {
+                    return Err("decoded CALLVALUE does not match source opcode".to_owned());
+                }
+                Self::CallValue
+            }
         })
     }
 
@@ -613,6 +647,9 @@ impl Fragment {
             Self::Return => return Err("RETURN requires a verified memory window".to_owned()),
             Self::Mload => return Err("MLOAD requires a verified memory window".to_owned()),
             Self::Mstore => return Err("MSTORE requires a verified memory window".to_owned()),
+            Self::Caller | Self::CallValue => {
+                return Err("frame input requires independent body verification".to_owned())
+            }
         };
         let start = match cost {
             Some(cost) => verify_charge(

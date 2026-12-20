@@ -210,6 +210,7 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
             gas,
             route,
             UNASSIGNED_REGION.size() / 32,
+            &FrameInputs::default(),
         )
         .unwrap();
         drop(executor);
@@ -442,7 +443,14 @@ fn return_verified_reader_checks_observed_route_and_sentinel() {
         )
         .unwrap();
     assert!(matches!(
-        read_verified_guest_result(&mut executor, &terminal, 0, GuestTerminalRoute::Stop, 2),
+        read_verified_guest_result(
+            &mut executor,
+            &terminal,
+            0,
+            GuestTerminalRoute::Stop,
+            2,
+            &FrameInputs::default(),
+        ),
         Err(GuestResultError::Metadata(
             GuestMetadataError::InvalidReturnPublication { .. }
         ))
@@ -458,7 +466,14 @@ fn return_verified_reader_checks_observed_route_and_sentinel() {
         ..terminal
     };
     assert_eq!(
-        read_verified_guest_result(&mut executor, &wrong, 0, GuestTerminalRoute::Return, 2),
+        read_verified_guest_result(
+            &mut executor,
+            &wrong,
+            0,
+            GuestTerminalRoute::Return,
+            2,
+            &FrameInputs::default(),
+        ),
         Err(GuestResultError::Metadata(
             GuestMetadataError::ExitBoundaryNotVerified
         ))
