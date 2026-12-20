@@ -208,9 +208,83 @@ cargo run --frozen -p ferreth-conformance -- bench guest --format json \
 python3 -m json.tool "$capture/guest.stdout"
 ```
 
-Compare both complete parsed payloads against their frozen reports, and
-check byte identity for the guest report.
-[Full comparison recipe](../../research/ghost-of-ro/README.md#benchmark-evidence)
+Because live output uses schema v2 while the frozen baselines use schema v1,
+do not assert full-payload or byte equality against the frozen v1 files.
+Instead, validate the v2 schema and backend metadata explicitly, compare all
+unchanged measurement fields separately against the frozen v1 baselines, and
+check byte identity against the schema v2 candidate captures:
+
+```sh
+python3 - "$capture" <<'PY'
+import json
+from pathlib import Path
+import sys
+
+capture = Path(sys.argv[1])
+expected_backend = {
+    "package": "ferrum-rv",
+    "version": "0.3.0",
+    "identity": "ferrum-rv 0.3.0",
+}
+
+arith_v1 = json.loads(Path("runs/rv64-arithmetic.json").read_text())
+arith_v2 = json.loads((capture / "arithmetic.stdout").read_text())
+assert arith_v2["schema_version"] == 2
+assert arith_v2["experiment"] == arith_v1["experiment"]
+cfg_v1, cfg_v2 = arith_v1["configuration"], arith_v2["configuration"]
+assert "emulator" not in cfg_v2
+assert cfg_v2["backend"] == expected_backend
+assert cfg_v2["dependencies"] == {
+    "asm_rs": cfg_v1["dependencies"]["asm_rs"],
+    "revm": cfg_v1["dependencies"]["revm"],
+    "ferrum-rv": expected_backend["version"],
+}
+for key in (
+    "seed",
+    "random_cases_per_operation",
+    "random_generator",
+    "evm_reference",
+    "evm_spec",
+):
+    assert cfg_v2[key] == cfg_v1[key], key
+
+assert len(arith_v2["operations"]) == len(arith_v1["operations"])
+for op_v1, op_v2 in zip(arith_v1["operations"], arith_v2["operations"]):
+    assert op_v2["name"] == op_v1["name"]
+    assert op_v2["evm_opcode"] == op_v1["evm_opcode"]
+    assert op_v2["cases"] == op_v1["cases"]
+    assert op_v2["failures"] == op_v1["failures"]
+    rv_v1, rv_v2 = dict(op_v1["rv64"]), dict(op_v2["rv64"])
+    rv_v1.pop("measurement")
+    assert rv_v2.pop("measurement") == (
+        "decoded 32-bit instructions successfully executed by backend; "
+        "harness EBREAK excluded"
+    )
+    assert rv_v2 == rv_v1, op_v1["name"]
+
+guest_v1 = json.loads(Path("research/ghost-of-ro/guest-benchmarks.json").read_text())
+guest_v2 = json.loads((capture / "guest.stdout").read_text())
+assert guest_v2["schema_version"] == 2
+assert guest_v2["experiment"] == guest_v1["experiment"]
+assert "executor" not in guest_v2
+assert guest_v2["backend"] == expected_backend
+assert guest_v2["measurement"] == guest_v1["measurement"]
+assert guest_v2["opcode_guest"] == guest_v1["opcode_guest"]
+assert guest_v2["program_guest"] == guest_v1["program_guest"]
+
+for actual_name, candidate_path in [
+    ("arithmetic.stdout", "runs/rv64-arithmetic-v2.json"),
+    ("guest.stdout", "runs/rv64-guest-benchmarks-v2.json"),
+]:
+    assert (capture / actual_name).read_bytes() == Path(candidate_path).read_bytes(), actual_name
+
+print("v2 metadata, v1 measurement parity, and v2 candidate byte identity verified")
+PY
+```
+
+The frozen v1 reports and the
+[historical v1 comparison recipe](../../research/ghost-of-ro/README.md#benchmark-evidence)
+are preserved unchanged.
 
 The CLI has no output-file option; shell redirection is the supported way to
 capture reports. Use a new temporary path for each run. Do not treat a
