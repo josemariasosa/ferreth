@@ -29,6 +29,8 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
 | CALLER | 2 | Check capacity and push the host-initialized 20-byte frame caller zero-extended to 256 bits (independent of `tx.origin`). |
 | CALLVALUE | 2 | Check capacity and push the host-initialized 256-bit frame call value. |
+| CALLDATALOAD | 3 | Require depth one (admissible at full depth 1,024), replace top offset in place with the big-endian 32-byte calldata word right-zero-padded past `calldata_len` (zero when full-width U256 offset `>= calldata_len`). Does not expand EVM memory. |
+| CALLDATASIZE | 2 | Check capacity and push the host-initialized `u64` calldata byte length in the low limb with three zero upper limbs. Does not expand EVM memory. |
 
 Portable tests require terminal class, exact settled remaining and gross used, and exact successful stack. Charge-first diagnostic precedence is a Ferreth contract. EELS pops before charging POP, ADD and SUB. REVM charges before dispatch. Terminal PCs, raw exception names and exceptional stacks remain diagnostic across engines. V22's settled REVM value is source-derived. See [observations and normalization](../research/adr-002-reference-corpus.md).
 

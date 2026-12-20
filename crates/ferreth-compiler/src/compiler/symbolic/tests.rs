@@ -142,6 +142,8 @@ fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Gas { .. }
                 | DecodedInstruction::Caller { .. }
                 | DecodedInstruction::CallValue { .. }
+                | DecodedInstruction::CallDataLoad { .. }
+                | DecodedInstruction::CallDataSize { .. }
                 | DecodedInstruction::Mstore { .. }
                 | DecodedInstruction::Mload { .. }
                 | DecodedInstruction::Return { .. }

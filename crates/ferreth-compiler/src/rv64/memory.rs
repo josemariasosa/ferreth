@@ -139,9 +139,95 @@ impl EvmMemoryWindow {
             usable: MemoryRegion::new(base, base + usable_len),
         })
     }
+}
 
-    pub(crate) const fn available_words(self) -> u64 {
-        self.usable.size() / EVM_WORD_SIZE
+/// High-end calldata and low-end EVM linear-memory partition of
+/// [`UNASSIGNED_REGION`].
+///
+/// Calldata occupies `[calldata_base, calldata_base + calldata_len)` inside the
+/// 32-byte-aligned high-end reservation `[calldata_base, UNASSIGNED_REGION.end())`.
+/// Usable EVM linear memory occupies `[UNASSIGNED_REGION.start(), memory_usable.end())`,
+/// with `memory_usable.end() <= calldata_base`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct FrameMemoryPartition {
+    memory_usable: MemoryRegion,
+    calldata_base: u64,
+    calldata_len: u64,
+    calldata_reserved: u64,
+}
+
+impl FrameMemoryPartition {
+    pub(crate) fn new(
+        calldata_len: u64,
+        requested_memory_window: Option<u64>,
+    ) -> Result<Self, LayoutError> {
+        let base = UNASSIGNED_REGION.start();
+        let end = UNASSIGNED_REGION.end();
+        validate_alignment(base, EVM_WORD_SIZE)?;
+        validate_alignment(end, EVM_WORD_SIZE)?;
+
+        let aperture = UNASSIGNED_REGION.size();
+        if calldata_len > aperture {
+            return Err(LayoutError::CalldataCapacityExceeded {
+                calldata_bytes: calldata_len,
+                available_bytes: aperture,
+            });
+        }
+        let reserved_words = calldata_len.div_ceil(EVM_WORD_SIZE);
+        let calldata_reserved = reserved_words.checked_mul(EVM_WORD_SIZE).ok_or(
+            LayoutError::CalldataCapacityExceeded {
+                calldata_bytes: calldata_len,
+                available_bytes: aperture,
+            },
+        )?;
+        let calldata_base =
+            end.checked_sub(calldata_reserved)
+                .ok_or(LayoutError::CalldataCapacityExceeded {
+                    calldata_bytes: calldata_len,
+                    available_bytes: aperture,
+                })?;
+        let max_memory_bytes = calldata_base - base;
+        let memory_usable = match requested_memory_window {
+            Some(window_bytes) => {
+                let window = EvmMemoryWindow::new(window_bytes)?;
+                if window_bytes > max_memory_bytes {
+                    return Err(LayoutError::EvmMemoryWindowOverlapsCalldata {
+                        window_bytes,
+                        available_memory_bytes: max_memory_bytes,
+                        calldata_bytes: calldata_len,
+                    });
+                }
+                window.usable
+            }
+            None => EvmMemoryWindow::new(max_memory_bytes)?.usable,
+        };
+        Ok(Self {
+            memory_usable,
+            calldata_base,
+            calldata_len,
+            calldata_reserved,
+        })
+    }
+
+    pub(crate) const fn memory_usable(self) -> MemoryRegion {
+        self.memory_usable
+    }
+
+    pub(crate) const fn available_memory_words(self) -> u64 {
+        self.memory_usable.size() / EVM_WORD_SIZE
+    }
+
+    pub(crate) const fn calldata_base(self) -> u64 {
+        self.calldata_base
+    }
+
+    pub(crate) const fn calldata_len(self) -> u64 {
+        self.calldata_len
+    }
+
+    #[cfg(test)]
+    pub(crate) const fn calldata_reserved(self) -> u64 {
+        self.calldata_reserved
     }
 }
 
@@ -206,6 +292,22 @@ pub enum LayoutError {
         verified_bytes: u64,
         requested_bytes: u64,
     },
+    /// Calldata exceeds the physical unassigned guest aperture.
+    CalldataCapacityExceeded {
+        calldata_bytes: u64,
+        available_bytes: u64,
+    },
+    /// Explicitly requested EVM memory window overlaps the high-end calldata reservation.
+    EvmMemoryWindowOverlapsCalldata {
+        window_bytes: u64,
+        available_memory_bytes: u64,
+        calldata_bytes: u64,
+    },
+    /// Supplied calldata byte length disagrees with the precomputed frame partition.
+    CalldataLengthMismatch {
+        partition_bytes: u64,
+        input_bytes: u64,
+    },
     StackPointerOutOfRange {
         next_free: u64,
     },
@@ -259,6 +361,25 @@ impl fmt::Display for LayoutError {
             Self::EvmMemoryWindowMismatch { verified_bytes, requested_bytes } => {
                 write!(f, "verified image uses an EVM memory window of {verified_bytes} bytes, host requested {requested_bytes}")
             }
+            Self::CalldataCapacityExceeded { calldata_bytes, available_bytes } => write!(
+                f,
+                "calldata length {calldata_bytes} bytes exceeds available guest aperture {available_bytes} bytes"
+            ),
+            Self::EvmMemoryWindowOverlapsCalldata {
+                window_bytes,
+                available_memory_bytes,
+                calldata_bytes,
+            } => write!(
+                f,
+                "requested EVM memory window of {window_bytes} bytes overlaps {calldata_bytes}-byte calldata partition (at most {available_memory_bytes} bytes available)"
+            ),
+            Self::CalldataLengthMismatch {
+                partition_bytes,
+                input_bytes,
+            } => write!(
+                f,
+                "calldata partition expects {partition_bytes} bytes, input supplied {input_bytes} bytes"
+            ),
             Self::StackPointerOutOfRange { next_free } => write!(
                 f,
                 "EVM next-free stack pointer 0x{next_free:016x} is outside the inclusive stack range"
@@ -368,6 +489,112 @@ mod tests {
             EvmMemoryWindow::new(u64::MAX),
             Err(LayoutError::AddressOverflow { .. })
         ));
+    }
+
+    #[test]
+    fn frame_memory_partition_aligns_high_end_calldata_and_preserves_disjoint_regions() {
+        let aperture = UNASSIGNED_REGION.size();
+        let total_words = aperture / EVM_WORD_SIZE;
+
+        for (len, expected_reserved, expected_words) in [
+            (0u64, 0u64, total_words),
+            (1, 32, total_words - 1),
+            (31, 32, total_words - 1),
+            (32, 32, total_words - 1),
+            (33, 64, total_words - 2),
+            (64, 64, total_words - 2),
+            (65, 96, total_words - 3),
+            (aperture - 32, aperture - 32, 1),
+            (aperture - 31, aperture, 0),
+            (aperture - 1, aperture, 0),
+            (aperture, aperture, 0),
+        ] {
+            let partition = FrameMemoryPartition::new(len, None).unwrap();
+            assert_eq!(partition.calldata_len(), len);
+            assert_eq!(partition.calldata_reserved(), expected_reserved);
+            assert_eq!(
+                partition.calldata_base(),
+                UNASSIGNED_REGION.end() - expected_reserved
+            );
+            assert_eq!(partition.calldata_base() % EVM_WORD_SIZE, 0);
+            assert_eq!(partition.available_memory_words(), expected_words);
+            assert_eq!(partition.memory_usable().start(), UNASSIGNED_REGION.start());
+            assert_eq!(
+                partition.memory_usable().end(),
+                partition.calldata_base(),
+                "len={len}"
+            );
+            assert!(
+                partition.calldata_base() + partition.calldata_len() <= UNASSIGNED_REGION.end()
+            );
+        }
+    }
+
+    #[test]
+    fn frame_memory_partition_rejects_oversize_calldata_and_window_overlap() {
+        let aperture = UNASSIGNED_REGION.size();
+
+        for oversize in [aperture + 1, u64::MAX - 31, u64::MAX] {
+            assert_eq!(
+                FrameMemoryPartition::new(oversize, None),
+                Err(LayoutError::CalldataCapacityExceeded {
+                    calldata_bytes: oversize,
+                    available_bytes: aperture,
+                })
+            );
+            assert_eq!(
+                FrameMemoryPartition::new(oversize, Some(0)),
+                Err(LayoutError::CalldataCapacityExceeded {
+                    calldata_bytes: oversize,
+                    available_bytes: aperture,
+                })
+            );
+        }
+
+        // Exact fit with explicit window cap succeeds and rounds down unaligned windows.
+        let fit = FrameMemoryPartition::new(1, Some(aperture - 32)).unwrap();
+        assert_eq!(fit.available_memory_words(), aperture / EVM_WORD_SIZE - 1);
+        assert_eq!(fit.calldata_base(), UNASSIGNED_REGION.end() - 32);
+
+        let unaligned_cap = FrameMemoryPartition::new(33, Some(65)).unwrap();
+        assert_eq!(unaligned_cap.available_memory_words(), 2);
+        assert_eq!(unaligned_cap.calldata_base(), UNASSIGNED_REGION.end() - 64);
+
+        // Full-aperture calldata still allows explicit 0-byte window, rejects >= 1-byte window.
+        let zero_mem = FrameMemoryPartition::new(aperture, Some(0)).unwrap();
+        assert_eq!(zero_mem.available_memory_words(), 0);
+        assert_eq!(
+            FrameMemoryPartition::new(aperture, Some(1)),
+            Err(LayoutError::EvmMemoryWindowOverlapsCalldata {
+                window_bytes: 1,
+                available_memory_bytes: 0,
+                calldata_bytes: aperture,
+            })
+        );
+
+        // Requesting one byte into the calldata reservation is rejected.
+        assert_eq!(
+            FrameMemoryPartition::new(1, Some(aperture - 31)),
+            Err(LayoutError::EvmMemoryWindowOverlapsCalldata {
+                window_bytes: aperture - 31,
+                available_memory_bytes: aperture - 32,
+                calldata_bytes: 1,
+            })
+        );
+        // Empty calldata retains existing window overflow and too-large errors.
+        assert_eq!(
+            FrameMemoryPartition::new(0, Some(aperture + 1)),
+            Err(LayoutError::EvmMemoryWindowTooLarge {
+                byte_len: aperture + 1,
+            })
+        );
+        assert_eq!(
+            FrameMemoryPartition::new(0, Some(u64::MAX)),
+            Err(LayoutError::AddressOverflow {
+                address: UNASSIGNED_REGION.start(),
+                width: u64::MAX,
+            })
+        );
     }
 
     #[test]

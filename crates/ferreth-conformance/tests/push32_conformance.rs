@@ -162,6 +162,8 @@ fn encode_program(program: &[Instruction]) -> Vec<u8> {
             Instruction::Gas
             | Instruction::Caller
             | Instruction::CallValue
+            | Instruction::CallDataLoad
+            | Instruction::CallDataSize
             | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return

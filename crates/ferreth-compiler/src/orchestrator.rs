@@ -11,14 +11,14 @@ use crate::{
     rv64::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
         guest::{
-            initialize_guest_frame_state_with_capacity, read_guest_result, read_resource_request,
+            initialize_guest_frame_state_with_partition, read_guest_result, read_resource_request,
             read_verified_guest_result, verify_frame_inputs_immutable, write_evm_word, FrameInputs,
             GuestInitializationError, GuestMemoryError, GuestResult, GuestResultError,
             GuestTerminalRoute,
         },
         memory::{
-            image_word_count, LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC,
-            UNASSIGNED_REGION,
+            image_word_count, FrameMemoryPartition, LayoutError, ENTRY_PC, EVM_STACK_CAPACITY,
+            EVM_STACK_REGION, EXIT_PC,
         },
         verify::VerifiedImage,
     },
@@ -123,6 +123,11 @@ pub enum OrchestratorError {
         requested_words: u64,
         available_words: u64,
     },
+    /// Frame calldata exceeds the physical unassigned guest aperture.
+    CalldataCapacityExceeded {
+        calldata_bytes: u64,
+        available_bytes: u64,
+    },
     Link {
         description: String,
     },
@@ -143,6 +148,10 @@ impl fmt::Display for OrchestratorError {
             Self::Compile(error) => write!(f, "could not compile EVM bytecode: {error}"),
             Self::MemoryCapacityExceeded { requested_words, available_words } => write!(
                 f, "guest requested {requested_words} EVM memory words with {available_words} available"
+            ),
+            Self::CalldataCapacityExceeded { calldata_bytes, available_bytes } => write!(
+                f,
+                "frame calldata of {calldata_bytes} bytes exceeds available guest aperture {available_bytes} bytes"
             ),
             Self::InitialStackTooDeep { depth } => write!(
                 f,
@@ -259,19 +268,21 @@ pub fn execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
 }
 
 /// Executes an already compiled and verified program in a fresh frame with
-/// explicit immutable [`FrameInputs`], initial stack, canonical EVM memory
-/// window, and `u64` gas budget.
+/// explicit immutable [`FrameInputs`], initial stack, partition-derived EVM
+/// memory capacity, and `u64` gas budget.
 pub fn execute_compiled_program_with_frame_inputs(
     linked: &CompiledRv64Program,
     initial_stack: &[U256],
     frame_inputs: &FrameInputs,
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    execute_compiled_program_with_memory_window(
-        linked,
+    let (assembly, image) = linked.clone().into_parts();
+    execute_verified_program_with_frame_inputs(
+        assembly,
+        image,
+        None,
         initial_stack,
         frame_inputs,
-        UNASSIGNED_REGION.size(),
         gas_limit,
     )
 }
@@ -282,7 +293,7 @@ pub fn execute_compiled_program_with_frame_inputs(
 ///
 /// The verified image reads `available_memory_words = floor(memory_window_bytes / 32)`
 /// from host-initialized immutable metadata, so one compiled program is reusable
-/// across any admissible window in `0..=UNASSIGNED_REGION.size()`.
+/// across any admissible window disjoint from the high-end calldata reservation.
 pub fn execute_compiled_program_with_memory_window(
     linked: &CompiledRv64Program,
     initial_stack: &[U256],
@@ -294,7 +305,7 @@ pub fn execute_compiled_program_with_memory_window(
     execute_verified_program_with_frame_inputs(
         assembly,
         image,
-        memory_window_bytes,
+        Some(memory_window_bytes),
         initial_stack,
         frame_inputs,
         gas_limit,
@@ -324,7 +335,7 @@ fn execute_linked_program_with_frame_inputs(
     execute_verified_program_with_frame_inputs(
         assembly,
         image,
-        UNASSIGNED_REGION.size(),
+        None,
         initial_stack,
         frame_inputs,
         gas_limit,
@@ -342,22 +353,39 @@ fn execute_verified_program(
     execute_verified_program_with_frame_inputs(
         assembly,
         image,
-        window_bytes,
+        Some(window_bytes),
         initial_stack,
         &FrameInputs::default(),
         gas_limit,
     )
 }
 
+fn map_partition_error(error: LayoutError) -> OrchestratorError {
+    match error {
+        LayoutError::CalldataCapacityExceeded {
+            calldata_bytes,
+            available_bytes,
+        } => OrchestratorError::CalldataCapacityExceeded {
+            calldata_bytes,
+            available_bytes,
+        },
+        other => OrchestratorError::Layout(other),
+    }
+}
+
 fn execute_verified_program_with_frame_inputs(
     assembly: String,
     image: VerifiedImage,
-    window_bytes: u64,
+    requested_window_bytes: Option<u64>,
     initial_stack: &[U256],
     frame_inputs: &FrameInputs,
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    let parts = image.into_execution_parts(window_bytes)?;
+    let calldata_len =
+        u64::try_from(frame_inputs.calldata().len()).expect("calldata length fits u64");
+    let partition = FrameMemoryPartition::new(calldata_len, requested_window_bytes)
+        .map_err(map_partition_error)?;
+    let parts = image.into_execution_parts(partition);
     execute_program_with_frame_inputs(
         assembly,
         parts.bytes,
@@ -365,7 +393,7 @@ fn execute_verified_program_with_frame_inputs(
             entries: &parts.publisher_pcs,
             terminal_routes: Some(&parts.terminal_routes),
             resource_pc: parts.resource_pc,
-            available_words: parts.available_words,
+            partition: parts.partition,
         },
         initial_stack,
         frame_inputs,
@@ -377,7 +405,7 @@ struct PublisherStops<'a> {
     entries: &'a [u64],
     terminal_routes: Option<&'a [Option<GuestTerminalRoute>]>,
     resource_pc: Option<u64>,
-    available_words: u64,
+    partition: FrameMemoryPartition,
 }
 
 #[cfg(test)]
@@ -395,7 +423,7 @@ fn execute_raw_program(
             entries: termination_entry_pcs,
             terminal_routes: None,
             resource_pc: None,
-            available_words: 0,
+            partition: FrameMemoryPartition::new(0, Some(0)).expect("empty partition is valid"),
         },
         initial_stack,
         gas_limit,
@@ -440,11 +468,11 @@ fn execute_program_with_frame_inputs(
     // an executor fault. A valid run is instead stopped by `execute` before
     // this instruction is fetched.
     executor.write_memory(EXIT_PC, &EBREAK.to_le_bytes())?;
-    initialize_guest_frame_state_with_capacity(
+    initialize_guest_frame_state_with_partition(
         &mut executor,
         gas_limit,
         frame_inputs,
-        stops.available_words,
+        stops.partition,
     )?;
 
     for (slot, word) in initial_stack.iter().copied().enumerate() {
@@ -465,18 +493,19 @@ fn execute_program_with_frame_inputs(
             termination: 0,
         })?;
     let termination_report = executor.execute(body_report.exit_pc, EXIT_PC, termination_limit)?;
+    let available_words = stops.partition.available_memory_words();
     if let Some(requested_words) = read_resource_request(
         &termination_report,
         stops.resource_pc == Some(body_report.exit_pc),
-        stops.available_words,
+        available_words,
         |address, record| executor.read_memory(address, record),
     )? {
         if stops.terminal_routes.is_some() {
-            verify_frame_inputs_immutable(&mut executor, frame_inputs, stops.available_words)?;
+            verify_frame_inputs_immutable(&mut executor, frame_inputs, stops.partition)?;
         }
         return Err(OrchestratorError::MemoryCapacityExceeded {
             requested_words,
-            available_words: stops.available_words,
+            available_words,
         });
     }
     let guest_result = if let Some(routes) = stops.terminal_routes {
@@ -493,7 +522,7 @@ fn execute_program_with_frame_inputs(
             &termination_report,
             gas_limit,
             route,
-            stops.available_words,
+            stops.partition,
             frame_inputs,
         )?
     } else {
@@ -519,6 +548,9 @@ fn execute_program_with_frame_inputs(
         executor_identity: EXECUTOR_IDENTITY,
     })
 }
+
+#[cfg(test)]
+use crate::rv64::memory::UNASSIGNED_REGION;
 
 #[cfg(test)]
 mod tests;

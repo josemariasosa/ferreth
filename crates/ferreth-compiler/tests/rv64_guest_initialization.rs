@@ -214,3 +214,71 @@ fn fresh_backing_is_zero_after_loading_code_and_initializing_guest_state() {
         assert_eq!(byte, [0], "fresh backing at {address:#x}");
     }
 }
+
+#[test]
+fn initializes_high_end_calldata_partition_without_touching_evm_memory() {
+    let total_words = UNASSIGNED_REGION.size() / EVM_WORD_SIZE;
+    for (len, expected_reserved) in [(1usize, 32u64), (31, 32), (32, 32), (33, 64), (65, 96)] {
+        let calldata: Vec<u8> = (0..len)
+            .map(|i| (i as u8).wrapping_mul(13).wrapping_add(7))
+            .collect();
+        let inputs = FrameInputs::default().with_calldata(calldata.clone());
+        let expected_base = UNASSIGNED_REGION.end() - expected_reserved;
+        let expected_words = total_words - expected_reserved / EVM_WORD_SIZE;
+
+        let mut executor = RvemuExecutor::new().unwrap();
+        initialize_guest_frame_state(&mut executor, 123, &inputs).unwrap();
+
+        let mut meta = [0u8; 176];
+        executor
+            .read_memory(METADATA_REGION.start(), &mut meta)
+            .unwrap();
+        assert_eq!(
+            &meta[GUEST_METADATA_CALLDATA_LEN_OFFSET..GUEST_METADATA_CALLDATA_BASE_OFFSET],
+            &(len as u64).to_le_bytes()
+        );
+        assert_eq!(
+            &meta
+                [GUEST_METADATA_CALLDATA_BASE_OFFSET..GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET],
+            &expected_base.to_le_bytes()
+        );
+        assert_eq!(
+            &meta[GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET..176],
+            &expected_words.to_le_bytes()
+        );
+
+        let mut observed_calldata = vec![0u8; len];
+        executor
+            .read_memory(expected_base, &mut observed_calldata)
+            .unwrap();
+        assert_eq!(observed_calldata, calldata);
+
+        // EVM memory start and the word immediately below calldata_base stay zero.
+        let mut word = [0xffu8; 32];
+        executor
+            .read_memory(UNASSIGNED_REGION.start(), &mut word)
+            .unwrap();
+        assert_eq!(word, [0u8; 32]);
+        executor.read_memory(expected_base - 32, &mut word).unwrap();
+        assert_eq!(word, [0u8; 32]);
+
+        // Re-initializing with empty calldata restores full memory capacity and end base.
+        initialize_guest_frame_state(&mut executor, 456, &FrameInputs::default()).unwrap();
+        executor
+            .read_memory(METADATA_REGION.start(), &mut meta)
+            .unwrap();
+        assert_eq!(
+            &meta[GUEST_METADATA_CALLDATA_LEN_OFFSET..GUEST_METADATA_CALLDATA_BASE_OFFSET],
+            &0u64.to_le_bytes()
+        );
+        assert_eq!(
+            &meta
+                [GUEST_METADATA_CALLDATA_BASE_OFFSET..GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET],
+            &UNASSIGNED_REGION.end().to_le_bytes()
+        );
+        assert_eq!(
+            &meta[GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET..176],
+            &total_words.to_le_bytes()
+        );
+    }
+}

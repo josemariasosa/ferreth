@@ -16,17 +16,18 @@ disassembles every mnemonic listed here. [Disassembly runbook](runbooks/decode.m
 The accepted Indexed Stack closure covers 72 encodings. The accepted December 18
 comparison and bitwise candidate adds eight. The accepted repaired
 Checkpoint 3 adds SHL and SHR, the MLOAD increment adds one more, and
-Frame Inputs Increment 1 adds `CALLER` and `CALLVALUE`,
-bringing coverage to 85 implemented Cancun opcodes (64 unimplemented) in
-bounded, straight-line frames with a
-1,024-word stack. Guest-authoritative frame gas
-metering includes memory expansion for `MLOAD`, `MSTORE` and `RETURN`. Immutable
-frame context (`CALLER`, `CALLVALUE`) is host-initialized in the extended
-metadata record; `CALLDATALOAD` and `CALLDATASIZE` remain deferred to Increment 2. Normal
-completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
-`RETURN`. RV64 image, assembler, execution and guest memory limits apply.
-Dynamic control flow, storage, calls, and transaction accounting are outside
-this scope.
+Frame Inputs Increments 1–3 add `CALLER`, `CALLVALUE`, `CALLDATALOAD`, and
+`CALLDATASIZE`, bringing coverage to 87 implemented Cancun opcodes (62
+unimplemented) in bounded, straight-line frames with a 1,024-word stack.
+Guest-authoritative frame gas metering includes memory expansion for `MLOAD`,
+`MSTORE` and `RETURN` against host-initialized runtime capacity
+(`available_memory_words`). Immutable frame context (`CALLER`, `CALLVALUE`,
+`CALLDATASIZE`, `CALLDATALOAD`) is host-initialized in the 176-byte metadata
+record and the 32-byte-aligned high-end calldata partition of the unassigned
+aperture. Normal completion occurs at `STOP`, EOF or `RETURN`, with owned
+output bytes for `RETURN`. RV64 image, assembler, execution and guest memory
+limits apply. Dynamic control flow, storage, calls, and transaction accounting
+are outside this scope.
 [Comparison and bitwise qualification](bitacora/2026/12-18.md#comparison-and-bitwise-qualification) ·
 [Shift acceptance](bitacora/2026/12-18.md#checkpoint-3-acceptance-and-combined-authorization) ·
 [Combined qualification review gate](bitacora/2026/12-18.md#the-word-combined-qualification) ·
@@ -55,11 +56,11 @@ when changing opcode coverage.
 | Memory | 2 | 3 | 5 | 40% |
 | Storage | 0 | 4 | 4 | 0% |
 | Control flow and termination | 2 | 7 | 9 | 22.2% |
-| Execution environment | 3 | 14 | 17 | 17.6% |
+| Execution environment | 5 | 12 | 17 | 29.4% |
 | Block and blob context | 0 | 11 | 11 | 0% |
 | Logs | 0 | 5 | 5 | 0% |
 | Calls and contract creation | 0 | 6 | 6 | 0% |
-| **Total** | **85** | **64** | **149** | **57.0%** |
+| **Total** | **87** | **62** | **149** | **58.4%** |
 
 ✅ means implemented; ❌ means unimplemented.
 
@@ -217,8 +218,8 @@ when changing opcode coverage.
 | `ORIGIN` | `0x32` | ❌ |
 | `CALLER` | `0x33` | ✅ |
 | `CALLVALUE` | `0x34` | ✅ |
-| `CALLDATALOAD` | `0x35` | ❌ |
-| `CALLDATASIZE` | `0x36` | ❌ |
+| `CALLDATALOAD` | `0x35` | ✅ |
+| `CALLDATASIZE` | `0x36` | ✅ |
 | `CALLDATACOPY` | `0x37` | ❌ |
 | `CODESIZE` | `0x38` | ❌ |
 | `CODECOPY` | `0x39` | ❌ |

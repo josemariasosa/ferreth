@@ -6,7 +6,9 @@ use crate::rv64::{
         GuestExecutionStatus, GuestMetadataError, GuestSuccessReason,
         GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET, GUEST_METADATA_CALLER_OFFSET,
     },
-    memory::{MAX_AFFORDABLE_MEMORY_WORDS, METADATA_REGION},
+    memory::{
+        FrameMemoryPartition, MAX_AFFORDABLE_MEMORY_WORDS, METADATA_REGION, UNASSIGNED_REGION,
+    },
     verify::{Fragment, VerifiedImage},
 };
 use alloy_primitives::Address;
@@ -235,7 +237,8 @@ fn runtime_capacity_preserves_guest_state_and_immutable_metadata_on_all_routes()
         (64, 16, 0),            // Normal (STOP)
     ] {
         let available_words = window / 32;
-        let expected_frame_block = encode_frame_inputs_record(&inputs, available_words);
+        let partition = FrameMemoryPartition::new(0, Some(window)).unwrap();
+        let expected_frame_block = encode_frame_inputs_record(&inputs, partition);
         let mut executor = RvemuExecutor::new().unwrap();
         executor.load_code(program.machine_code()).unwrap();
         executor
@@ -409,7 +412,7 @@ fn resource_route_validates_frame_input_immutability_through_the_orchestrator() 
                 entries: &entries,
                 terminal_routes: Some(&routes),
                 resource_pc: Some(resource_pc),
-                available_words: 1,
+                partition: FrameMemoryPartition::new(0, Some(32)).unwrap(),
             },
             &[],
             &inputs,

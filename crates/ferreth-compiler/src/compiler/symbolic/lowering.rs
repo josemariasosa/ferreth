@@ -7,7 +7,10 @@ use crate::{
             add::generate_symbolic_add,
             dup::generate_symbolic_dup,
             evm_return::generate_symbolic_return,
-            frame_input::{generate_symbolic_caller, generate_symbolic_callvalue},
+            frame_input::{
+                generate_symbolic_calldataload, generate_symbolic_calldatasize,
+                generate_symbolic_caller, generate_symbolic_callvalue,
+            },
             gas::generate_symbolic_gas,
             mload::generate_symbolic_mload,
             mstore::generate_symbolic_mstore,
@@ -45,6 +48,12 @@ pub(super) fn lower_decoded(
                 Some(DecodedInstruction::Gas { .. }) => format!("guest_gas_{next}"),
                 Some(DecodedInstruction::Caller { .. }) => format!("guest_caller_{next}"),
                 Some(DecodedInstruction::CallValue { .. }) => format!("guest_callvalue_{next}"),
+                Some(DecodedInstruction::CallDataLoad { .. }) => {
+                    format!("guest_calldataload_{next}")
+                }
+                Some(DecodedInstruction::CallDataSize { .. }) => {
+                    format!("guest_calldatasize_{next}")
+                }
                 Some(DecodedInstruction::Pop { .. }) => format!("guest_pop_{next}"),
                 Some(DecodedInstruction::Dup1 { .. }) => format!("guest_dup1_{next}"),
                 Some(DecodedInstruction::Dup { index, .. }) => format!("guest_dup{index}_{next}"),
@@ -107,6 +116,12 @@ pub(super) fn lower_decoded(
                 }
                 DecodedInstruction::CallValue { .. } => {
                     generate_symbolic_callvalue(index, continuation())
+                }
+                DecodedInstruction::CallDataLoad { .. } => {
+                    generate_symbolic_calldataload(index, continuation())
+                }
+                DecodedInstruction::CallDataSize { .. } => {
+                    generate_symbolic_calldatasize(index, continuation())
                 }
                 DecodedInstruction::Pop { .. } => generate_symbolic_pop(index, continuation()),
                 DecodedInstruction::Dup1 { .. } => generate_symbolic_dup(index, 1, continuation()),
