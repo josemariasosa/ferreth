@@ -528,8 +528,48 @@ per-frame window sizes. The host validates the requested window in
 to `+0xa8`, and re-checks `[+0x58, +0xb0)` immutability on every verified exit
 (including the resource route). One compiled, independently verified program is
 reusable across any admissible memory capacity without recompilation.
-`CALLDATALOAD`, `CALLDATASIZE`, and calldata aperture partitioning remain
-deferred to Increment 3.
+`CALLDATALOAD`, `CALLDATASIZE`, and calldata aperture partitioning were
+deferred to Increment 3 and are completed below.
+
+### Frame Inputs Increment 3 — Calldata Partitioning and Access (`CALLDATASIZE`, `CALLDATALOAD`)
+
+Frame Inputs Increment 3 completes the host-owned, guest-immutable 176-byte
+metadata ABI by partitioning `UNASSIGNED_REGION` (`[0x80109000, 0xbfff0000)`,
+1,072,590,848 bytes = 33,518,464 words) between low-end EVM linear memory and
+high-end immutable calldata:
+
+- For calldata length `n` bytes, the host rejects `n > UNASSIGNED_REGION.size()`
+  pre-execution with typed `OrchestratorError::CalldataCapacityExceeded` (distinct
+  from EVM OOG and `MemoryCapacityExceeded`), without imposing arbitrary policy
+  caps below the physical aperture.
+- Otherwise, `reserved = ceil(n / 32) * 32`, `calldata_base = UNASSIGNED_REGION.end() - reserved`
+  (always 32-byte aligned), and `max_memory_bytes = calldata_base - UNASSIGNED_REGION.start()`.
+  Empty calldata preserves `calldata_len = 0`, `calldata_base = 0xbfff0000`, and
+  `available_memory_words = 33,518,464`.
+- Default execution derives `available_memory_words = max_memory_bytes / 32` from
+  the partition. Directed window execution (`execute_compiled_program_with_memory_window`)
+  validates both aperture bounds and disjointness (`window_bytes <= max_memory_bytes`),
+  rejecting overlap with `LayoutError::EvmMemoryWindowOverlapsCalldata`.
+- The host populates metadata `+0x98` (`calldata_len`), `+0xa0` (`calldata_base`),
+  and `+0xa8` (`available_memory_words`), writes calldata bytes to
+  `[calldata_base, calldata_base + n)` when `n > 0` without touching EVM memory,
+  and verifies `[+0x58, +0xb0)` immutability post-exit on normal, exceptional,
+  and resource routes.
+- `CALLDATASIZE` (`0x36`, 19 RV64 words) charges 2 static gas, checks stack
+  capacity (`s1 < s0 + 32768`), loads `calldata_len` from `+0x98(t1)`, writes
+  three zero upper limbs, and advances `s1` by 32.
+- `CALLDATALOAD` (`0x35`, 197 RV64 words) charges 3 static gas, checks stack
+  depth (`s1 >= s0 + 32`, admissible at full depth 1,024 via in-place top-of-stack
+  replacement), branches to an all-zero word whenever any upper offset limb is
+  nonzero or unsigned `offset_lo >= calldata_len` (without dereferencing
+  `calldata_base`), and otherwise loads the big-endian word via a per-byte
+  `i < calldata_len - offset_lo` guarded acyclic unrolled `lbu` sequence that
+  right-zero-pads without depending on trailing DRAM bytes and never expands EVM
+  memory.
+- Independent final-image verification checks exact encodings, source-opcode
+  identity, metadata offsets, guard dominance, absence of unauthorized writes,
+  and physical-PC acyclicity. One verified image is reusable across distinct
+  `FrameInputs`, calldata contents/lengths, and admissible memory capacities.
 
 ## 7. Error Handling
 
