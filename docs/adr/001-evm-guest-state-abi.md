@@ -497,9 +497,9 @@ guest-immutable 88-byte frame-input block:
 | --- | ---: | --- | --- |
 | `+0x58` | 32 | `caller` | 20-byte frame caller `Address` zero-extended to 256 bits in four little-endian `u64` limbs (independent of `tx.origin`). Read by `CALLER` (`0x33`). |
 | `+0x78` | 32 | `call_value` | 256-bit frame call value in four little-endian `u64` limbs. Read by `CALLVALUE` (`0x34`). |
-| `+0x98` | 8 | `calldata_len` | Reserved `u64` calldata byte length, initialized to `0` in Increment 1 (`CALLDATASIZE`/`CALLDATALOAD` deferred to Increment 2). |
-| `+0xa0` | 8 | `calldata_base` | Reserved `u64` calldata base address, initialized to `UNASSIGNED_REGION.end()` (`0xbfff0000`) in Increment 1. |
-| `+0xa8` | 8 | `available_memory_words` | Reserved `u64` EVM memory word capacity, initialized to the frame's bound word capacity (`MSTORE`/`MLOAD`/`RETURN` retain compile-time window binding in Increment 1). |
+| `+0x98` | 8 | `calldata_len` | Reserved `u64` calldata byte length, initialized to `0` (`CALLDATASIZE`/`CALLDATALOAD` deferred to Increment 3). |
+| `+0xa0` | 8 | `calldata_base` | Reserved `u64` calldata base address, initialized to `UNASSIGNED_REGION.end()` (`0xbfff0000`). |
+| `+0xa8` | 8 | `available_memory_words` | Host-owned `u64` EVM memory word capacity (`floor(window_bytes / 32)`), read at runtime by `MSTORE`, `MLOAD`, and `RETURN` in Increment 2. |
 
 Both `CALLER` and `CALLVALUE` charge 2 static gas before checking stack capacity
 (`s1 < s0 + 32768`), copy their four limbs from `[+0x58, +0x78)` or
@@ -508,9 +508,25 @@ metadata or expands EVM memory. Final-image verification checks exact encodings,
 source-opcode identity, metadata offsets, overflow-guard dominance, absence of
 writes to `[+0x58, +0xb0)`, and physical-PC nonrepetition. Canonical post-exit
 validation additionally checks that `[+0x58, +0xb0)` matches the host-initialized
-bytes (`GuestMetadataError::FrameInputsMutated`). Legacy execution entry points
-supply explicit `FrameInputs::default()` (zero caller and zero call value), and
-verified images can be reused across distinct `FrameInputs` and gas limits.
+bytes (`GuestMetadataError::FrameInputsMutated`) on normal, exceptional, and
+resource routes. Legacy execution entry points supply explicit
+`FrameInputs::default()` (zero caller and zero call value), and verified images
+can be reused across distinct `FrameInputs` and gas limits.
+
+### Frame Inputs Increment 2 — Runtime Memory Capacity (`available_memory_words`)
+
+Frame Inputs Increment 2 transitions `MSTORE`, `MLOAD`, and `RETURN` from
+compile-time capacity immediates to loading the host-owned, guest-immutable
+`available_memory_words` word at metadata offset `+0xa8` (`ld t2, 168(t1)`).
+This reduces each memory-bearing fragment by four RV64 instruction words
+(`MSTORE`: 133, `MLOAD`: 168, `RETURN`: 69) and decouples `VerifiedImage` from
+per-frame window sizes. The host validates the requested window in
+`0..=UNASSIGNED_REGION.size()` before execution, writes `floor(window_bytes / 32)`
+to `+0xa8`, and re-checks `[+0x58, +0xb0)` immutability on every verified exit
+(including the resource route). One compiled, independently verified program is
+reusable across any admissible memory capacity without recompilation.
+`CALLDATALOAD`, `CALLDATASIZE`, and calldata aperture partitioning remain
+deferred to Increment 3.
 
 ## 7. Error Handling
 
