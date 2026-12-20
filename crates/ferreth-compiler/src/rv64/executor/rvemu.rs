@@ -13,6 +13,9 @@ pub struct RvemuExecutor {
 }
 
 impl RvemuExecutor {
+    /// Cargo package identity retained by the historical benchmark schema.
+    pub(crate) const IDENTITY: &'static str = "rvemu 0.0.11";
+
     pub const DRAM_BASE: u64 = DRAM_BASE;
     pub const DRAM_END: u64 = DRAM_END;
 

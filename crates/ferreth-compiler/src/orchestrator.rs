@@ -32,7 +32,7 @@ pub use isolated::{
 };
 
 /// rvemu version used to execute linked guest programs.
-pub const EXECUTOR_IDENTITY: &str = "rvemu 0.0.11";
+pub const EXECUTOR_IDENTITY: &str = RvemuExecutor::IDENTITY;
 
 pub use crate::compiler::PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE;
 
