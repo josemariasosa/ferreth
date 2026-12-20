@@ -433,9 +433,11 @@ The initializer writes zero to each of the following aligned little-endian
 | `+0x48` | Return offset in bytes |
 | `+0x50` | Return length in bytes |
 
-Checkpoint 1 binds the selected window and the checked publisher entries
-to the exact bytes accepted by the final-image verifier. The host validates
-its requested window against that binding before execution and stops
+Checkpoint 1 binds the checked publisher entries to the exact bytes accepted
+by the final-image verifier. Increment 2 supersedes the original per-image
+window binding: the selected window is no longer part of the verified image.
+The host validates its requested window in `0..=UNASSIGNED_REGION.size()`
+before execution, initializes `available_memory_words` from it, and stops
 at the verified publisher entry and then at the pre-fetch sentinel.
 The EVM publishers and terminal result reader use the 48-byte prefix.
 [Gated implementation plan](../research/first-memory-architecture.md#proposed-phase-2b-implementation-order)
@@ -449,14 +451,15 @@ and advances the active count as needed before retiring both operands.
 Fresh contiguous backing and confined stores preserve zeroes in unwritten
 bytes. [MSTORE metering](002-cancun-evm-gas-metering.md#first-coin-mstore-metering)
 
-The final-image verifier binds the resource publisher entry and the rounded
-capacity to the checked bytes. On affordable capacity failure the publisher
+The final-image verifier binds the resource publisher entry to the checked
+bytes. Capacity is read at runtime from `available_memory_words` (`+0xa8`)
+rather than bound as a rounded immediate (superseded by Increment 2). On affordable capacity failure the publisher
 writes a single little-endian word at `+0x30` with bit 63 set, bits 62–37
 clear and the requested word count in bits 36–0. Status stays `RUNNING`.
 The host requires the observed resource publisher entry and successful
 pre-fetch sentinel completion before accepting the marker. It validates
-`available_words < requested_words <= 97_184_015_231` against the bound
-window and returns a typed host capacity error. EVM publishers leave the
+`available_words < requested_words <= 97_184_015_231` against the host's
+runtime capacity and returns a typed host capacity error. EVM publishers leave the
 marker zero. Executor failures take precedence over terminal metadata.
 Malformed publication and metadata reads follow distinct error paths.
 Checkpoint 3 uses the reserved reason and range fields as described below.
@@ -475,7 +478,7 @@ zero. The resource publisher keeps its tagged-word and RUNNING contract.
 The canonical host accepts output only after the observed verified publisher
 and sentinel. It checks the terminal reason, status, code, gas and stack
 pointers. The checked relative and physical endpoints must lie within the
-active extent and the usable bound window. The length must fit the host
+active extent and the usable runtime window. The length must fit the host
 buffer representation. The host reserves storage fallibly and copies the
 exact bytes into a `Vec<u8>` while the executor is alive. Empty ranges require
 no output memory reads. Allocation failure, output read failure, metadata

@@ -118,7 +118,7 @@ pub enum OrchestratorError {
     InitialStackTooDeep {
         depth: usize,
     },
-    /// The guest could pay for the requested extent, which exceeds the bound window.
+    /// The guest could pay for the requested extent, which exceeds the runtime capacity (`available_memory_words`).
     MemoryCapacityExceeded {
         requested_words: u64,
         available_words: u64,
