@@ -1,4 +1,4 @@
-//! Initial rvemu guest memory layout and pure validation helpers.
+//! Initial ferrum-rv guest memory layout and pure validation helpers.
 //!
 //! These are logical guest-ABI regions.  They do not replace an executor's
 //! physical-memory validation: an address accepted by an executor's DRAM
@@ -16,7 +16,7 @@ pub(crate) fn image_word_count(code_len: usize) -> u64 {
     u64::try_from(code_len / RV64_INSTRUCTION_SIZE as usize).expect("code length fits u64")
 }
 
-/// The entry address for generated RV64 code in the initial rvemu layout.
+/// The entry address for generated RV64 code in the initial ferrum-rv layout.
 pub const ENTRY_PC: u64 = 0x8000_0000;
 /// The deliberately reserved exit sentinel PC.
 pub const EXIT_PC: u64 = 0x800f_fffc;

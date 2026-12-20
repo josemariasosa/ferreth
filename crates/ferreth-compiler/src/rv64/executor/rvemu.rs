@@ -1,20 +1,20 @@
-use rvemu::{bus::DRAM_BASE, emulator::Emulator};
+use ferrum_rv::{bus::DRAM_BASE, emulator::Emulator};
 
 use super::{ExecutionReport, ExecutorError, IntegerRegister, Rv64Executor};
 
-// rvemu 0.0.11 allocates one GiB of DRAM beginning at DRAM_BASE. Keep this
+// ferrum-rv allocates one GiB of DRAM beginning at DRAM_BASE. Keep this
 // adapter-local fact behind the backend-neutral executor interface.
 const DRAM_SIZE: u64 = 1024 * 1024 * 1024;
 const DRAM_END: u64 = DRAM_BASE + DRAM_SIZE;
 
-/// Executor implementation backed by the ferrum-rv release of rvemu 0.0.11.
+/// Executor implementation backed by ferrum-rv, retaining its historical type name.
 pub struct RvemuExecutor {
     emulator: Emulator,
 }
 
 impl RvemuExecutor {
-    /// Cargo package identity retained by the historical benchmark schema.
-    pub(crate) const IDENTITY: &'static str = "rvemu 0.0.11";
+    /// Cargo package identity reported by the backend.
+    pub(crate) const IDENTITY: &'static str = ferrum_rv::PACKAGE_IDENTITY;
 
     pub const DRAM_BASE: u64 = DRAM_BASE;
     pub const DRAM_END: u64 = DRAM_END;

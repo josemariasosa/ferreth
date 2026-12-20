@@ -25,11 +25,12 @@ command -v dtc && dtc --version
 ```
 
 The maintainer reported that the previously observed warning prefix disappeared
-after installing `dtc`. Without `dtc`, ROM initialization in `rvemu` 0.0.11
-can print device-tree warnings to stdout before the JSON report. The command
-can still exit successfully. Other device-tree file or launch errors can
-reach the same warning path. Validate the entire captured stdout as shown
-below. This is a known limitation in v0.2.0.
+after installing `dtc`. Without `dtc`, ROM initialization in ferrum-rv 0.3.0
+(forked from rvemu 0.0.11) can print device-tree warnings to stdout before the
+JSON report. The command can still exit successfully. Other device-tree file
+or launch errors can reach the same warning path. Validate the entire
+captured stdout as shown below. This behavior is inherited unchanged from the
+v0.2.0 backend.
 [LF-031 reproduction and raw-stream evidence](../../research/lf-031/README.md)
 
 ## Historical arithmetic benchmarks
@@ -55,10 +56,11 @@ The current CLI accepts the following options:
 and SUB receive the same ordered random operand pairs. If differential parity
 fails, the command still writes the JSON evidence and exits unsuccessfully.
 
-The versioned `rv64-arithmetic-baseline` JSON includes:
+The versioned `rv64-arithmetic-baseline` schema v2 includes:
 
 - `configuration`: seed, randomized cases per operation, random generator,
-  emulator, EVM reference/specification, and dependency versions.
+  backend package name/version and Cargo identity, EVM reference/specification,
+  and dependency versions.
 - `operations`: opcode and EVM byte, directed/random/total/passed/failed case
   counts, and RV64 measurements.
 - `rv64`: executed cases, FNV-1a machine-code hash, static routine instruction
@@ -70,11 +72,23 @@ The versioned `rv64-arithmetic-baseline` JSON includes:
 
 The original historical JSON report was accidentally lost during repository
 migration and is not present in this checkout or its inspected Git history.
-The approved current baseline is
-[`runs/rv64-arithmetic.json`](../../runs/rv64-arithmetic.json). It is not a
-recovered historical artifact; it records the current implementation with
-`revm` `43.0.3`. The CLI does not create this artifact and it must not be
-overwritten by redirecting an unapproved run.
+The approved pre-transition baseline is
+[`runs/rv64-arithmetic.json`](../../runs/rv64-arithmetic.json), schema v1. It is
+not a recovered historical artifact; it records the implementation with
+`revm` `43.0.3`. Preserve it unchanged. The ferrum-rv 0.3.0 candidate uses
+schema v2 and is captured separately at
+[`runs/rv64-arithmetic-v2.json`](../../runs/rv64-arithmetic-v2.json); it does
+not replace the approved baseline before maintainer acceptance.
+
+The v1-to-v2 metadata transition is intentional: `schema_version` changes;
+`configuration.emulator` becomes a structured `configuration.backend`
+(`package`, `version`, `identity`); the backend dependency key changes from
+`rvemu` to `ferrum-rv`; and the RV64 measurement description no longer embeds
+the old package label. These are identity/schema differences, not execution
+or measurement results. Qualification compares every operation's case
+outcomes, counts, instruction metrics, machine-code hashes, and failures
+separately and requires them to remain identical. Exact Git provenance remains
+in the candidate qualification record rather than benchmark JSON.
 
 The documented historical reference used seed `42` and `1000` randomized cases
 per operation, in addition to 12 directed cases. Generate a candidate for
@@ -107,14 +121,17 @@ The current guest benchmark command is:
 cargo run --frozen -p ferreth-conformance -- bench guest --format json
 ```
 
-The equivalent `--format=json` spelling is also accepted. The JSON schema has
-top-level `schema_version`, `experiment`, `executor`, `measurement`,
+The equivalent `--format=json` spelling is also accepted. The JSON schema v2
+has top-level `schema_version`, `experiment`, `backend`, `measurement`,
 `opcode_guest`, and `program_guest` fields. Each measurement object contains
 `input`, `status`, and `rv64`; `rv64` contains `opcode_body`,
 `guest_termination`, and `total`.
 
-The current output identifies `rvemu 0.0.11`, and all following statuses are
-`normal`. Current measurements include guest charging and gas publication. The frozen
+The backend object identifies package `ferrum-rv`, version `0.3.0`, and the
+Cargo-derived identity `ferrum-rv 0.3.0`. Candidate output is captured at
+[`runs/rv64-guest-benchmarks-v2.json`](../../runs/rv64-guest-benchmarks-v2.json);
+the frozen v1 guest reports remain unchanged. All 15 statuses are `normal`.
+Current measurements include guest charging and gas publication. The frozen
 guest report retains its original five singleton and ten frame workloads.
 GAS and PUSH32 capacity measurements have separate release evidence.
 [Release measurements](../releases/v0.2.0-acceptance.md#push32-capacity)
@@ -144,8 +161,8 @@ For `program_guest`, input strings are bytecode hex without a `0x` prefix.
 adds one executed instruction compared with the same program without STOP.
 The added cases are `PUSH1 5; POP`, `PUSH1 5; DUP1`, `PUSH1 5; DUP1; ADD`,
 `PUSH1 5; PUSH1 3; POP`, and `PUSH1 5; DUP1; POP`, respectively. These extend
-only the guest report arrays; the arithmetic baseline schema, results, hashes,
-and instruction counts remain unchanged.
+only the guest report arrays; arithmetic results, hashes and instruction
+counts remain unchanged. The identity/schema transition is tracked separately.
 
 ## Output interpretation
 
@@ -155,20 +172,21 @@ and instruction counts remain unchanged.
 - **Opcode body versus termination:** guest metrics split the instructions in
   the opcode/program body from the shared guest termination publisher. Their
   sum is `total`.
-- **Exit sentinel:** rvemu checks whether the PC is at the configured exit
-  boundary before fetching the next instruction. The sentinel is therefore
-  observed but is not executed or counted. Guest termination instructions
-  leading to that sentinel are counted.
-- **rvemu counting:** rvemu's executor increments the count only after
-  `cpu.execute()` completes successfully. An execution fault or instruction
-  limit is an error, not a successful instruction count.
+- **Exit sentinel:** the Ferreth executor checks whether the PC is at the
+  configured exit boundary before fetching the next instruction. The sentinel
+  is therefore observed but is not executed or counted. Guest termination
+  instructions leading to that sentinel are counted.
+- **Backend counting:** Ferreth's backend adapter increments the count only
+  after `cpu.execute()` completes successfully. An execution fault or
+  instruction limit is an error, not a successful instruction count.
 - **Different scopes:** `opcode_core` counts the arithmetic routine with its
   direct pointer interface; `opcode_guest` includes guest stack work and
   termination; `program_guest` includes all compiled bodies in one full
   program and a shared termination path.
 - **Different backends:** a future executor may define or collect instruction
-  metrics differently. The current report names its executor, and counts from
-  different executor backends should not be assumed directly comparable.
+  metrics differently. The current report names its backend package identity,
+  and counts from different executor backends should not be assumed directly
+  comparable.
 
 ## Reproducing and comparing results
 
@@ -212,6 +230,8 @@ candidate as an approved baseline without explicit authorization.
 - [ ] Confirm POP/DUP1 guest opcode totals are 19 and 30, and the last five
       program totals are 36, 47, 96, 53, and 57 in listed order.
 - [ ] Write reports to a temporary file; do not create or overwrite
-      `runs/rv64-arithmetic.json` without approval.
+      `runs/rv64-arithmetic.json`. For the identity transition, capture schema
+      v2 to `runs/rv64-arithmetic-v2.json` and
+      `runs/rv64-guest-benchmarks-v2.json`.
 - [ ] Run the unfiltered workspace and opt-in capacity probes separately.
       [Release checklist](../plans/giant-word.md#v020-release-candidate)

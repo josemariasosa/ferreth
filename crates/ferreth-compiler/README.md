@@ -7,7 +7,7 @@ The execution decoder reads through the first `STOP`, `RETURN` or EOF and right-
 push immediates with zeros. `PUSH0` pushes a zero word and consumes no immediate.
 The guest has finite stack, memory and image capacity, and fitting the
 image reservation does not guarantee that the assembler can accept it.
-The rvemu runner shares a step bound of one step per encoded RV64 word
+The RV64 runner shares a step bound of one step per encoded RV64 word
 between the body and publisher. This experimental frame subset excludes
 dynamic control flow, storage, calls, refunds and transaction intrinsic gas.
 
@@ -20,16 +20,16 @@ before compilation returns an executable image. The independent verifier
 reconstructs PUSH32 values from the encoded words and checks them against
 the right-padded bytecode. Generated RV64 code owns the
 stack, arithmetic, metering and terminal publication. The host initializes the
-guest, runs it in `rvemu`, and validates its published result. Successful
+guest, runs it in ferrum-rv, and validates its published result. Successful
 RETURN exposes its exact owned bytes and a distinct success reason.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
-Native builds use ferrum-rv `rvemu` 0.0.11 from `ferrum-rv-v0.2.0`
-(`552f7f9ca0894bedaa683d220bb20a0ce3606c41`), select its contiguous headless
-constructor, and create a fresh executor for each frame. WASM builds use
-rvemu's browser UART constructor. The AUD-002 lifecycle regression runs on
-macOS and Linux.
+Native and WASM builds use ferrum-rv 0.3.0 from `ferrum-rv-v0.3.0`
+(`7a2069b466ff19c1dbdf557243cfda69b405e9de`). Native builds select its
+contiguous headless constructor; WASM builds use its browser UART constructor.
+Both create a fresh executor for each frame. The AUD-002 lifecycle regression
+runs on macOS and Linux.
 [Dependency qualification](../../docs/research/the-hollow.md#ferreth-dependency-qualification) ·
 [Lifecycle history](../../docs/research/the-four-engines.md#the-judgment) ·
 [AUD-008 integration and fault-boundary evidence](../../docs/research/aud008-abyss.md#phase-4--the-return)
@@ -96,7 +96,7 @@ Downstream code that imports either helper must migrate before it can compile.
 ## Reproducible RV64 execution baseline
 
 The `bench --op` command uses the isolated arithmetic differential harness.
-It assembles the routines with `asm-rs`, executes them in `rvemu`, and compares
+It assembles the routines with `asm-rs`, executes them in ferrum-rv, and compares
 the complete 256-bit result with REVM under Cancun. The baseline measures
 retired RV64 instructions. For machine-readable capture, check `dtc` before
 running the command and validate the complete stdout stream.
@@ -121,9 +121,10 @@ reported seed with evidence so the exact random input sequence can be replayed.
 
 The `instruction_categories` values are aggregate counts over successfully
 executed cases. They are mutually exclusive and sum to `total_executed`.
-Classification is performed on the decoded 32-bit instruction at rvemu's PC
-immediately before execution, so assembler-expanded `li` and `ret` are counted
-as their real instructions. The harness `EBREAK` return sentinel is excluded.
+Classification is performed on the decoded 32-bit instruction at the
+backend's PC immediately before execution, so assembler-expanded `li` and
+`ret` are counted as their real instructions. The harness `EBREAK` return
+sentinel is excluded.
 Unrecognized instruction encodings are counted as `other`; this baseline only
 classifies base 32-bit RV64 encodings and would require extension if compressed
 or other instruction formats were introduced.
@@ -159,7 +160,7 @@ For `a = [5, 0, 0, 0]` and `b = [7, 0, 0, 0]`, the written limbs are
 
 The `ferreth-conformance` arithmetic integration test assembles the generated
 RV64 source with `asm-rs` and executes the machine code instruction by
-instruction in `rvemu`. The harness
+instruction in ferrum-rv. The harness
 removes only the GNU metadata directives, which do not encode instructions.
 The test initializes the emulator's memory and `a0`/`a1`/`a2` registers
 directly, uses an `EBREAK` return address for deterministic termination, and

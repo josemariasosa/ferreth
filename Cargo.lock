@@ -1279,7 +1279,7 @@ version = "0.2.1"
 dependencies = [
  "alloy-primitives",
  "asm-rs",
- "rvemu",
+ "ferrum-rv",
 ]
 
 [[package]]
@@ -1296,6 +1296,17 @@ version = "0.1.0"
 dependencies = [
  "asm-rs",
  "ferreth-compiler",
+]
+
+[[package]]
+name = "ferrum-rv"
+version = "0.3.0"
+source = "git+https://github.com/josemariasosa/ferrum-rv.git?tag=ferrum-rv-v0.3.0#7a2069b466ff19c1dbdf557243cfda69b405e9de"
+dependencies = [
+ "js-sys",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -2589,17 +2600,6 @@ name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
-
-[[package]]
-name = "rvemu"
-version = "0.0.11"
-source = "git+https://github.com/josemariasosa/ferrum-rv.git?tag=ferrum-rv-v0.2.0#552f7f9ca0894bedaa683d220bb20a0ce3606c41"
-dependencies = [
- "js-sys",
- "wasm-bindgen",
- "wasm-bindgen-futures",
- "web-sys",
-]
 
 [[package]]
 name = "schemars"
