@@ -27,6 +27,8 @@ The caller supplies a u64 frame budget. For each executed opcode, compare remain
 | SHL, SHR | 3 | Require depth two, shift the next word by the full-width top count. SHL truncates to 256 bits. SHR zero-fills. Counts of 256 or greater yield zero. |
 | ISZERO, NOT | 3 | Require depth one, replace the top word with the zero predicate or 256-bit complement. |
 | GAS | 2 | Check capacity and push post-charge remaining gas in the low limb with three zero upper limbs. |
+| CALLER | 2 | Check capacity and push the host-initialized 20-byte frame caller zero-extended to 256 bits (independent of `tx.origin`). |
+| CALLVALUE | 2 | Check capacity and push the host-initialized 256-bit frame call value. |
 
 Portable tests require terminal class, exact settled remaining and gross used, and exact successful stack. Charge-first diagnostic precedence is a Ferreth contract. EELS pops before charging POP, ADD and SUB. REVM charges before dispatch. Terminal PCs, raw exception names and exceptional stacks remain diagnostic across engines. V22's settled REVM value is source-derived. See [observations and normalization](../research/adr-002-reference-corpus.md).
 
