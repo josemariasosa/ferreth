@@ -1,11 +1,11 @@
 use super::*;
-use crate::{
-    compiler::symbolic::compile_for_window,
-    rv64::{
-        executor::ExecutionReport,
-        guest::{initialize_guest_state, read_evm_word, GuestMetadataError},
-        memory::{MAX_AFFORDABLE_MEMORY_WORDS, METADATA_REGION},
+use crate::rv64::{
+    executor::ExecutionReport,
+    guest::{
+        initialize_guest_frame_state_with_capacity, initialize_guest_state, read_evm_word,
+        GuestMetadataError,
     },
+    memory::{MAX_AFFORDABLE_MEMORY_WORDS, METADATA_REGION},
 };
 use asm_rs::{assemble, Arch};
 use std::collections::HashSet;
@@ -15,12 +15,31 @@ const MSTORE: &[u8] = &[0x52];
 const TAG: u64 = 1 << 63;
 
 pub(super) fn seeded(program: &CompiledRv64Program, stack: &[U256], gas: u64) -> RvemuExecutor {
+    seeded_for_window(program, stack, gas, UNASSIGNED_REGION.size())
+}
+
+pub(super) fn seeded_for_window(
+    program: &CompiledRv64Program,
+    stack: &[U256],
+    gas: u64,
+    window_bytes: u64,
+) -> RvemuExecutor {
     let mut executor = RvemuExecutor::new().unwrap();
     executor.load_code(program.machine_code()).unwrap();
     executor
         .write_memory(EXIT_PC, &EBREAK.to_le_bytes())
         .unwrap();
-    initialize_guest_state(&mut executor, gas).unwrap();
+    if window_bytes == UNASSIGNED_REGION.size() {
+        initialize_guest_state(&mut executor, gas).unwrap();
+    } else {
+        initialize_guest_frame_state_with_capacity(
+            &mut executor,
+            gas,
+            &FrameInputs::default(),
+            window_bytes / 32,
+        )
+        .unwrap();
+    }
     for (slot, &word) in stack.iter().enumerate() {
         write_evm_word(&mut executor, slot, word).unwrap();
     }
@@ -164,11 +183,13 @@ fn mstore_capacity_preflight_comes_after_affordability_with_prior_memory() {
     let stack = [U256::MAX, U256::from(33), value, U256::from(1)];
     let mut expected = [0; 96];
     expected[1..33].copy_from_slice(&value.to_be_bytes::<32>());
+    // Compile once and reuse the exact verified image across both windows.
+    let program = compile_evm_bytecode(&[0x52, 0x52]).unwrap();
+    let entries = program.termination_entry_pcs();
+    let exact = compile_evm_bytecode(MSTORE).unwrap();
     for window in [64, 65] {
-        let program = compile_for_window(&[0x52, 0x52], window).unwrap();
-        let entries = program.termination_entry_pcs();
         for (gas, index, residual, terminal_steps) in [(14, 2, 2, 10), (15, 3, 3, 7)] {
-            let mut executor = seeded(&program, &stack, gas);
+            let mut executor = seeded_for_window(&program, &stack, gas, window);
             let (entry, body) = trace(
                 &mut executor,
                 &program,
@@ -177,10 +198,11 @@ fn mstore_capacity_preflight_comes_after_affordability_with_prior_memory() {
                 program.instruction_limit(),
             );
             assert_eq!(entry, entries[index]);
-            assert_eq!(body.len(), if index == 2 { 180 } else { 187 });
+            assert_eq!(body.len(), if index == 2 { 176 } else { 179 });
             check_stack(&mut executor, &stack[..2]);
             assert_eq!(metadata(&mut executor, 0x20), residual);
             assert_eq!(metadata(&mut executor, 0x38), 2);
+            assert_eq!(metadata(&mut executor, 0xa8), 2);
             assert_eq!(read(&mut executor, MEMORY_BASE, expected.len()), expected);
             let (_, terminal) = trace(
                 &mut executor,
@@ -215,19 +237,7 @@ fn mstore_capacity_preflight_comes_after_affordability_with_prior_memory() {
             }
         }
 
-        let exact = compile_for_window(MSTORE, window).unwrap();
-        let wrong_window = if window == 64 { 65 } else { 64 };
         let (assembly, image) = exact.clone().into_parts();
-        assert_eq!(
-            execute_verified_program(assembly, image, wrong_window, &[], 0),
-            Err(OrchestratorError::Layout(
-                LayoutError::EvmMemoryWindowMismatch {
-                    verified_bytes: window,
-                    requested_bytes: wrong_window,
-                }
-            )),
-        );
-        let (assembly, image) = exact.into_parts();
         let end_stack = [value, U256::from(32)];
         assert_eq!(
             execute_verified_program(assembly, image, window, &end_stack, 9)
@@ -269,7 +279,7 @@ fn mstore_full_domain_range_and_arithmetic_boundaries() {
         assert_eq!(entry, publisher, "offset {offset}");
         assert_eq!(body.contains(&(ENTRY_PC + 4 * (8 + 17))), reached_multiply);
         assert_eq!(body.contains(&(ENTRY_PC + 4 * (8 + 22))), reached_multiply);
-        assert_eq!(body.contains(&(ENTRY_PC + 4 * (8 + 47))), reached_multiply);
+        assert_eq!(body.contains(&(ENTRY_PC + 4 * (8 + 43))), reached_multiply);
         if reached_multiply {
             assert_eq!(
                 executor.read_register(IntegerRegister::new(11).unwrap()),
@@ -386,8 +396,8 @@ fn mstore_pinned_multiply_and_byte_store_match_exact_oracle() {
 
 #[test]
 fn mstore_resource_publication_rejects_inconsistent_records_and_incomplete_execution() {
-    let program = compile_for_window(MSTORE, 64).unwrap();
-    let mut executor = seeded(&program, &[], 0);
+    let program = compile_evm_bytecode(MSTORE).unwrap();
+    let mut executor = seeded_for_window(&program, &[], 0, 64);
     let report = ExecutionReport {
         exit_pc: EXIT_PC,
         executed_instructions: 7,
@@ -532,7 +542,7 @@ fn mstore_mixed_growth_and_reuse_are_nonrepeating_and_fresh() {
         program.instruction_limit() - body.len() as u64,
     );
     assert_eq!(sentinel, EXIT_PC);
-    assert_eq!(body.len(), 403);
+    assert_eq!(body.len(), 395);
     assert_eq!(publisher.len(), 9);
     assert!(publisher.iter().all(|pc| !body.contains(pc)));
     assert_eq!(metadata(&mut executor, 0x38), 129);

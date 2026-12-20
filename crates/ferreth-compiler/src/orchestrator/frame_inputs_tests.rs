@@ -74,7 +74,6 @@ fn caller_and_callvalue_final_images_are_exact_and_reject_semantic_mutations() {
                 image,
                 [expected_fragment].into_iter(),
                 publisher_pcs.to_vec(),
-                UNASSIGNED_REGION.size(),
             )
         };
         verify(bytes.to_vec(), entries).unwrap();

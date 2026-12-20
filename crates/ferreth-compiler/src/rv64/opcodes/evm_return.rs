@@ -5,12 +5,13 @@ use super::mstore::{emit_constant, emit_cost};
 use crate::{
     compiler::symbolic::{ExternalDeclaration, LocalDeclaration, PublisherRole, SymbolicFragment},
     rv64::{
-        memory::{EvmMemoryWindow, MAX_AFFORDABLE_MEMORY_WORDS},
+        guest::GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET,
+        memory::MAX_AFFORDABLE_MEMORY_WORDS,
         verify::{Fragment, Transfer},
     },
 };
 
-pub(crate) fn generate_symbolic_return(index: usize, window: EvmMemoryWindow) -> SymbolicFragment {
+pub(crate) fn generate_symbolic_return(index: usize) -> SymbolicFragment {
     let entry = format!("guest_return_{index}");
     let mut source = format!(
         "{entry}:\n    addi t2, s0, 64
@@ -49,6 +50,7 @@ pub(crate) fn generate_symbolic_return(index: usize, window: EvmMemoryWindow) ->
     .unwrap();
     emit_cost(&mut source, "a1", "a3");
     emit_cost(&mut source, "a2", "a4");
+    let available_words_offset = GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET;
     writeln!(
         source,
         "    sub a3, a3, a4
@@ -57,13 +59,9 @@ pub(crate) fn generate_symbolic_return(index: usize, window: EvmMemoryWindow) ->
     jal zero, {entry}_capacity
 {entry}_reuse:
     addi a1, a2, 0
-{entry}_capacity:"
-    )
-    .unwrap();
-    emit_constant(&mut source, window.available_words(), 3);
-    writeln!(
-        source,
-        "    bltu t2, a1, {entry}_resource
+{entry}_capacity:
+    ld t2, {available_words_offset}(t1)
+    bltu t2, a1, {entry}_resource
     beq a3, zero, {entry}_retire
     sub t0, t0, a3
     sd t0, 32(t1)
@@ -105,15 +103,15 @@ pub(crate) fn generate_symbolic_return(index: usize, window: EvmMemoryWindow) ->
         branch(34, "reuse", 7, 12, 11),
         branch(53, "oog", 6, 5, 13),
         local(54, "capacity", jump),
-        branch(61, "resource", 6, 7, 11),
-        branch(62, "retire", 0, 13, 0),
-        local(66, "retire", jump),
+        branch(57, "resource", 6, 7, 11),
+        branch(58, "retire", 0, 13, 0),
+        local(62, "retire", jump),
     ];
     let externals = [
-        (69, PublisherRole::Return),
-        (70, PublisherRole::Underflow),
-        (71, PublisherRole::OutOfGas),
-        (72, PublisherRole::Resource),
+        (65, PublisherRole::Return),
+        (66, PublisherRole::Underflow),
+        (67, PublisherRole::OutOfGas),
+        (68, PublisherRole::Resource),
     ]
     .into_iter()
     .map(|(site_word, role)| ExternalDeclaration {

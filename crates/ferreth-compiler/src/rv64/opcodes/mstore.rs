@@ -5,16 +5,13 @@ use super::gas::{emit_static_charge, STATIC_CHARGE_WORDS};
 use crate::{
     compiler::symbolic::{ExternalDeclaration, LocalDeclaration, PublisherRole, SymbolicFragment},
     rv64::{
-        memory::{EvmMemoryWindow, EVM_STACK_SIZE, MAX_AFFORDABLE_MEMORY_WORDS},
+        guest::GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET,
+        memory::{EVM_STACK_SIZE, MAX_AFFORDABLE_MEMORY_WORDS},
         verify::{Fragment, Transfer},
     },
 };
 
-pub(crate) fn generate_symbolic_mstore(
-    index: usize,
-    continuation: String,
-    window: EvmMemoryWindow,
-) -> SymbolicFragment {
+pub(crate) fn generate_symbolic_mstore(index: usize, continuation: String) -> SymbolicFragment {
     let entry = format!("guest_mstore_{index}");
     let underflow = format!("{entry}_underflow");
     let range_oog = format!("{entry}_range_oog");
@@ -53,6 +50,8 @@ pub(crate) fn generate_symbolic_mstore(
     // a1 and a2 retain the candidate and current count. a3 holds the delta.
     emit_cost(&mut source, "a1", "a3");
     emit_cost(&mut source, "a2", "a4");
+    let available_words_offset = GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET;
+    let stack_pages = EVM_STACK_SIZE >> 12;
     writeln!(
         source,
         "    sub a3, a3, a4
@@ -60,14 +59,9 @@ pub(crate) fn generate_symbolic_mstore(
     jal zero, {capacity}
 {reuse}:
     addi a1, a2, 0
-{capacity}:"
-    )
-    .unwrap();
-    emit_constant(&mut source, window.available_words(), 3);
-    let stack_pages = EVM_STACK_SIZE >> 12;
-    writeln!(
-        source,
-        "    bltu t2, a1, {resource}
+{capacity}:
+    ld t2, {available_words_offset}(t1)
+    bltu t2, a1, {resource}
     beq a3, zero, {effects}
     sub t0, t0, a3
     sd t0, 32(t1)
@@ -131,21 +125,21 @@ pub(crate) fn generate_symbolic_mstore(
             target_symbol: capacity,
             kind: Transfer::Jal { rd: 0 },
         },
-        branch(47, resource, 6, 7, 11),
-        branch(48, effects, 0, 13, 0),
-        branch(122, retire, 0, 11, 12),
+        branch(43, resource, 6, 7, 11),
+        branch(44, effects, 0, 13, 0),
+        branch(118, retire, 0, 11, 12),
     ];
     let mut externals = vec![
         static_oog,
-        jump(126, PublisherRole::Underflow),
-        jump(127, PublisherRole::OutOfGas),
-        jump(128, PublisherRole::Resource),
+        jump(122, PublisherRole::Underflow),
+        jump(123, PublisherRole::OutOfGas),
+        jump(124, PublisherRole::Resource),
     ];
     if continuation == PublisherRole::Normal.label() {
-        externals.push(jump(125, PublisherRole::Normal));
+        externals.push(jump(121, PublisherRole::Normal));
     } else {
         locals.push(LocalDeclaration {
-            site_word: STATIC_CHARGE_WORDS + 125,
+            site_word: STATIC_CHARGE_WORDS + 121,
             target_symbol: continuation,
             kind: Transfer::Jal { rd: 0 },
         });

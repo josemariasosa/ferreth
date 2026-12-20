@@ -918,6 +918,22 @@ pub(crate) enum GuestTerminalRoute {
     Exception(u64),
 }
 
+pub(crate) fn verify_frame_inputs_immutable(
+    executor: &mut impl Rv64Executor,
+    expected_frame_inputs: &FrameInputs,
+    available_words: u64,
+) -> Result<(), GuestResultError> {
+    let mut observed_inputs = [0; FRAME_INPUTS_FIELDS_SIZE];
+    executor.read_memory(
+        METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
+        &mut observed_inputs,
+    )?;
+    if observed_inputs != encode_frame_inputs_record(expected_frame_inputs, available_words) {
+        return Err(GuestMetadataError::FrameInputsMutated.into());
+    }
+    Ok(())
+}
+
 pub(crate) fn read_verified_guest_result(
     executor: &mut impl Rv64Executor,
     execution_report: &ExecutionReport,
@@ -939,14 +955,7 @@ pub(crate) fn read_verified_guest_result(
         result.exception_code(),
         available_words,
     )?;
-    let mut observed_inputs = [0; FRAME_INPUTS_FIELDS_SIZE];
-    executor.read_memory(
-        METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
-        &mut observed_inputs,
-    )?;
-    if observed_inputs != encode_frame_inputs_record(expected_frame_inputs, available_words) {
-        return Err(GuestMetadataError::FrameInputsMutated.into());
-    }
+    verify_frame_inputs_immutable(executor, expected_frame_inputs, available_words)?;
     result.success_reason = reason;
     if let Some((address, length)) = range {
         result.return_data = extract_return_data(

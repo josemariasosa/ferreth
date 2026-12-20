@@ -32,8 +32,11 @@ fn mstore_rejects_coherent_guard_bypass_and_repeating_cycle() {
 
 #[test]
 fn mstore_at_reservation_limit_and_first_oversize_layout() {
-    let mut code = vec![0x52; 1803];
-    code.extend(std::iter::repeat_n(0x5f, 794));
+    // 133 words per MSTORE, 19 per PUSH0, 12 per POP and 46 for publishers:
+    // 1969 * 133 + 4 * 19 + 12 * 12 + 46 = 262_143.
+    let mut code = vec![0x52; 1969];
+    code.extend(std::iter::repeat_n(0x5f, 4));
+    code.extend(std::iter::repeat_n(0x50, 12));
     let program = compile_evm_bytecode(&code).unwrap();
     assert_eq!(program.instruction_limit(), 262_143);
     let oog = program.termination_entry_pcs()[3];
