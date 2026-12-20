@@ -3,6 +3,16 @@ use crate::rv64::guest::GuestExecutionStatus;
 use crate::rv64::verify::Fragment;
 
 #[test]
+fn executor_identity_is_owned_by_backend_package_metadata() {
+    assert_eq!(EXECUTOR_PACKAGE_NAME, ferrum_rv::PACKAGE_NAME);
+    assert_eq!(EXECUTOR_PACKAGE_VERSION, ferrum_rv::PACKAGE_VERSION);
+    assert_eq!(EXECUTOR_IDENTITY, ferrum_rv::PACKAGE_IDENTITY);
+
+    let result = execute_guest_evm_bytecode(&[0x00], u64::MAX).expect("STOP completes");
+    assert_eq!(result.executor_identity(), EXECUTOR_IDENTITY);
+}
+
+#[test]
 fn verified_execution_requires_the_selected_window_even_at_equal_capacity() {
     let stop = compile_evm_bytecode(&[0x00]).unwrap();
     let verified = VerifiedImage::new(

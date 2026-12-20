@@ -32,7 +32,11 @@ pub use isolated::{
     execute_guest_push1, execute_guest_sub, execute_guest_sub_with_initial_stack,
 };
 
-/// rvemu version used to execute linked guest programs.
+/// Backend package name and version reported by Cargo metadata.
+pub const EXECUTOR_PACKAGE_NAME: &str = ferrum_rv::PACKAGE_NAME;
+/// Backend package version reported by Cargo metadata.
+pub const EXECUTOR_PACKAGE_VERSION: &str = ferrum_rv::PACKAGE_VERSION;
+/// Backend package identity reported by Cargo metadata.
 pub const EXECUTOR_IDENTITY: &str = RvemuExecutor::IDENTITY;
 
 pub use crate::compiler::PROVISIONAL_STACK_UNDERFLOW_EXCEPTION_CODE;
@@ -315,7 +319,7 @@ fn execute_program(
 
     let instruction_limit = image_word_count(machine_code.len());
     // Stop before the dynamically selected publisher, then execute that
-    // publisher to the sentinel. Both component counts are observed by rvemu.
+    // publisher to the sentinel. Both component counts are observed by the backend.
     let body_report = executor.execute_until(ENTRY_PC, stops.entries, instruction_limit)?;
     let termination_limit = instruction_limit
         .checked_sub(body_report.executed_instructions)

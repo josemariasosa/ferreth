@@ -11,7 +11,7 @@ use super::{
 /// Executes one isolated EVM `PUSH1` through the RV64 guest ABI.
 ///
 /// The host starts with an empty EVM stack. The returned program presentation
-/// is the linked program actually loaded into rvemu, not a separate display
+/// is the linked program actually loaded into ferrum-rv, not a separate display
 /// encoding of the opcode generator.
 pub fn execute_guest_push1(immediate: u8) -> Result<OrchestratorResult, OrchestratorError> {
     execute_guest_evm_bytecode(&[0x60, immediate], u64::MAX)

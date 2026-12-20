@@ -6,7 +6,7 @@
 //!
 //! Use [`compiler::compile_evm_bytecode`] for a verified RV64 image and
 //! [`orchestrator::execute_guest_evm_bytecode`] for metered frame
-//! execution in rvemu. Dynamic control flow, storage, calls, and
+//! execution in ferrum-rv. Dynamic control flow, storage, calls, and
 //! transaction accounting are outside the supported subset.
 
 pub mod compiler;

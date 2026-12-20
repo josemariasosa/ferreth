@@ -72,7 +72,7 @@ Ferreth uses a single canonical pipeline for supported opcodes. The
            │
            ▼
 ┌──────────────────────────────────────────┐
-│ Execute on rvemu, then validate the      │
+│ Execute on ferrum-rv, then validate the  │
 │ published guest result frame             │
 └──────────────────────────────────────────┘
 ```
@@ -108,7 +108,8 @@ check and debit guest gas before stack validation. `GAS` pushes the
 post-charge balance. Guest exceptions settle remaining frame gas to zero.
 `PUSH0` pushes a zero word with no immediate for two gas. PUSH1–PUSH32 use
 big-endian immediates padded on the right at EOF. The experimental scope
-excludes transaction intrinsic gas, refunds, EVM control flow, storage and calls. Current execution evidence uses rvemu.
+excludes transaction intrinsic gas, refunds, EVM control flow, storage and
+calls. Current execution evidence uses ferrum-rv.
 
 The guest stack holds up to 1,024 words, and the executable image is capped at
 1,048,572 bytes. Assembler resource limits can reject a program even when its
@@ -128,10 +129,10 @@ Populate a fresh Cargo cache with `cargo fetch --locked`. After dependency
 resolution, build, run and test with `--frozen` and the checked-in `Cargo.lock`.
 Native execution requires `dtc` on `PATH`.
 
-The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv's
-`rvemu` 0.0.11 from release tag `ferrum-rv-v0.2.0`. The lockfile resolves the tag
-to commit `552f7f9ca0894bedaa683d220bb20a0ce3606c41`. Published ferrum-rv
-release tags must never be reassigned. The separate
+The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv 0.3.0
+from release tag `ferrum-rv-v0.3.0`. The lockfile resolves the tag to commit
+`7a2069b466ff19c1dbdf557243cfda69b405e9de`. Published ferrum-rv release tags
+must never be reassigned. The separate
 `ferreth-conformance` crate uses REVM 43.0.3 with `revm-interpreter` 43.0.2 resolved
 in the lockfile. [Lockfile](Cargo.lock) · [Dependency qualification](docs/research/the-hollow.md#ferreth-dependency-qualification)
 

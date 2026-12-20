@@ -9,15 +9,16 @@ use ferreth_compiler::{
     Opcode,
     execution::{InstructionMetrics, Rv64Runner, directed_cases, hex, random_u256},
     orchestrator::{
-        EXECUTOR_IDENTITY, OrchestratorError, OrchestratorResult, execute_guest_add,
-        execute_guest_dup1, execute_guest_evm_bytecode, execute_guest_pop, execute_guest_push1,
-        execute_guest_sub,
+        EXECUTOR_IDENTITY, EXECUTOR_PACKAGE_NAME, EXECUTOR_PACKAGE_VERSION, OrchestratorError,
+        OrchestratorResult, execute_guest_add, execute_guest_dup1, execute_guest_evm_bytecode,
+        execute_guest_pop, execute_guest_push1, execute_guest_sub,
     },
     rv64::guest::GuestExecutionStatus,
 };
 
 /// Deterministic RV64 guest measurements. Unlike [`BenchmarkReport`], this
-/// is a separate schema so the historical arithmetic evidence stays byte-for-byte stable.
+/// is a separate schema so its measurements remain distinct from the historical
+/// arithmetic evidence.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GuestBenchmarkReport {
     opcode_guest: Vec<GuestMeasurement>,
@@ -39,14 +40,13 @@ struct GuestProgramMeasurement {
 }
 
 impl GuestBenchmarkReport {
-    /// Serializes the guest-only evidence schema without changing the
-    /// historical `rv64-arithmetic-baseline` schema.
+    /// Serializes the versioned guest-only evidence schema.
     pub fn to_json(&self) -> String {
         let mut output =
-            String::from("{\"schema_version\":1,\"experiment\":\"rv64-guest-instruction-metrics\"");
-        output.push_str(",\"executor\":\"");
-        output.push_str(EXECUTOR_IDENTITY);
-        output.push_str("\",\"measurement\":\"successfully executed RV64 instructions; exit sentinel observed before fetch and excluded\"");
+            String::from("{\"schema_version\":2,\"experiment\":\"rv64-guest-instruction-metrics\"");
+        output.push_str(",\"backend\":");
+        write_backend_json(&mut output);
+        output.push_str(",\"measurement\":\"successfully executed RV64 instructions; exit sentinel observed before fetch and excluded\"");
         output.push_str(",\"opcode_guest\":[");
         for (index, measurement) in self.opcode_guest.iter().enumerate() {
             if index != 0 {
@@ -74,6 +74,14 @@ impl GuestBenchmarkReport {
         output.push_str("]}");
         output
     }
+}
+
+fn write_backend_json(output: &mut String) {
+    output.push('{');
+    push_json_field_string(output, "package", EXECUTOR_PACKAGE_NAME, false);
+    push_json_field_string(output, "version", EXECUTOR_PACKAGE_VERSION, true);
+    push_json_field_string(output, "identity", EXECUTOR_IDENTITY, true);
+    output.push('}');
 }
 
 fn write_guest_measurement(
@@ -189,7 +197,7 @@ impl BenchmarkReport {
     pub fn to_json(&self) -> String {
         let mut output = String::new();
         output.push('{');
-        push_json_field_number(&mut output, "schema_version", 1, false);
+        push_json_field_number(&mut output, "schema_version", 2, false);
         push_json_field_string(&mut output, "experiment", "rv64-arithmetic-baseline", true);
         output.push_str(",\"configuration\":{");
         push_json_field_number(&mut output, "seed", self.options.seed, false);
@@ -200,13 +208,14 @@ impl BenchmarkReport {
             true,
         );
         push_json_field_string(&mut output, "random_generator", "xorshift64", true);
-        push_json_field_string(&mut output, "emulator", "rvemu", true);
+        output.push_str(",\"backend\":");
+        write_backend_json(&mut output);
         push_json_field_string(&mut output, "evm_reference", "revm", true);
         push_json_field_string(&mut output, "evm_spec", "CANCUN", true);
         output.push_str(",\"dependencies\":{");
         push_json_field_string(&mut output, "asm_rs", "0.2.0", false);
         push_json_field_string(&mut output, "revm", "43.0.3", true);
-        push_json_field_string(&mut output, "rvemu", "0.0.11", true);
+        push_json_field_string(&mut output, "ferrum-rv", EXECUTOR_PACKAGE_VERSION, true);
         output.push_str("}}");
         output.push_str(",\"operations\":[");
         for (index, operation) in self.operations.iter().enumerate() {
@@ -257,7 +266,7 @@ impl OperationReport {
         push_json_field_string(
             output,
             "measurement",
-            "decoded 32-bit instructions successfully executed by rvemu; harness EBREAK excluded",
+            "decoded 32-bit instructions successfully executed by backend; harness EBREAK excluded",
             false,
         );
         push_json_field_number(output, "executed_cases", self.executed_cases, true);
@@ -559,7 +568,11 @@ mod tests {
         let second = run_benchmark(options);
         assert!(first.passed());
         assert_eq!(first.to_json(), second.to_json());
-        assert!(first.to_json().starts_with("{\"schema_version\":1,"));
+        assert!(first.to_json().starts_with("{\"schema_version\":2,"));
+        assert!(first.to_json().contains(
+            "\"backend\":{\"package\":\"ferrum-rv\",\"version\":\"0.3.0\",\"identity\":\"ferrum-rv 0.3.0\"}"
+        ));
+        assert!(first.to_json().contains("\"ferrum-rv\":\"0.3.0\""));
         assert!(first.to_json().contains("\"name\":\"ADD\""));
         assert!(first.to_json().contains("\"name\":\"SUB\""));
         for operation in &first.operations {
@@ -575,6 +588,11 @@ mod tests {
         let second = run_guest_benchmark().expect("repeated guest benchmark completes");
         assert_eq!(first, second);
         assert_eq!(first.to_json(), second.to_json());
+        assert!(first.to_json().starts_with(
+            "{\"schema_version\":2,\"experiment\":\"rv64-guest-instruction-metrics\",\"backend\":"
+        ));
+        assert!(!first.to_json().contains("\"executor\""));
+        assert!(first.to_json().contains("\"identity\":\"ferrum-rv 0.3.0\""));
 
         let opcode_totals = first
             .opcode_guest
