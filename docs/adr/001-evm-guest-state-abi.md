@@ -417,7 +417,10 @@ The canonical host constructs fresh zeroed contiguous DRAM for each frame.
 Code loading, sentinel setup, metadata initialization and stack seeding
 are outside the EVM memory window.
 
-The initialized metadata record is 88 bytes. Its first 48 bytes retain the
+The initialized metadata record was originally 88 bytes; Frame Inputs
+Increment 1 extends it to 176 bytes while preserving `[+0x00, +0x58)` (see
+[Frame Inputs Increment 1](#frame-inputs-increment-1--immutable-context-extension-caller-callvalue)).
+The 88-byte layout below is unchanged. Its first 48 bytes retain the
 [ADR-002 fixed-cost ABI](002-cancun-evm-gas-metering.md#guest-state-and-publication).
 The initializer writes zero to each of the following aligned little-endian
 `u64` fields in the same metadata write, before setting the stack registers.
