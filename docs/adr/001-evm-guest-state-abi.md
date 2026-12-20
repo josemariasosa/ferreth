@@ -165,7 +165,7 @@ The combined Indexed Stack increment was accepted at
 `66a3594457036b129204dc9db30a780ff87eb0f7` following independent APPROVE
 with zero new findings. The accepted ABI is preserved.
 [Indexed stack plan](../plans/the-first-coin.md#semantic-and-layout-contract) ·
-[Combined evidence](../bitacora/2026-12-17.md#indexed-stack-final-acceptance)
+[Combined evidence](../bitacora/2026/12-17.md#indexed-stack-final-acceptance)
 
 The approved December 18 word contract extends the same stack model.
 LT, GT, SLT, EQ, AND, OR, SHL and SHR require depth two after charging. With top

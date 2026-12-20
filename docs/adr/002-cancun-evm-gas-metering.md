@@ -62,8 +62,8 @@ charging these operations, so its raw error label and exceptional stack
 remain diagnostic. The maintainer accepted comparison/bitwise at `ab87483`
 and repaired SHL/SHR at `de8dd93` following independent APPROVE. Combined
 qualification awaits independent review.
-[Qualification](../bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
-[Shift acceptance](../bitacora/2026-12-18.md#checkpoint-3-acceptance-and-combined-authorization)
+[Qualification](../bitacora/2026/12-18.md#comparison-and-bitwise-qualification) ·
+[Shift acceptance](../bitacora/2026/12-18.md#checkpoint-3-acceptance-and-combined-authorization)
 
 ## Guest state and publication
 
@@ -95,7 +95,7 @@ Inline memory-backed charging avoids a new register reservation, guest helper AB
 The maintainer approved the incremental TDD plan alongside this decision and
 later accepted the implemented seven-opcode milestone after manual CLI
 review and automated validation.
-[Implementation acceptance](../bitacora/2026-11-26.md#final-maintainer-acceptance--adr-002)
+[Implementation acceptance](../bitacora/2026/11-26.md#final-maintainer-acceptance--adr-002)
 
 ## First Coin MSTORE metering
 

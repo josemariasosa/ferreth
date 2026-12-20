@@ -4,7 +4,7 @@ The maintainer approved Option B, architectural retirement. Phases 0–1 are
 committed at `a643190`, and the maintainer has reviewed the three new compiler
 integration witnesses with no blocking issues. The November 27 decision makes
 PUSH32 a v0.2.0 requirement and supersedes archival replay as the disposition
-for historical executable arithmetic programs. The [November 26 handoff](../bitacora/2026-11-26.md)
+for historical executable arithmetic programs. The [November 26 handoff](../bitacora/2026/11-26.md)
 retains the earlier seven-opcode release plan and the Phase 0–1 observations.
 The maintainer accepted Phase 2 on November 27 after code review and manual
 RED, frozen identity and GREEN replays. Phase 2 is committed at `3cf20e7`.
@@ -18,9 +18,9 @@ artifact retirement. The maintainer completed the Phase 4C review and
 committed it at `e2477be1c18b1f3218dd6a9311ae21f5ffe658f5`. The maintainer
 authorized Phase 5. Its audit and fresh gate are pending maintainer review.
 [Phase 5 closure evidence](../../research/ghost-of-ro/phase-5.md)
-[Phase 2 acceptance and manual replay](../bitacora/2026-11-27.md#maintainer-acceptance-and-manual-replay)
-· [Phase 3B acceptance](../bitacora/2026-11-27.md#phase-3b-maintainer-acceptance)
-· [Final Phase 3 acceptance](../bitacora/2026-11-27.md#phase-3-maintainer-acceptance)
+[Phase 2 acceptance and manual replay](../bitacora/2026/11-27.md#maintainer-acceptance-and-manual-replay)
+· [Phase 3B acceptance](../bitacora/2026/11-27.md#phase-3b-maintainer-acceptance)
+· [Final Phase 3 acceptance](../bitacora/2026/11-27.md#phase-3-maintainer-acceptance)
 
 Review each increment against [ADR-001](../adr/001-evm-guest-state-abi.md),
 [ADR-002](../adr/002-cancun-evm-gas-metering.md) and the
@@ -35,7 +35,7 @@ as evidence for their measured scope.
 | Phase 0 — The Last Photograph | Completed. Freeze compiler, runtime, benchmark and capacity observations before migration. | Read-only capture reproduces all 63 specimens. The negative control detects an altered expectation by specimen and field. |
 | Phase 1 — Preserve the Evidence | Completed. Inventory ProgramRunner and add canonical sample, directed, seeded randomized and decoder/admission witnesses. | Original tests remain at this checkpoint. Reference inputs agree, the common gate passes and both verifiers are intact. |
 | Phase 2 — Kill the Ghost | Accepted. Historical programs migrated to canonical bytecode tests. ProgramRunner, host parity plumbing and obsolete host assertions retired. | All seven migration rows reviewed. The maintainer replayed the controlled RED, frozen identity and temporary GREEN gates. The criteria below record the accepted scope. |
-| Phase 3 — Bury the Old Linkers | Accepted by the maintainer at the validated revision `e1d6379`. [Phase 3C.4 evidence](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate) | Preserve LF-026 and LF-027 witnesses, leaf fingerprints, independent transfer and corruption checks, reassembly and split metrics. Run both test gates, research linking tests and all four capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
+| Phase 3 — Bury the Old Linkers | Accepted by the maintainer at the validated revision `e1d6379`. [Phase 3C.4 evidence](../bitacora/2026/11-27.md#phase-3c4-acceptance-gate) | Preserve LF-026 and LF-027 witnesses, leaf fingerprints, independent transfer and corruption checks, reassembly and split metrics. Run both test gates, research linking tests and all four capacity probes. Stop if an oracle becomes self-referential or verifier checks weaken. |
 | Phase 4 — Remove the Artifacts | 4A audit and 4B preservation accepted. 4C reviewed and committed. [Agent-executed candidate evidence](../../research/ghost-of-ro/phase-4c.md) | Both test gates, exact inventory accounting, both pinned replays, capacity, identity and benchmarks met their recorded contracts. The scoped CLI and API changes are documented. |
 | Phase 5 — Close the Tomb | Phase 4 and review. Audit the removals and reconcile the migration matrix, active documentation, compatibility notes and validation evidence. Carry the mandatory historical capacity gate and current research crate versions into release validation. | One supported EVM execution architecture, zero frozen differences, unchanged benchmark metrics and corruption controls, canonical capacity passes and the same controlled PUSH32 RED inventory. Ghost of RO acceptance hands off to The Giant Word. |
 | The Giant Word — PUSH32 | Phase 5 and maintainer review. Research constant materialization and independent verifier design, obtain approval and implement canonical PUSH32 after its behavioral requirements are established. | All migrated specimens and new PUSH32 tests GREEN in the ordinary full workspace suite. Preserve the 63-specimen identity and pass the complete release gate. [TDD plan](giant-word.md) |
@@ -78,13 +78,13 @@ as evidence for their measured scope.
   signed transfers, leaf words and fingerprints, reassembly, publisher
   roles and split metrics, and corrupted images whose declarations agree
   with the corruption. Preserve both verifier layers.
-  [Phase 3 handoff](../bitacora/2026-11-26.md#phase-3--bury-the-old-linkers)
+  [Phase 3 handoff](../bitacora/2026/11-26.md#phase-3--bury-the-old-linkers)
 - Phase 3B has been accepted with no blocking findings. Its agent-executed
   baseline is 301 passed, 0 failed, 5 ignored and 3 intentional GREEN
   exclusions, with all 508 controlled RED specimens accounted for. All
   63 frozen specimens were identical, both benchmark reports matched
   exactly and all four capacity probes passed.
-  [Phase 3B validation](../bitacora/2026-11-27.md#phase-3b-validation)
+  [Phase 3B validation](../bitacora/2026/11-27.md#phase-3b-validation)
 
 ## Phase 3C — Bury the Old Linkers
 
@@ -94,8 +94,8 @@ The maintainer accepted whole-program linker retirement at
 retirement at `4834c19a7c67c048daec4c1673475835f0159e78`. Phase 3C.4 is
 agent-executed validation and documentation at the formatting follow-up
 `e1d6379dd7ab40721a787e6cb7f964f69b49c53d`.
-[Retirement inventory](../bitacora/2026-11-27.md#phase-3c4-retirement-audit) ·
-[Replacement assertions](../bitacora/2026-11-27.md#phase-3b-replacement-assertions)
+[Retirement inventory](../bitacora/2026/11-27.md#phase-3c4-retirement-audit) ·
+[Replacement assertions](../bitacora/2026/11-27.md#phase-3b-replacement-assertions)
 
 - Both patch-linker groups, their exclusive helpers and the obsolete
   verifier variants are absent. Both canonical layers remain active. The
@@ -105,7 +105,7 @@ agent-executed validation and documentation at the formatting follow-up
   fixture removals. GREEN selected 304 of 307 tests and passed 299 with
   five ignores and three intentional PUSH32 exclusions. The dedicated RED
   gate exited 101 and accounted for all 508 typed rejections.
-  [Exact test changes](../bitacora/2026-11-27.md#phase-3c4-exact-test-inventory)
+  [Exact test changes](../bitacora/2026/11-27.md#phase-3c4-exact-test-inventory)
 - The agent's Phase 3C.4 formatting, all-target
   Clippy, test compilation, focused tests, linking research and Git
   whitespace checks passed. All 63 frozen specimens and both complete
@@ -113,7 +113,7 @@ agent-executed validation and documentation at the formatting follow-up
   the historical probe passed. The acceptance record attributes the
   earlier Phase 3B source review and Phase 2 manual replays to the
   maintainer and the Phase 3C.4 execution to the agent.
-  [Executed commands, exit codes and limits](../bitacora/2026-11-27.md#phase-3c4-acceptance-gate)
+  [Executed commands, exit codes and limits](../bitacora/2026/11-27.md#phase-3c4-acceptance-gate)
 
 ### Proposed Phase 4 human checkpoint
 
@@ -164,7 +164,7 @@ remain available with their own locks.
 The maintainer reviewed and committed Phase 4C. The linked results are
 from the agent's candidate run. See the dated entry for evidence
 provenance and measured Git deltas.
-[November 27 stopping point](../bitacora/2026-11-27.md#end-of-session-state)
+[November 27 stopping point](../bitacora/2026/11-27.md#end-of-session-state)
 
 ## Phase 5 — Close the Tomb
 

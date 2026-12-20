@@ -20,6 +20,8 @@ Correctness takes precedence over performance, convenience, and implementation s
 
 At session start, read the latest previous dated bitácora. When continuing on the same day, also read the current entry. Follow `docs/bitacora/README.md` when resuming or closing a session. Check recorded Git state and pending reviews before acting.
 
+Place dated entries under `docs/bitacora/YYYY/MM-DD.md` and index them in `docs/bitacora/README.md`.
+
 Read the affected source and tests, applicable sections of accepted ADRs, and evidence relevant to the task. Open runbooks and active plans as needed. Consult older bitácoras, completed research, and historical annexes when a specific question requires them.
 
 The documentation policy and research template apply to future work. Existing research documents, completed plans, phase reports, and closed bitácoras are grandfathered. Treat historical material as archived in place and preserve its contents and paths. Keep the current bitácora editable through session closure. Carry later corrections forward in the relevant live artifact or a new handoff.

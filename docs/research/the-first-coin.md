@@ -68,7 +68,7 @@ FerrumToken can serve as a candidate research target. Feasibility as a v0.3.0 de
 | Deployment and frame output | Creation copies and returns the runtime. Deployment needs an interface to persist the returned code and constructor state. RETURN and REVERT need byte output and separate settlement, and exceptional halt needs its own class. The specimen bytecode has no CREATE instruction. Top-level deployment still has creation semantics. |
 | Storage, logs and gas | Balance and allowance mappings and supply/metadata slots need persistence across frames. KECCAK256, SLOAD/SSTORE and LOG3 imply memory-dependent charges, storage access warmth, refund accounting, logs and a journal with rollback. The current ADR-002 scope covers fixed-cost guest frame metering. |
 
-[Guest ABI](../adr/001-evm-guest-state-abi.md) · [Cancun gas contract](../adr/002-cancun-evm-gas-metering.md) · [Current instruction-bound handoff](../bitacora/2026-12-01.md#a4-aud-005-closure)
+[Guest ABI](../adr/001-evm-guest-state-abi.md) · [Cancun gas contract](../adr/002-cancun-evm-gas-metering.md) · [Current instruction-bound handoff](../bitacora/2026/12-01.md#a4-aud-005-closure)
 
 Candidate regression requirements for a follow-up are recorded below. These are source-derived expectations and planned comparisons. No FerrumToken behavior regression has been implemented or verified.
 

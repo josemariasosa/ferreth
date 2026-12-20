@@ -27,11 +27,11 @@ completion occurs at `STOP`, EOF or `RETURN`, with owned output bytes for
 `RETURN`. RV64 image, assembler, execution and guest memory limits apply.
 Dynamic control flow, storage, calls, and transaction accounting are outside
 this scope.
-[Comparison and bitwise qualification](bitacora/2026-12-18.md#comparison-and-bitwise-qualification) ·
-[Shift acceptance](bitacora/2026-12-18.md#checkpoint-3-acceptance-and-combined-authorization) ·
-[Combined qualification review gate](bitacora/2026-12-18.md#the-word-combined-qualification) ·
-[Indexed Stack acceptance](bitacora/2026-12-17.md#indexed-stack-final-acceptance) ·
-[Native Darwin and Linux qualification](bitacora/2026-12-18.md#native-linux-qualification) ·
+[Comparison and bitwise qualification](bitacora/2026/12-18.md#comparison-and-bitwise-qualification) ·
+[Shift acceptance](bitacora/2026/12-18.md#checkpoint-3-acceptance-and-combined-authorization) ·
+[Combined qualification review gate](bitacora/2026/12-18.md#the-word-combined-qualification) ·
+[Indexed Stack acceptance](bitacora/2026/12-17.md#indexed-stack-final-acceptance) ·
+[Native Darwin and Linux qualification](bitacora/2026/12-18.md#native-linux-qualification) ·
 [Compiler limits](../README.md#current-status) ·
 [Guest ABI](adr/001-evm-guest-state-abi.md) ·
 [Cancun frame metering](adr/002-cancun-evm-gas-metering.md)

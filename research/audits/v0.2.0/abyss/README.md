@@ -151,7 +151,7 @@ lifecycle opt-in uses an environment variable and is accounted for above.
 
 The prior capacity outcomes and the Phase 0 child exits remain in their
 original records. Release opt-in requirements remain in the release procedure.
-[Frontier capacity results](../../../../docs/bitacora/2026-12-07.md#a7-the-frontier--phase-1-the-boundary) ·
+[Frontier capacity results](../../../../docs/bitacora/2026/12-07.md#a7-the-frontier--phase-1-the-boundary) ·
 [Phase 0 child output](phase-0-output.txt) ·
 [Release gates](../../../../docs/releases/README.md#v021-gates)
 

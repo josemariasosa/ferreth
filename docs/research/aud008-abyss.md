@@ -28,7 +28,7 @@ The relevant baseline facts are:
 | Host and tools | Darwin arm64; Rust/Cargo 1.98.1; DTC 1.8.1 |
 | Latest canonical Ferreth CI | [Run 47963677891](https://github.com/josemariasosa/ferreth/actions/runs/47963677891), `Ferreth CI`, success on the baseline SHA |
 
-The accepted Frontier implementation at `d7ed61ebe3f10324dc0b582ec4b937bba819f25a` is an ancestor of this baseline. The maintainer acceptance is recorded in [the December 7 bitácora](../bitacora/2026-12-07.md#a8-the-frontier--maintainer-acceptance). AUD-002 remains resolved only for the canonical native headless executor; see [RF-037](the-four-engines.md) and the [AUD-002 acceptance](../../research/audits/v0.2.0/README.md#11-follow-up--aud-002-acceptance-on-2026-12-02).
+The accepted Frontier implementation at `d7ed61ebe3f10324dc0b582ec4b937bba819f25a` is an ancestor of this baseline. The maintainer acceptance is recorded in [the December 7 bitácora](../bitacora/2026/12-07.md#a8-the-frontier--maintainer-acceptance). AUD-002 remains resolved only for the canonical native headless executor; see [RF-037](the-four-engines.md) and the [AUD-002 acceptance](../../research/audits/v0.2.0/README.md#11-follow-up--aud-002-acceptance-on-2026-12-02).
 
 The retained lab is a test-only probe using Ferreth's existing public `Rv64Executor` interface. Each specimen runs in a fresh child process so Rust panics do not suppress later observations. The canonical positive control calls `execute_guest_evm_bytecode`; the raw cases call the executor directly and intentionally do not claim verifier provenance. No production Ferreth or ferrum-rv source, manifest, or lockfile was changed. The exact command and full output are in the [laboratory record](../../research/audits/v0.2.0/abyss/README.md).
 
@@ -363,4 +363,4 @@ AUD-002 retains its accepted canonical native headless scope. AUD-004 and
 AUD-010 remain open. The next session starts with the AUD-010 handoff, then
 AUD-004 exact release-candidate qualification and provenance, followed by
 maintainer release acceptance and publication.
-[Closing handoff](../bitacora/2026-12-07.md)
+[Closing handoff](../bitacora/2026/12-07.md)

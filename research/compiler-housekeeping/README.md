@@ -60,7 +60,7 @@ The tracked current observation replay is [aud008-mload-replay.txt](combined/aud
 
 ### Pinned EELS replay
 
-Run with the existing `research/eels-cancun` locked environment. The script verifies installed `ethereum-execution` 2.19.0 and exact VCS revision `d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. It replays the eight accepted combined-word rows from the [December 18 handoff](../../docs/bitacora/2026-12-18.md#composition-results) and 15 accepted MLOAD rows from the [MLOAD reference matrix](../../docs/research/first-memory-architecture.md#reference-observations). All 23 assertions passed. The raw EELS diagnostic differences on pre-charge underflow and exceptional stack behavior remain distinct from the accepted Ferreth charge-first contract. Existing direct Cancun REVM and transaction differential tests ran in the combined workspace suite.
+Run with the existing `research/eels-cancun` locked environment. The script verifies installed `ethereum-execution` 2.19.0 and exact VCS revision `d15ecf40062fcfe20d23b7b5ff1c078bcbe251c3`. It replays the eight accepted combined-word rows from the [December 18 handoff](../../docs/bitacora/2026/12-18.md#composition-results) and 15 accepted MLOAD rows from the [MLOAD reference matrix](../../docs/research/first-memory-architecture.md#reference-observations). All 23 assertions passed. The raw EELS diagnostic differences on pre-charge underflow and exceptional stack behavior remain distinct from the accepted Ferreth charge-first contract. Existing direct Cancun REVM and transaction differential tests ran in the combined workspace suite.
 
 ```sh
 research/eels-cancun/.venv/bin/python -B research/compiler-housekeeping/combined/replay-eels.py > /tmp/ferreth-eels-review.txt

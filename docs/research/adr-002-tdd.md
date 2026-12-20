@@ -256,7 +256,7 @@ Depends on Phase 3. Activate V26–V31, V34–V35 and V37. Add gas_pushes_post_c
 
 At `ad86b14`, the approved RED replay observed 28 portable passes and nine reachable-GAS decode failures, plus the focused behavioral decode failure. GREEN passed all 37 portable cases and the focused test. The Phase 4C gate passed 288 workspace tests and all four capacity probes in separate runs. Stepping established four ordered limb stores, a single stack pointer advance, unchanged allocation and pointer on fault, and zero settlement with preserved prefix effects. All 31 machine-code corruption controls were rejected, including four whose declarations matched the corrupted words.
 
-Observed GAS fragment width was 76 bytes and success/OOG/overflow took 17/6/11 fragment instructions. The complete singleton image was 192 bytes at EOF or 196 bytes with STOP. Repeated GAS fit through 13,795 occurrences, with reservation rejection at 13,796 and relocation rejection at 13,797 in both termination forms. Direct REVM was executed against all portable cases. EELS evidence remains the recorded RF-028 run. Command outcomes, raw-memory observations, exact specimens and the review restart are recorded in the [November 26 engineering log](../bitacora/2026-11-26.md).
+Observed GAS fragment width was 76 bytes and success/OOG/overflow took 17/6/11 fragment instructions. The complete singleton image was 192 bytes at EOF or 196 bytes with STOP. Repeated GAS fit through 13,795 occurrences, with reservation rejection at 13,796 and relocation rejection at 13,797 in both termination forms. Direct REVM was executed against all portable cases. EELS evidence remains the recorded RF-028 run. Command outcomes, raw-memory observations, exact specimens and the review restart are recorded in the [November 26 engineering log](../bitacora/2026/11-26.md).
 
 ## Phase 5 — full milestone validation
 
@@ -276,7 +276,7 @@ Run the common gate as well. The ignored filters above select existing opt-in ca
 
 At Phase 4 commit `eff079291035f9fd715de60f4471b8530e4a1311`, the inventory check rejected an omitted V37, a duplicate V36 and an unexpected V38. After restoring the original rows, the portable target passed 37 vectors and one inventory test. The exact successful stack count was 19. Direct REVM Cancun ran against the checked-in expectations, with V22 settlement derived from the pinned handler source. EELS evidence remains historical RF-028.
 
-The common gate, transaction differential target and executor target passed. The workspace had 289 passes and four ignored capacity probes. The 31 GAS-related corruption specimens passed their rejection assertions. The production-path and CLI audit found documentation gaps and malformed-input bugs for review, with no supported guest metering bypass identified. The complete separate capacity replay remains part of the Phase 5.2 closure gate. [Phase 5.1 audit and command evidence](../bitacora/2026-11-26.md#phase-51--corpus-integrity-and-production-path-audit)
+The common gate, transaction differential target and executor target passed. The workspace had 289 passes and four ignored capacity probes. The 31 GAS-related corruption specimens passed their rejection assertions. The production-path and CLI audit found documentation gaps and malformed-input bugs for review, with no supported guest metering bypass identified. The complete separate capacity replay remains part of the Phase 5.2 closure gate. [Phase 5.1 audit and command evidence](../bitacora/2026/11-26.md#phase-51--corpus-integrity-and-production-path-audit)
 
 ### Phase 5.2 execution evidence (2026-11-26)
 
@@ -305,7 +305,7 @@ The approved CLI remediation shares the textual hex parser and displays
 validated frame gas and exception details. The Phase 5.2 record includes
 RED/GREEN observations, exact commands and results, capacity measurements,
 Rustdoc reconciliation, and the review restart. Final acceptance is a
-maintainer decision. [Phase 5.2 engineering evidence](../bitacora/2026-11-26.md#phase-52--final-validation-candidate)
+maintainer decision. [Phase 5.2 engineering evidence](../bitacora/2026/11-26.md#phase-52--final-validation-candidate)
 
 ## Implementation review
 

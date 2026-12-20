@@ -269,7 +269,7 @@ production dependency constraints and locked resolution. Commit
 0.2.1, and preserves the locked dependency graph and byte-identical `Cargo.lock`.
 Production `rvemu` 0.0.11 uses the published immutable `ferrum-rv-v0.1.0` tag
 and the locked commit `c484893f501086c37c0a6ef6ca2441d49c944e76`.
-[Original AUD-009](findings.md#aud-009--dependency-posture-youngdeprecated-assembler-unmaintained-emulator-loosely-expressed-pins-low-del--src) · [Phase 1 evidence](../../../docs/bitacora/2026-12-07.md#a1-dependency-evidence-and-replay)
+[Original AUD-009](findings.md#aud-009--dependency-posture-youngdeprecated-assembler-unmaintained-emulator-loosely-expressed-pins-low-del--src) · [Phase 1 evidence](../../../docs/bitacora/2026/12-07.md#a1-dependency-evidence-and-replay)
 
 The assembler's deprecation and encoding limitations remain qualifications.
 Executor replaceability, inherited DRAM and ROM costs, external `dtc` and fixed
@@ -295,7 +295,7 @@ Cross-platform runtime, host memory exhaustion, exhaustive assembler diagnostics
 and full release qualification remain outside this evidence. AUD-004 remains
 **OPEN** pending exact release qualification. AUD-008 is the recommended next
 increment, with applicability of the upstream boundary report to the pinned fork
-still open. [Phase 1 evidence](../../../docs/bitacora/2026-12-07.md#a7-the-frontier--phase-1-the-boundary) · [AUD-008 handoff](../../../docs/bitacora/2026-12-02.md#aud-008--upstream-memory-region-boundary-lead)
+still open. [Phase 1 evidence](../../../docs/bitacora/2026/12-07.md#a7-the-frontier--phase-1-the-boundary) · [AUD-008 handoff](../../../docs/bitacora/2026/12-02.md#aud-008--upstream-memory-region-boundary-lead)
 
 ## 14. Follow-up — AUD-008 Phase 0, The Abyss (2026-12-07)
 
@@ -322,7 +322,7 @@ Ferreth dependency update. AUD-008 was open at this Phase 0 checkpoint.
 The existing `ferrum-rv-v0.1.0` tag must not be changed.
 [Phase 0 report](../../../docs/research/aud008-abyss.md) ·
 [Laboratory and raw output](abyss/README.md) ·
-[December 7 handoff](../../../docs/bitacora/2026-12-07.md#a9-the-abyss--phase-0)
+[December 7 handoff](../../../docs/bitacora/2026/12-07.md#a9-the-abyss--phase-0)
 
 ## 15. Follow-up — AUD-008 Phase 4, The Return (2026-12-07)
 
@@ -376,7 +376,7 @@ AUD-002 retains its accepted native headless scope. AUD-001, AUD-003,
 AUD-005, AUD-006, AUD-007 and AUD-009 retain their previously accepted
 dispositions. AUD-011 remains mitigated and non-blocking. AUD-010 and
 AUD-004 remain open for subsequent sessions, followed by separate maintainer
-release acceptance and publication. [December 7 handoff](../../../docs/bitacora/2026-12-07.md)
+release acceptance and publication. [December 7 handoff](../../../docs/bitacora/2026/12-07.md)
 
 ## 16. Follow-up — AUD-010, The Witness (2026-12-08)
 
@@ -384,7 +384,7 @@ release acceptance and publication. [December 7 handoff](../../../docs/bitacora/
 maintainer accepted The Witness's bounded four-way qualification and authorized
 AUD-010 closure subject to the final implementation and evidence review below.
 The maintainer also accepted The Sentinel within its documented routine Linux
-arm64 CI scope. [Sentinel hosted evidence](../../../docs/bitacora/2026-12-07.md#a5-the-sentinel--hosted-verification)
+arm64 CI scope. [Sentinel hosted evidence](../../../docs/bitacora/2026/12-07.md#a5-the-sentinel--hosted-verification)
 
 The maintained [replay wrapper](probes/differential/replay.py) exports a named
 commit to a new scratch directory. It uses the archived Rust probe and Python
