@@ -118,7 +118,6 @@ pub const EVM_STACK_SIZE: u64 = EVM_WORD_SIZE * EVM_STACK_CAPACITY;
 /// trailing bytes do not make up a usable EVM word.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct EvmMemoryWindow {
-    byte_len: u64,
     usable: MemoryRegion,
 }
 
@@ -137,17 +136,12 @@ impl EvmMemoryWindow {
         }
         let usable_len = (byte_len / EVM_WORD_SIZE) * EVM_WORD_SIZE;
         Ok(Self {
-            byte_len,
             usable: MemoryRegion::new(base, base + usable_len),
         })
     }
 
     pub(crate) const fn available_words(self) -> u64 {
         self.usable.size() / EVM_WORD_SIZE
-    }
-
-    pub(crate) const fn byte_len(self) -> u64 {
-        self.byte_len
     }
 }
 
@@ -206,6 +200,8 @@ pub enum LayoutError {
     EvmMemoryWindowTooLarge {
         byte_len: u64,
     },
+    /// Retained for source compatibility. Verified images now bind memory
+    /// capacity at runtime through immutable host-initialized metadata.
     EvmMemoryWindowMismatch {
         verified_bytes: u64,
         requested_bytes: u64,

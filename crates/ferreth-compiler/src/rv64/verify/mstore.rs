@@ -1,6 +1,6 @@
 //! Independent word and transfer contract for the post-static-charge MSTORE body.
 use super::{pc_at_word, Image, Site, BGEU, BLTU, S0, S1, T0, ZERO};
-use crate::rv64::memory::{EvmMemoryWindow, EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS};
+use crate::rv64::memory::{EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS};
 
 const META: u32 = 6;
 const LIMIT: u32 = 7;
@@ -16,16 +16,15 @@ const ADDRESS: u32 = 28;
 pub(super) fn verify_body(
     image: &Image<'_>,
     start: u64,
-    window: EvmMemoryWindow,
     underflow: u64,
     oog: u64,
     resource: u64,
 ) -> Result<u64, String> {
     let pc = |word| pc_at_word(start, word);
-    let next = pc(129)?;
-    let mut sites = Vec::with_capacity(129);
+    let next = pc(125)?;
+    let mut sites = Vec::with_capacity(125);
     append(&mut sites, [i(0x13, 0, LIMIT, S0, 64)]);
-    sites.push(Site::branch(1, BLTU, S1, LIMIT, pc(126)?));
+    sites.push(Site::branch(1, BLTU, S1, LIMIT, pc(122)?));
     append(
         &mut sites,
         [
@@ -36,10 +35,10 @@ pub(super) fn verify_body(
             r(0, 6, LOW, LOW, LINEAR),
         ],
     );
-    sites.push(Site::branch(7, 1, LOW, ZERO, pc(127)?));
+    sites.push(Site::branch(7, 1, LOW, ZERO, pc(123)?));
     append(&mut sites, [i(0x03, 3, OFFSET, S1, -32)]);
     constant(&mut sites, (MAX_AFFORDABLE_MEMORY_WORDS - 1) * 32, 33);
-    sites.push(Site::branch(16, BLTU, LIMIT, OFFSET, pc(127)?));
+    sites.push(Site::branch(16, BLTU, LIMIT, OFFSET, pc(123)?));
     // The range guard implies offset + 63 fits. The low five bits
     // implement the ceiling of the exclusive end (offset + 32).
     append(
@@ -55,12 +54,17 @@ pub(super) fn verify_body(
     append(&mut sites, cost(TARGET, DELTA));
     append(&mut sites, cost(ACTIVE, LOW));
     append(&mut sites, [r(0x20, 0, DELTA, DELTA, LOW)]);
-    sites.push(Site::branch(39, BLTU, T0, DELTA, pc(127)?));
+    sites.push(Site::branch(39, BLTU, T0, DELTA, pc(123)?));
     sites.push(Site::jal(40, ZERO, pc(42)?));
-    append(&mut sites, [i(0x13, 0, TARGET, ACTIVE, 0)]);
-    constant(&mut sites, window.available_words(), 22);
-    sites.push(Site::branch(47, BLTU, LIMIT, TARGET, pc(128)?));
-    sites.push(Site::branch(48, 0, DELTA, ZERO, pc(51)?));
+    append(
+        &mut sites,
+        [
+            i(0x13, 0, TARGET, ACTIVE, 0),
+            i(0x03, 3, LIMIT, META, 168), // ld t2, 0xa8(t1): runtime available_memory_words
+        ],
+    );
+    sites.push(Site::branch(43, BLTU, LIMIT, TARGET, pc(124)?));
+    sites.push(Site::branch(44, 0, DELTA, ZERO, pc(47)?));
     append(
         &mut sites,
         [
@@ -83,21 +87,21 @@ pub(super) fn verify_body(
             );
         }
     }
-    sites.push(Site::branch(122, 0, TARGET, ACTIVE, pc(124)?));
+    sites.push(Site::branch(118, 0, TARGET, ACTIVE, pc(120)?));
     append(
         &mut sites,
         [s(3, META, TARGET, 56), i(0x13, 0, S1, S1, -64)],
     );
     sites.extend([
-        Site::jal(125, ZERO, next),
-        Site::jal(126, ZERO, underflow),
-        Site::jal(127, ZERO, oog),
-        Site::jal(128, ZERO, resource),
+        Site::jal(121, ZERO, next),
+        Site::jal(122, ZERO, underflow),
+        Site::jal(123, ZERO, oog),
+        Site::jal(124, ZERO, resource),
     ]);
-    if sites.len() != 129 {
+    if sites.len() != 125 {
         return Err("incomplete MSTORE word specification".to_owned());
     }
-    image.verify_block(start, 129, &sites)?;
+    image.verify_block(start, 125, &sites)?;
     Ok(next)
 }
 

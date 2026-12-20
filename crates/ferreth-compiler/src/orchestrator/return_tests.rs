@@ -1,13 +1,10 @@
 use super::{
-    mstore_tests::{check_stack, integer_cost, metadata, read, seeded, trace},
+    mstore_tests::{check_stack, integer_cost, metadata, read, seeded, seeded_for_window, trace},
     *,
 };
-use crate::{
-    compiler::symbolic::compile_for_window,
-    rv64::{
-        guest::{GuestExecutionStatus, GuestMetadataError, GuestSuccessReason},
-        memory::MAX_AFFORDABLE_MEMORY_WORDS,
-    },
+use crate::rv64::{
+    guest::{GuestExecutionStatus, GuestMetadataError, GuestSuccessReason},
+    memory::MAX_AFFORDABLE_MEMORY_WORDS,
 };
 
 const RETURN: &[u8] = &[0xf3];
@@ -77,18 +74,19 @@ fn return_full_width_failure_and_exact_cost_boundaries() {
 
 #[test]
 fn return_rounded_capacity_follows_affordability_without_effects() {
+    // Compile once and reuse the verified RETURN image across both windows.
+    let program = compile_evm_bytecode(RETURN).unwrap();
     for window in [64, 65] {
-        let program = compile_for_window(RETURN, window).unwrap();
         for (end, gas, route, steps, published_words) in [
-            (31, 3, 4, 68, 1),
-            (32, 3, 4, 68, 1),
-            (33, 6, 4, 68, 2),
-            (64, 6, 4, 68, 2),
+            (31, 3, 4, 64, 1),
+            (32, 3, 4, 64, 1),
+            (33, 6, 4, 64, 2),
+            (64, 6, 4, 64, 2),
             (65, 8, 2, 55, 0),
-            (65, 9, 3, 62, 0),
+            (65, 9, 3, 58, 0),
         ] {
             let stack = [U256::from(1), U256::from(end - 1)];
-            let mut executor = seeded(&program, &stack, gas);
+            let mut executor = seeded_for_window(&program, &stack, gas, window);
             let pcs = program.termination_entry_pcs();
             let (entry, body) = trace(
                 &mut executor,
@@ -154,7 +152,7 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
             100,
             Some(GuestSuccessReason::Return),
             22,
-            45,
+            41,
         ),
         (
             1,
@@ -162,7 +160,7 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
             90,
             Some(GuestSuccessReason::Return),
             23,
-            68,
+            64,
         ),
         (1, U256::from(704), 89, None, 22, 55),
     ] {
@@ -176,7 +174,7 @@ fn return_mixed_routes_preserve_bounds_prior_effects_and_exact_counts() {
             pcs,
             program.instruction_limit(),
         );
-        assert_eq!(body.len(), 291 + return_steps);
+        assert_eq!(body.len(), 287 + return_steps);
         let expected_byte = u8::from(offset == U256::from(703)) * 42;
         assert_eq!(metadata(&mut executor, 0x38), active);
         assert_eq!(
@@ -240,17 +238,17 @@ fn combined_arithmetic_memory_dataflow_and_capacity_routes() {
     expected_memory[32] = 42;
     // The prefix executes six pushes (17 steps each), two arithmetic
     // occurrences (49 each), and a growing MSTORE (7 charge steps
-    // plus post-charge sites 0..=40 and 42..=125).
-    let prefix_steps = 6 * 17 + 2 * 49 + 132;
+    // plus post-charge sites 0..=40 and 42..=121).
+    let prefix_steps = 6 * 17 + 2 * 49 + 128;
+    let program = compile_evm_bytecode(&code).unwrap();
+    let pcs = program.termination_entry_pcs();
     for (window, gas, route, return_steps, publisher_steps, active) in [
-        (UNASSIGNED_REGION.size(), 35, 5, 68, 12, 3),
+        (UNASSIGNED_REGION.size(), 35, 5, 64, 12, 3),
         (UNASSIGNED_REGION.size(), 34, 3, 55, 10, 2),
-        (64, 35, 4, 62, 7, 2),
-        (65, 35, 4, 62, 7, 2),
+        (64, 35, 4, 58, 7, 2),
+        (65, 35, 4, 58, 7, 2),
     ] {
-        let program = compile_for_window(&code, window).unwrap();
-        let pcs = program.termination_entry_pcs();
-        let mut executor = seeded(&program, &[], gas);
+        let mut executor = seeded_for_window(&program, &[], gas, window);
         let (entry, body) = trace(
             &mut executor,
             &program,
@@ -302,7 +300,7 @@ fn combined_arithmetic_memory_dataflow_and_capacity_routes() {
         assert_eq!(metadata(&mut executor, 0x38), active);
         drop(executor);
 
-        let (assembly, image) = program.into_parts();
+        let (assembly, image) = program.clone().into_parts();
         let result = execute_verified_program(assembly, image, window, &[], gas);
         if route == 4 {
             assert_eq!(
@@ -360,7 +358,7 @@ fn return_underflow_checks_depth_before_operand_loads() {
             pcs,
             program.instruction_limit(),
         );
-        assert_eq!(body, [ENTRY_PC, ENTRY_PC + 4, ENTRY_PC + 280]);
+        assert_eq!(body, [ENTRY_PC, ENTRY_PC + 4, ENTRY_PC + 264]);
         assert_eq!(entry, pcs[1]);
         check_stack(&mut executor, &stack);
         let (sentinel, publisher) = trace(
@@ -522,14 +520,14 @@ fn combined_indexed_stack_memory_capacity_and_oog() {
     let mut expected_memory = [0; 64];
     expected_memory[32] = 42;
     let stack = [U256::from(7), U256::from(65), U256::ZERO];
-    let prefix_steps = 6 * 17 + 2 * 49 + 132 + 2 * 26 + 22;
+    let prefix_steps = 6 * 17 + 2 * 49 + 128 + 2 * 26 + 22;
+    let program = compile_evm_bytecode(&code).unwrap();
+    let pcs = program.termination_entry_pcs();
     for window in [64, 65] {
         for (gas, route, return_steps, publisher_steps, live, marker) in
-            [(43, 3, 55, 10, 2, 0), (44, 4, 62, 7, 3, (1 << 63) | 3)]
+            [(43, 3, 55, 10, 2, 0), (44, 4, 58, 7, 3, (1 << 63) | 3)]
         {
-            let program = compile_for_window(&code, window).unwrap();
-            let pcs = program.termination_entry_pcs();
-            let mut executor = seeded(&program, &[], gas);
+            let mut executor = seeded_for_window(&program, &[], gas, window);
             let (entry, body) = trace(
                 &mut executor,
                 &program,
@@ -569,7 +567,7 @@ fn combined_indexed_stack_memory_capacity_and_oog() {
                 expected_memory
             );
             drop(executor);
-            let (assembly, image) = program.into_parts();
+            let (assembly, image) = program.clone().into_parts();
             let result = execute_verified_program(assembly, image, window, &[], gas);
             if route == 4 {
                 assert_eq!(
@@ -610,8 +608,8 @@ fn combined_word_physical_pc_and_publication_routes() {
         .unwrap(),
     );
     let canonical = UNASSIGNED_REGION.size();
-    // The store/POP prefix is 934 steps. GAS adds 17, the two RETURN
-    // arguments add 17+17, and RETURN takes 68/55/62 by route.
+    // The store/POP prefix is 930 steps. GAS adds 17, the two RETURN
+    // arguments add 17+17, and RETURN takes 64/55/58 by route.
     // Faulting shifts add six or ten steps to the store/POP prefix.
     for (
         suffix,
@@ -630,7 +628,7 @@ fn combined_word_physical_pc_and_publication_routes() {
             canonical,
             110,
             5,
-            1053,
+            1045,
             12,
             3,
             0,
@@ -642,7 +640,7 @@ fn combined_word_physical_pc_and_publication_routes() {
             canonical,
             109,
             3,
-            1040,
+            1036,
             10,
             2,
             2,
@@ -654,7 +652,7 @@ fn combined_word_physical_pc_and_publication_routes() {
             64,
             110,
             4,
-            1047,
+            1039,
             7,
             2,
             3,
@@ -666,22 +664,22 @@ fn combined_word_physical_pc_and_publication_routes() {
             65,
             109,
             3,
-            1040,
+            1036,
             10,
             2,
             2,
             &[7, 7, 65, 0][..],
             0,
         ),
-        ("5a", canonical, 102, 0, 951, 9, 2, 0, &[7, 0][..], 0),
-        ("5a00", canonical, 102, 0, 952, 9, 2, 0, &[7, 0][..], 0),
-        ("1b", canonical, 102, 3, 940, 10, 2, 2, &[7][..], 0),
-        ("1c", canonical, 103, 1, 944, 10, 2, 0, &[7][..], 0),
+        ("5a", canonical, 102, 0, 947, 9, 2, 0, &[7, 0][..], 0),
+        ("5a00", canonical, 102, 0, 948, 9, 2, 0, &[7, 0][..], 0),
+        ("1b", canonical, 102, 3, 936, 10, 2, 2, &[7][..], 0),
+        ("1c", canonical, 103, 1, 940, 10, 2, 0, &[7][..], 0),
     ] {
         let code = alloy_primitives::hex::decode(format!("{prefix}{suffix}")).unwrap();
-        let program = compile_for_window(&code, window).unwrap();
+        let program = compile_evm_bytecode(&code).unwrap();
         let pcs = program.termination_entry_pcs();
-        let mut executor = seeded(&program, &[], gas);
+        let mut executor = seeded_for_window(&program, &[], gas, window);
         let (entry, body) = trace(
             &mut executor,
             &program,
@@ -733,7 +731,7 @@ fn combined_word_physical_pc_and_publication_routes() {
             expected_memory
         );
         drop(executor);
-        let (assembly, image) = program.into_parts();
+        let (assembly, image) = program.clone().into_parts();
         let result = execute_verified_program(assembly, image, window, &[], gas);
         if publisher_index == 4 {
             assert_eq!(

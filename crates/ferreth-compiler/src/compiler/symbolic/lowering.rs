@@ -3,7 +3,6 @@
 use crate::{
     evm::opcodes::push_width,
     rv64::{
-        memory::EvmMemoryWindow,
         opcodes::{
             add::generate_symbolic_add,
             dup::generate_symbolic_dup,
@@ -28,7 +27,6 @@ use super::{ExternalDeclaration, PublisherRole, SymbolicFragment};
 pub(super) fn lower_decoded(
     bytecode: &[u8],
     instructions: &[DecodedInstruction],
-    window: EvmMemoryWindow,
 ) -> Vec<SymbolicFragment> {
     instructions
         .iter()
@@ -98,13 +96,11 @@ pub(super) fn lower_decoded(
                 DecodedInstruction::Word { op, .. } => {
                     generate_symbolic_word(index, *op, continuation())
                 }
-                DecodedInstruction::Return { .. } => generate_symbolic_return(index, window),
+                DecodedInstruction::Return { .. } => generate_symbolic_return(index),
                 DecodedInstruction::Mstore { .. } => {
-                    generate_symbolic_mstore(index, continuation(), window)
+                    generate_symbolic_mstore(index, continuation())
                 }
-                DecodedInstruction::Mload { .. } => {
-                    generate_symbolic_mload(index, continuation(), window)
-                }
+                DecodedInstruction::Mload { .. } => generate_symbolic_mload(index, continuation()),
                 DecodedInstruction::Gas { .. } => generate_symbolic_gas(index, continuation()),
                 DecodedInstruction::Caller { .. } => {
                     generate_symbolic_caller(index, continuation())

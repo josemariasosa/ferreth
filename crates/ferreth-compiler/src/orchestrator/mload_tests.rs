@@ -1,11 +1,8 @@
-use super::mstore_tests::{check_stack, metadata, read, seeded, trace};
+use super::mstore_tests::{check_stack, metadata, read, seeded_for_window, trace};
 use super::*;
-use crate::{
-    compiler::symbolic::compile_for_window,
-    rv64::{
-        memory::{EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS},
-        verify::{Fragment, VerifiedImage},
-    },
+use crate::rv64::{
+    memory::{EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS},
+    verify::{Fragment, VerifiedImage},
 };
 
 const MLOAD: &[u8] = &[0x51];
@@ -21,7 +18,7 @@ fn mload_capacity_follows_affordability_and_preserves_prior_memory() {
     let code = [0x52, 0x51];
     let window = 64;
     let stack = [U256::from(33), U256::from(42), U256::ZERO];
-    let program = compile_for_window(&code, window).unwrap();
+    let program = compile_evm_bytecode(&code).unwrap();
     let entries = program.termination_entry_pcs();
     let limit = program.instruction_limit();
     let original = {
@@ -35,7 +32,7 @@ fn mload_capacity_follows_affordability_and_preserves_prior_memory() {
     for (gas, expected_entry, expected_remaining) in
         [(15, *entries.last().unwrap(), 6), (14, entries[2], 5)]
     {
-        let mut executor = seeded(&program, &stack, gas);
+        let mut executor = seeded_for_window(&program, &stack, gas, window);
         let (entry, body) = trace(&mut executor, &program, ENTRY_PC, entries, limit);
         assert_eq!(entry, expected_entry);
         check_stack(&mut executor, &[U256::from(33)]);
@@ -62,9 +59,9 @@ fn mload_capacity_follows_affordability_and_preserves_prior_memory() {
         }
     }
 
-    let exact = compile_for_window(MLOAD, window).unwrap();
+    let exact = compile_evm_bytecode(MLOAD).unwrap();
     let offset = U256::from(32);
-    let mut executor = seeded(&exact, &[offset], 9);
+    let mut executor = seeded_for_window(&exact, &[offset], 9, window);
     let (entry, body) = trace(
         &mut executor,
         &exact,
@@ -98,7 +95,7 @@ fn mload_full_u64_gas_domain_has_exact_and_one_short_cost_boundaries() {
     let words = MAX_AFFORDABLE_MEMORY_WORDS;
     let offset = U256::from(words * 32 - 32);
     let exact_gas = u64::try_from(memory_cost(words) + 3).unwrap();
-    let program = compile_for_window(MLOAD, 64).unwrap();
+    let program = compile_evm_bytecode(MLOAD).unwrap();
     for (gas, resource) in [(exact_gas, true), (exact_gas - 1, false)] {
         let (assembly, image) = program.clone().into_parts();
         let result = execute_verified_program(assembly, image, 64, &[offset], gas);
@@ -128,25 +125,23 @@ fn mload_full_u64_gas_domain_has_exact_and_one_short_cost_boundaries() {
 }
 
 #[test]
-fn mload_final_image_is_exact_and_bound_to_its_memory_window() {
-    let window = 65;
-    let program = compile_for_window(MLOAD, window).unwrap();
+fn mload_final_image_is_exact_and_reads_runtime_memory_capacity() {
+    let program = compile_evm_bytecode(MLOAD).unwrap();
     let decoded = crate::decode_detailed(MLOAD).unwrap();
     let expected_fragment = Fragment::from_decoded(&decoded[0], MLOAD).unwrap();
     assert!(Fragment::from_decoded(&decoded[0], &[0x52]).is_err());
     assert!(Fragment::from_decoded(&decoded[0], &[]).is_err());
     let bytes = program.machine_code();
     let entries = program.termination_entry_pcs();
-    let verify = |image: Vec<u8>, publisher_pcs: &[u64], bound| {
+    let verify = |image: Vec<u8>, publisher_pcs: &[u64]| {
         VerifiedImage::new(
             image,
             [expected_fragment].into_iter(),
             publisher_pcs.to_vec(),
-            bound,
         )
     };
-    verify(bytes.to_vec(), entries, window).unwrap();
-    assert_eq!(entries[0], ENTRY_PC + 172 * 4);
+    verify(bytes.to_vec(), entries).unwrap();
+    assert_eq!(entries[0], ENTRY_PC + 168 * 4);
     assert_eq!(entries.len(), 4);
 
     for (index, word) in bytes.as_chunks::<4>().0.iter().enumerate() {
@@ -156,14 +151,31 @@ fn mload_final_image_is_exact_and_bound_to_its_memory_window() {
             let mut mutated = bytes.to_vec();
             mutated[index * 4..index * 4 + 4].copy_from_slice(&replacement.to_le_bytes());
             assert!(
-                verify(mutated, entries, window).is_err(),
+                verify(mutated, entries).is_err(),
                 "accepted MLOAD word {index}"
             );
         }
     }
 
+    // Mutate runtime capacity load offset (0xa8 -> 0xa0) and verify rejection.
+    let mut wrong_capacity_offset = bytes.to_vec();
+    let capacity_word = 8 + 42;
+    let original = u32::from_le_bytes(
+        wrong_capacity_offset[capacity_word * 4..capacity_word * 4 + 4]
+            .try_into()
+            .unwrap(),
+    );
+    assert_eq!(original >> 20, 0xa8);
+    let replacement = (original & 0x000f_ffff) | (0xa0 << 20);
+    wrong_capacity_offset[capacity_word * 4..capacity_word * 4 + 4]
+        .copy_from_slice(&replacement.to_le_bytes());
+    assert!(
+        verify(wrong_capacity_offset, entries).is_err(),
+        "accepted MLOAD reading wrong metadata offset for capacity"
+    );
+
     let mut wrong_limb_order = bytes.to_vec();
-    let load_word = 8 + 55;
+    let load_word = 8 + 51;
     let original = u32::from_le_bytes(
         wrong_limb_order[load_word * 4..load_word * 4 + 4]
             .try_into()
@@ -173,12 +185,12 @@ fn mload_final_image_is_exact_and_bound_to_its_memory_window() {
     let replacement = (original & 0x000f_ffff) | (16 << 20);
     wrong_limb_order[load_word * 4..load_word * 4 + 4].copy_from_slice(&replacement.to_le_bytes());
     assert!(
-        verify(wrong_limb_order, entries, window).is_err(),
+        verify(wrong_limb_order, entries).is_err(),
         "accepted a byte load from the wrong MLOAD limb"
     );
 
     let mut wrong_shift = bytes.to_vec();
-    let shift_word = 8 + 56;
+    let shift_word = 8 + 52;
     let original = u32::from_le_bytes(
         wrong_shift[shift_word * 4..shift_word * 4 + 4]
             .try_into()
@@ -188,15 +200,14 @@ fn mload_final_image_is_exact_and_bound_to_its_memory_window() {
     let replacement = (original & !0x03f0_0000) | (55 << 20);
     wrong_shift[shift_word * 4..shift_word * 4 + 4].copy_from_slice(&replacement.to_le_bytes());
     assert!(
-        verify(wrong_shift, entries, window).is_err(),
+        verify(wrong_shift, entries).is_err(),
         "accepted an incorrect MLOAD byte shift"
     );
 
     let mut extra = bytes.to_vec();
     extra.extend_from_slice(&0x00fe_0023_u32.to_le_bytes());
-    assert!(verify(extra, entries, window).is_err());
+    assert!(verify(extra, entries).is_err());
     let mut wrong_role = entries.to_vec();
     wrong_role.swap(1, 2);
-    assert!(verify(bytes.to_vec(), &wrong_role, window).is_err());
-    assert!(verify(bytes.to_vec(), entries, 96).is_err());
+    assert!(verify(bytes.to_vec(), &wrong_role).is_err());
 }

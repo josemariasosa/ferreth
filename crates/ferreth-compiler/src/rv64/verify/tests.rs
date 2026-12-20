@@ -16,7 +16,7 @@ fn indexed_dup_verifier_checks_source_and_all_machine_words() {
         let canonical = program.machine_code();
         let entries = program.termination_entry_pcs();
         let verify = |bytes: Vec<u8>, fragment| {
-            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec())
         };
         verify(canonical.to_vec(), expected).unwrap();
         verify_physical_pc_graph(canonical).unwrap();
@@ -80,7 +80,7 @@ fn verified_binding_rejects_altered_image_or_publisher_entries() {
     ];
     let bytes = compiled.machine_code().to_vec();
     let entries = compiled.termination_entry_pcs().to_vec();
-    let verify = |bytes, entries| VerifiedImage::new(bytes, fragments.into_iter(), entries, 65);
+    let verify = |bytes, entries| VerifiedImage::new(bytes, fragments.into_iter(), entries);
     assert!(verify(bytes.clone(), entries.clone()).is_ok());
 
     let mut shifted = entries.clone();
@@ -128,8 +128,7 @@ fn verified_binding_derives_publisher_roles_instead_of_trusting_a_coherent_extra
         &publisher_pcs,
     )
     .unwrap();
-    let error =
-        VerifiedImage::new(bytes, [Fragment::Stop].into_iter(), publisher_pcs, 65).unwrap_err();
+    let error = VerifiedImage::new(bytes, [Fragment::Stop].into_iter(), publisher_pcs).unwrap_err();
     assert_eq!(error, "incorrect publisher count for guest layout");
 }
 
@@ -833,32 +832,28 @@ fn rejects_single_word_corruption_across_all_fragments_and_publishers() {
 #[test]
 fn mstore_and_resource_publisher_reject_each_corrupted_word() {
     let code = [0x52, 0x00];
-    for window in [65, super::super::memory::UNASSIGNED_REGION.size()] {
-        let compiled = crate::compiler::symbolic::compile_for_window(&code, window).unwrap();
-        let entries = compiled.termination_entry_pcs();
-        let bytes = compiled.machine_code();
-        let verify = |bytes: Vec<u8>, entries: &[u64], window| {
-            VerifiedImage::new(
-                bytes,
-                [Fragment::Mstore, Fragment::Stop].into_iter(),
-                entries.to_vec(),
-                window,
-            )
-        };
-        assert!(verify(bytes.to_vec(), entries, window).is_ok());
-        for index in 0..bytes.len() / 4 {
-            let mut mutation = bytes.to_vec();
-            mutation[4 * index + 3] ^= 0x80;
-            assert!(verify(mutation, entries, window).is_err(), "word {index}");
-        }
-        let mut extra = bytes.to_vec();
-        extra.extend(0x00fe_0023_u32.to_le_bytes()); // sb into the former tail
-        assert!(verify(extra, entries, window).is_err());
-        let mut wrong_role = entries.to_vec();
-        wrong_role.swap(1, 3);
-        assert!(verify(bytes.to_vec(), &wrong_role, window).is_err());
-        assert!(verify(bytes.to_vec(), entries, 96).is_err());
+    let compiled = compile_evm_bytecode(&code).unwrap();
+    let entries = compiled.termination_entry_pcs();
+    let bytes = compiled.machine_code();
+    let verify = |bytes: Vec<u8>, entries: &[u64]| {
+        VerifiedImage::new(
+            bytes,
+            [Fragment::Mstore, Fragment::Stop].into_iter(),
+            entries.to_vec(),
+        )
+    };
+    assert!(verify(bytes.to_vec(), entries).is_ok());
+    for index in 0..bytes.len() / 4 {
+        let mut mutation = bytes.to_vec();
+        mutation[4 * index + 3] ^= 0x80;
+        assert!(verify(mutation, entries).is_err(), "word {index}");
     }
+    let mut extra = bytes.to_vec();
+    extra.extend(0x00fe_0023_u32.to_le_bytes()); // sb into the former tail
+    assert!(verify(extra, entries).is_err());
+    let mut wrong_role = entries.to_vec();
+    wrong_role.swap(1, 3);
+    assert!(verify(bytes.to_vec(), &wrong_role).is_err());
 }
 
 #[test]
@@ -887,9 +882,8 @@ fn shl_shr_reject_coherent_and_machine_mutations() {
         let program = compile_evm_bytecode(&code).unwrap();
         let canonical = program.machine_code();
         let entries = program.termination_entry_pcs();
-        let verify = |bytes: Vec<u8>| {
-            VerifiedImage::new(bytes, [expected].into_iter(), entries.to_vec(), 65)
-        };
+        let verify =
+            |bytes: Vec<u8>| VerifiedImage::new(bytes, [expected].into_iter(), entries.to_vec());
         verify(canonical.to_vec()).unwrap();
         verify_physical_pc_graph(canonical).unwrap();
         assert_eq!(
@@ -928,8 +922,7 @@ fn shl_shr_reject_coherent_and_machine_mutations() {
 #[test]
 fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
     let code = [0x52, 0x01, 0x03, 0x52];
-    let window = 65;
-    let compiled = crate::compiler::symbolic::compile_for_window(&code, window).unwrap();
+    let compiled = compile_evm_bytecode(&code).unwrap();
     let original = compiled.machine_code();
     let entries = compiled.termination_entry_pcs();
     let expected = [
@@ -938,7 +931,7 @@ fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
         Fragment::MeteredArithmetic(ArithmeticCore::Sub),
         Fragment::Mstore,
     ];
-    let verify = |bytes| VerifiedImage::new(bytes, expected.into_iter(), entries.to_vec(), window);
+    let verify = |bytes| VerifiedImage::new(bytes, expected.into_iter(), entries.to_vec());
     assert!(verify(original.to_vec()).is_ok());
     for (name, word, mask) in [
         ("depth branch polarity", 9, 1 << 12),
@@ -950,14 +943,14 @@ fn mstore_rejects_semantic_mutations_and_wrong_arithmetic_return() {
         ("rounded end shift", 26, 1 << 20),
         ("delta subtraction", 46, 1 << 30),
         ("affordability equality", 47, 1 << 12),
-        ("capacity constant", 54, 1 << 20),
-        ("capacity polarity", 55, 1 << 12),
-        ("value limb", 62, 8 << 20),
-        ("byte extraction", 63, 8 << 20),
-        ("store width", 64, 1 << 12),
-        ("store address", 64, 1 << 7),
-        ("active extent value", 131, 1 << 20),
-        ("old leaf return register", 137 + 50, 1 << 15),
+        ("capacity metadata offset", 50, 8 << 20),
+        ("capacity polarity", 51, 1 << 12),
+        ("value limb", 58, 8 << 20),
+        ("byte extraction", 59, 8 << 20),
+        ("store width", 60, 1 << 12),
+        ("store address", 60, 1 << 7),
+        ("active extent value", 127, 1 << 20),
+        ("old leaf return register", 133 + 50, 1 << 15),
     ] {
         let mut bytes = original.to_vec();
         let encoded = &mut bytes.as_chunks_mut::<4>().0[word];
@@ -987,7 +980,7 @@ fn indexed_swap_verifier_checks_source_and_all_machine_words() {
         let canonical = program.machine_code();
         let entries = program.termination_entry_pcs();
         let verify = |bytes: Vec<u8>, fragment| {
-            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec())
         };
         verify(canonical.to_vec(), expected).unwrap();
         verify_physical_pc_graph(canonical).unwrap();
@@ -1058,7 +1051,7 @@ fn combined_indexed_stack_image_graph_and_transfers() {
         ]
     );
     let verify =
-        |bytes: Vec<u8>| VerifiedImage::new(bytes, fragments.iter().copied(), entries.to_vec(), 65);
+        |bytes: Vec<u8>| VerifiedImage::new(bytes, fragments.iter().copied(), entries.to_vec());
     verify(canonical.to_vec()).unwrap();
     verify_physical_pc_graph(canonical).unwrap();
     // DUP1's continuation at word 21 must enter SWAP1 at word 24.
@@ -1092,7 +1085,7 @@ fn comparison_bitwise_verifier_checks_source_and_every_word() {
         assert_eq!(entries.len(), 3);
         assert_eq!(entries[0], ENTRY_PC + body_words * 4);
         let verify = |bytes: Vec<u8>, fragment| {
-            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec(), 65)
+            VerifiedImage::new(bytes, [fragment].into_iter(), entries.to_vec())
         };
         verify(canonical.to_vec(), expected).unwrap();
         verify_physical_pc_graph(canonical).unwrap();

@@ -5,7 +5,7 @@ use asm_rs::AssemblyResult;
 use crate::{
     compiler::{verification_error, CompileError, CompiledRv64Program},
     rv64::{
-        memory::{validate_generated_code, EvmMemoryWindow, ENTRY_PC, RV64_INSTRUCTION_SIZE},
+        memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
         verify::{verify_declared_transfers, DeclaredTransfer, Fragment, VerifiedImage},
     },
 };
@@ -18,7 +18,6 @@ pub(super) fn bind_program(
     assembly: String,
     image: AssemblyResult,
     expected: impl Iterator<Item = Fragment> + Clone,
-    window: EvmMemoryWindow,
 ) -> Result<CompiledRv64Program, CompileError> {
     validate_generated_code(image.base_address(), image.len())?;
     let publisher_pcs = publishers
@@ -76,13 +75,8 @@ pub(super) fn bind_program(
 
     verify_declared_transfers(image.bytes(), normal_pc, &declarations)
         .map_err(verification_error)?;
-    let image = VerifiedImage::new(
-        image.into_bytes(),
-        expected,
-        publisher_pcs,
-        window.byte_len(),
-    )
-    .map_err(verification_error)?;
+    let image = VerifiedImage::new(image.into_bytes(), expected, publisher_pcs)
+        .map_err(verification_error)?;
     let publisher_pcs = image.publisher_pcs();
 
     let end = ENTRY_PC

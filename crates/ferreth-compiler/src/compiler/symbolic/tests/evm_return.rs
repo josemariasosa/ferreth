@@ -3,39 +3,49 @@ use crate::rv64::memory::EXIT_PC;
 
 #[test]
 fn return_final_image_rejects_mutations_in_every_fragment_and_publisher_word() {
-    for window in [64, 65, UNASSIGNED_REGION.size()] {
-        let program = compile_for_window(&[0xf3], window).unwrap();
-        let bytes = program.machine_code();
-        let pcs = program.termination_entry_pcs();
-        assert_eq!(program.instruction_limit(), 121);
-        assert_eq!(pcs, [73, 82, 92, 102, 109].map(|word| ENTRY_PC + word * 4));
-        assert_eq!(program.normal_termination_instructions(), 9);
-        assert_eq!(program.exceptional_termination_instructions(), 20);
-        for index in 0..bytes.len() / 4 {
-            let mut mutant = bytes.to_vec();
-            // Change an immediate or source register while keeping the instruction width.
-            mutant[index * 4 + 2] ^= 0x10;
-            assert!(
-                VerifiedImage::new(mutant, [Fragment::Return].into_iter(), pcs.to_vec(), window)
-                    .is_err(),
-                "window {window}, changed word {index}",
-            );
-        }
-        let mut reordered = bytes.to_vec();
-        // Move the final NORMAL marker ahead of the reason store.
-        let reason = 109 + 8;
-        let status = 109 + 10;
-        for byte in 0..4 {
-            reordered.swap(reason * 4 + byte, status * 4 + byte);
-        }
-        assert!(VerifiedImage::new(
-            reordered,
-            [Fragment::Return].into_iter(),
-            pcs.to_vec(),
-            window
-        )
-        .is_err());
+    let program = compile_evm_bytecode(&[0xf3]).unwrap();
+    let bytes = program.machine_code();
+    let pcs = program.termination_entry_pcs();
+    assert_eq!(program.instruction_limit(), 117);
+    assert_eq!(pcs, [69, 78, 88, 98, 105].map(|word| ENTRY_PC + word * 4));
+    assert_eq!(program.normal_termination_instructions(), 9);
+    assert_eq!(program.exceptional_termination_instructions(), 20);
+    for index in 0..bytes.len() / 4 {
+        let mut mutant = bytes.to_vec();
+        // Change an immediate or source register while keeping the instruction width.
+        mutant[index * 4 + 2] ^= 0x10;
+        assert!(
+            VerifiedImage::new(mutant, [Fragment::Return].into_iter(), pcs.to_vec()).is_err(),
+            "changed word {index}",
+        );
     }
+    // Mutate runtime capacity load offset (0xa8 -> 0xa0) and verify rejection.
+    let mut wrong_capacity_offset = bytes.to_vec();
+    let capacity_word = 56;
+    let orig = u32::from_le_bytes(
+        wrong_capacity_offset[capacity_word * 4..capacity_word * 4 + 4]
+            .try_into()
+            .unwrap(),
+    );
+    assert_eq!(orig >> 20, 0xa8);
+    let bad = (orig & 0x000f_ffff) | (0xa0 << 20);
+    wrong_capacity_offset[capacity_word * 4..capacity_word * 4 + 4]
+        .copy_from_slice(&bad.to_le_bytes());
+    assert!(VerifiedImage::new(
+        wrong_capacity_offset,
+        [Fragment::Return].into_iter(),
+        pcs.to_vec()
+    )
+    .is_err());
+
+    let mut reordered = bytes.to_vec();
+    // Move the final NORMAL marker ahead of the reason store.
+    let reason = 105 + 8;
+    let status = 105 + 10;
+    for byte in 0..4 {
+        reordered.swap(reason * 4 + byte, status * 4 + byte);
+    }
+    assert!(VerifiedImage::new(reordered, [Fragment::Return].into_iter(), pcs.to_vec()).is_err());
 }
 
 #[test]
@@ -65,9 +75,11 @@ fn return_independent_verifier_rejects_coherent_guard_bypass_cycle_and_cross_fra
 
 #[test]
 fn return_reservation_limit_and_far_exception_route() {
-    // 137 words per MSTORE, 19 per PUSH0, 73 for RETURN and 58 for publishers.
-    let mut code = vec![0x52; 1796];
-    code.extend(std::iter::repeat_n(0x5f, 840));
+    // 133 words per MSTORE, 19 per PUSH0, 12 per POP, 69 for RETURN and 58 for publishers:
+    // 1969 * 133 + 1 * 19 + 10 * 12 + 69 + 58 = 262_143.
+    let mut code = vec![0x52; 1969];
+    code.push(0x5f);
+    code.extend(std::iter::repeat_n(0x50, 10));
     code.push(0xf3);
     let program = compile_evm_bytecode(&code).unwrap();
     assert_eq!(program.instruction_limit(), 262_143);
@@ -75,9 +87,10 @@ fn return_reservation_limit_and_far_exception_route() {
     let result = crate::orchestrator::execute_guest_evm_bytecode(&code, 0).unwrap();
     assert_eq!(result.instruction_metrics().opcode_body(), 6);
     assert_eq!(result.instruction_metrics().guest_termination(), 10);
-    // Five more stores and 36 fewer pushes add exactly one word.
-    let mut code = vec![0x52; 1801];
-    code.extend(std::iter::repeat_n(0x5f, 804));
+    // 1968 * 133 + 3 * 19 + 18 * 12 + 69 + 58 = 262_144 (exact 1-word oversize).
+    let mut code = vec![0x52; 1968];
+    code.extend(std::iter::repeat_n(0x5f, 3));
+    code.extend(std::iter::repeat_n(0x50, 18));
     code.push(0xf3);
     assert!(matches!(
         compile_evm_bytecode(&code),
@@ -103,7 +116,6 @@ fn return_image_rejects_a_wrong_arithmetic_leaf_return() {
             .iter()
             .map(|op| Fragment::from_decoded(op, &code).unwrap()),
         program.termination_entry_pcs().to_vec(),
-        UNASSIGNED_REGION.size(),
     )
     .is_err());
 }
@@ -113,8 +125,7 @@ fn combined_image_rejects_illegal_transfers_but_accepts_publisher_sentinel() {
     let code = [
         0x60, 35, 0x60, 7, 0x01, 0x60, 1, 0x60, 2, 0x03, 0x52, 0x60, 65, 0x5f, 0xf3,
     ];
-    let window = UNASSIGNED_REGION.size();
-    let program = compile_for_window(&code, window).unwrap();
+    let program = compile_evm_bytecode(&code).unwrap();
     let instructions = decode_detailed(&code).unwrap();
     let bytes = program.machine_code();
     let pcs = program.termination_entry_pcs();
@@ -125,7 +136,6 @@ fn combined_image_rejects_illegal_transfers_but_accepts_publisher_sentinel() {
                 .iter()
                 .map(|op| Fragment::from_decoded(op, &code).unwrap()),
             pcs.to_vec(),
-            window,
         )
     };
     assert!(verify(bytes.to_vec()).is_ok());

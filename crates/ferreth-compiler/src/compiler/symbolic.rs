@@ -13,40 +13,25 @@ use composition::{compose_image, ComposedImage};
 pub(crate) use fragment::{ExternalDeclaration, LocalDeclaration, SymbolicFragment};
 use lowering::lower_decoded;
 
-use crate::{
-    decode_detailed,
-    rv64::{
-        memory::{EvmMemoryWindow, UNASSIGNED_REGION},
-        verify::Fragment,
-    },
-};
+use crate::{decode_detailed, rv64::verify::Fragment};
 
 #[cfg(test)]
 use asm_rs::AssemblyResult;
 
 pub(crate) fn compile(bytecode: &[u8]) -> Result<CompiledRv64Program, CompileError> {
-    compile_for_window(bytecode, UNASSIGNED_REGION.size())
-}
-
-pub(crate) fn compile_for_window(
-    bytecode: &[u8],
-    window_bytes: u64,
-) -> Result<CompiledRv64Program, CompileError> {
-    let window = EvmMemoryWindow::new(window_bytes)?;
     let instructions = decode_detailed(bytecode)?;
     let expected = instructions
         .iter()
         .map(|op| Fragment::from_decoded(op, bytecode))
         .collect::<Result<Vec<_>, _>>()
         .map_err(verification_error)?;
-    let fragments = lower_decoded(bytecode, &instructions, window);
-    compose_for_window(&fragments, expected.into_iter(), window)
+    let fragments = lower_decoded(bytecode, &instructions);
+    compose_verified(&fragments, expected.into_iter())
 }
 
-fn compose_for_window(
+fn compose_verified(
     fragments: &[SymbolicFragment],
     expected: impl Iterator<Item = Fragment> + Clone,
-    window: EvmMemoryWindow,
 ) -> Result<CompiledRv64Program, CompileError> {
     let ComposedImage {
         publishers,
@@ -54,7 +39,7 @@ fn compose_for_window(
         image,
         projected_len,
     } = compose_image(fragments)?;
-    let program = bind_program(fragments, &publishers, assembly, image, expected, window)?;
+    let program = bind_program(fragments, &publishers, assembly, image, expected)?;
     // Preserve binding errors ahead of any source-projection mismatch.
     if program.machine_code().len() != projected_len {
         return Err(verification_error(
@@ -66,19 +51,14 @@ fn compose_for_window(
 
 #[cfg(test)]
 fn lower(bytecode: &[u8]) -> Result<Vec<SymbolicFragment>, CompileError> {
-    Ok(lower_decoded(
-        bytecode,
-        &decode_detailed(bytecode)?,
-        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
-    ))
+    Ok(lower_decoded(bytecode, &decode_detailed(bytecode)?))
 }
 
 #[cfg(test)]
 fn compose(fragments: &[SymbolicFragment]) -> Result<CompiledRv64Program, CompileError> {
-    compose_for_window(
+    compose_verified(
         fragments,
         fragments.iter().map(|fragment| fragment.fixed_layout),
-        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
     )
 }
 
@@ -95,7 +75,6 @@ fn verified_program(
         assembly,
         image,
         fragments.iter().map(|fragment| fragment.fixed_layout),
-        EvmMemoryWindow::new(UNASSIGNED_REGION.size())?,
     )
 }
 

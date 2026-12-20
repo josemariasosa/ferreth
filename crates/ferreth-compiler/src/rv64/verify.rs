@@ -150,13 +150,16 @@ pub(crate) enum PublisherLayout {
     SymbolicNormalUnderflowOverflowOutOfGas,
 }
 
-/// The exact bytes and stop PCs accepted by the independent verifier for a
-/// validated window. Only the verifier can construct or change this binding.
+/// The exact bytes and stop PCs accepted by the independent verifier.
+///
+/// Memory capacity is supplied at execution time via the host-owned immutable
+/// `available_memory_words` metadata field, so one verified image is reusable
+/// across any admissible EVM memory window. Only the verifier can construct
+/// this binding.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct VerifiedImage {
     bytes: Vec<u8>,
     publisher_pcs: Vec<u64>,
-    window: EvmMemoryWindow,
     resource_pc: Option<u64>,
     terminal_routes: Vec<Option<GuestTerminalRoute>>,
 }
@@ -174,7 +177,6 @@ impl VerifiedImage {
         bytes: Vec<u8>,
         fragments: impl Iterator<Item = Fragment> + Clone,
         publisher_pcs: Vec<u64>,
-        window_bytes: u64,
     ) -> Result<Self, String> {
         let layout_error = |error: LayoutError| error.to_string();
         validate_generated_code(ENTRY_PC, bytes.len()).map_err(layout_error)?;
@@ -182,7 +184,6 @@ impl VerifiedImage {
         METADATA_REGION
             .validate_aligned_access(METADATA_REGION.start(), GUEST_STATE_ENCODED_SIZE, 8)
             .map_err(layout_error)?;
-        let window = EvmMemoryWindow::new(window_bytes).map_err(layout_error)?;
 
         // Derive publisher roles from the expected opcode layouts, independently
         // of the linker's publisher inventory, then check the actual words and PCs.
@@ -239,16 +240,16 @@ impl VerifiedImage {
         } else {
             (None, publisher_pcs.as_slice())
         };
-        let (evm_pcs, capacity) = if resource {
+        let (evm_pcs, resource_pc) = if resource {
             let (&resource_pc, evm_pcs) = remaining_pcs
                 .split_last()
                 .ok_or("missing resource publisher")?;
-            (evm_pcs, Some((resource_pc, window)))
+            (evm_pcs, Some(resource_pc))
         } else {
             (remaining_pcs, None)
         };
-        verify_image(&bytes, fragments, layout, evm_pcs, capacity, return_pc)?;
-        if capacity.is_some() || has_word || has_frame_input {
+        verify_image(&bytes, fragments, layout, evm_pcs, resource_pc, return_pc)?;
+        if resource_pc.is_some() || has_word || has_frame_input {
             verify_physical_pc_graph(&bytes)?;
         }
         let terminal_routes = [
@@ -271,8 +272,7 @@ impl VerifiedImage {
         Ok(Self {
             bytes,
             publisher_pcs,
-            window,
-            resource_pc: capacity.map(|(pc, _)| pc),
+            resource_pc,
             terminal_routes,
         })
     }
@@ -289,19 +289,13 @@ impl VerifiedImage {
         self,
         requested_bytes: u64,
     ) -> Result<VerifiedExecutionParts, LayoutError> {
-        let requested = EvmMemoryWindow::new(requested_bytes)?;
-        if requested != self.window {
-            return Err(LayoutError::EvmMemoryWindowMismatch {
-                verified_bytes: self.window.byte_len(),
-                requested_bytes,
-            });
-        }
+        let window = EvmMemoryWindow::new(requested_bytes)?;
         Ok(VerifiedExecutionParts {
             bytes: self.bytes,
             publisher_pcs: self.publisher_pcs,
             terminal_routes: self.terminal_routes,
             resource_pc: self.resource_pc,
-            available_words: self.window.available_words(),
+            available_words: window.available_words(),
         })
     }
 }
@@ -323,7 +317,7 @@ fn verify_image(
     fragments: impl IntoIterator<Item = Fragment>,
     layout: PublisherLayout,
     publisher_pcs: &[u64],
-    capacity: Option<(u64, EvmMemoryWindow)>,
+    resource_pc: Option<u64>,
     return_pc: Option<u64>,
 ) -> Result<(), String> {
     let (normal, overflow, underflow, oog) = match (layout, publisher_pcs) {
@@ -347,11 +341,10 @@ fn verify_image(
     let mut pc = ENTRY_PC;
     for fragment in fragments {
         pc = if matches!(fragment, Fragment::Return) {
-            let (resource, window) = capacity.ok_or("RETURN requires a resource publisher")?;
+            let resource = resource_pc.ok_or("RETURN requires a resource publisher")?;
             let next = evm_return::verify_body(
                 &image,
                 pc,
-                window,
                 underflow.ok_or("missing RETURN underflow route")?,
                 oog.ok_or("missing RETURN OOG route")?,
                 resource,
@@ -369,26 +362,24 @@ fn verify_image(
                 underflow.ok_or("missing word underflow route")?,
             )?
         } else if matches!(fragment, Fragment::Mstore) {
-            let (resource_pc, window) = capacity.ok_or("MSTORE requires a resource publisher")?;
+            let resource = resource_pc.ok_or("MSTORE requires a resource publisher")?;
             let oog = oog.ok_or("MSTORE requires an OOG publisher")?;
             mstore::verify_body(
                 &image,
                 verify_charge(&image, pc, 3, oog)?,
-                window,
                 underflow.ok_or("MSTORE requires an underflow publisher")?,
                 oog,
-                resource_pc,
+                resource,
             )?
         } else if matches!(fragment, Fragment::Mload) {
-            let (resource_pc, window) = capacity.ok_or("MLOAD requires a resource publisher")?;
+            let resource = resource_pc.ok_or("MLOAD requires a resource publisher")?;
             let oog = oog.ok_or("MLOAD requires an OOG publisher")?;
             mload::verify_body(
                 &image,
                 verify_charge(&image, pc, 3, oog)?,
-                window,
                 underflow.ok_or("MLOAD requires an underflow publisher")?,
                 oog,
-                resource_pc,
+                resource,
             )?
         } else if matches!(fragment, Fragment::Caller | Fragment::CallValue) {
             let oog = oog.ok_or("frame input requires an OOG publisher")?;
@@ -414,7 +405,7 @@ fn verify_image(
     for (entry, publisher) in std::iter::once((normal, Publisher::Normal))
         .chain([underflow, overflow].into_iter().flatten())
         .chain(oog)
-        .chain(capacity.map(|(entry, _)| (entry, Publisher::Resource)))
+        .chain(resource_pc.map(|entry| (entry, Publisher::Resource)))
         .chain(return_pc.map(|entry| (entry, Publisher::Return)))
     {
         if entry != pc {

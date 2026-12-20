@@ -14,11 +14,15 @@ use ferreth_compiler::{
     },
     decode_detailed,
     orchestrator::{
-        execute_compiled_program_with_frame_inputs, execute_guest_evm_bytecode,
+        OrchestratorError, execute_compiled_program_with_frame_inputs,
+        execute_compiled_program_with_memory_window, execute_guest_evm_bytecode,
         execute_guest_evm_bytecode_with_frame_inputs,
         execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs,
     },
-    rv64::guest::{FrameInputs, GuestExecutionStatus, GuestSuccessReason},
+    rv64::{
+        guest::{FrameInputs, GuestExecutionStatus, GuestSuccessReason},
+        memory::{LayoutError, UNASSIGNED_REGION},
+    },
 };
 use revm::{
     interpreter::{InstructionResult, InstructionResult::*, interpreter_types::Jumps},
@@ -475,6 +479,86 @@ fn ferreth_increment1_caller_and_callvalue_compose_with_memory_word_and_return()
     let explicit_zero =
         execute_guest_evm_bytecode_with_frame_inputs(&code, &FrameInputs::default(), 32).unwrap();
     assert_eq!(legacy, explicit_zero);
+}
+
+#[test]
+fn revm_and_ferreth_reuse_one_verified_image_across_memory_capacities() {
+    // Store CALLER at offset 0 (1 word), store CALLVALUE at offset 32 (2 words),
+    // MLOAD word at offset 16 (2 words, reuse), RETURN 64 bytes at offset 0.
+    // Exact gas: CALLER(2)+PUSH0(2)+MSTORE(3+3) + CALLVALUE(2)+PUSH1(3)+MSTORE(3+3)
+    //          + PUSH1(3)+MLOAD(3) + PUSH1(3)+PUSH0(2)+RETURN(0) = 32.
+    let code = hex::decode("335f523460205260105160405ff3").unwrap();
+    let compiled = compile_evm_bytecode(&code).unwrap();
+    let inputs = CancunFrameInputs {
+        caller: Address::from(CALLER_FULL),
+        origin: Address::from(DISTINCT_ORIGIN),
+        call_value: U256::from_be_bytes(ASCENDING_WORD),
+        calldata: Bytes::new(),
+    };
+    let finputs = ferreth_inputs(&inputs);
+    let (interp, raw) = run_cancun_frame_with_inputs("reuse-cap", &code, &[], &inputs, 32).unwrap();
+    assert_eq!(raw.result, Return);
+    assert_eq!(raw.gas.remaining(), 0);
+    assert_eq!(interp.memory.len(), 64);
+
+    // 1. Sufficient windows (64B, unaligned 65B, 96B, canonical) all match REVM using the same image.
+    for window in [64u64, 65, 96, UNASSIGNED_REGION.size()] {
+        let observed =
+            execute_compiled_program_with_memory_window(&compiled, &[], &finputs, window, 32)
+                .unwrap();
+        let guest = observed.guest_result();
+        assert_eq!(observed.machine_code(), compiled.machine_code());
+        assert_eq!(guest.success_reason(), Some(GuestSuccessReason::Return));
+        assert_eq!(guest.remaining_gas(), 0);
+        assert_eq!(guest.stack(), interp.stack.data().as_slice());
+        assert_eq!(guest.return_data(), raw.output.as_ref());
+    }
+
+    // 2. Insufficient windows produce typed MemoryCapacityExceeded when affordable.
+    for (window, expected_req, expected_avail) in
+        [(0u64, 1u64, 0u64), (31, 1, 0), (32, 2, 1), (63, 2, 1)]
+    {
+        assert_eq!(
+            execute_compiled_program_with_memory_window(&compiled, &[], &finputs, window, 32),
+            Err(OrchestratorError::MemoryCapacityExceeded {
+                requested_words: expected_req,
+                available_words: expected_avail,
+            })
+        );
+    }
+
+    // 3. Affordability precedes capacity: 1 gas short of the second MSTORE (gas 20) is EVM OOG
+    //    on a 1-word window (32B), matching REVM's MemoryOOG settlement to zero.
+    let (_, short_raw) =
+        run_cancun_frame_with_inputs("reuse-cap-short", &code, &[], &inputs, 20).unwrap();
+    assert_eq!(short_raw.result, MemoryOOG);
+    let short_ferreth =
+        execute_compiled_program_with_memory_window(&compiled, &[], &finputs, 32, 20).unwrap();
+    assert_eq!(
+        short_ferreth.guest_result().status(),
+        GuestExecutionStatus::GuestException
+    );
+    assert_eq!(
+        short_ferreth.guest_result().exception_code(),
+        OUT_OF_GAS_EXCEPTION_CODE
+    );
+    assert_eq!(short_ferreth.guest_result().remaining_gas(), 0);
+
+    // 4. Oversize window is rejected as a host layout error before execution.
+    assert_eq!(
+        execute_compiled_program_with_memory_window(
+            &compiled,
+            &[],
+            &finputs,
+            UNASSIGNED_REGION.size() + 1,
+            32,
+        ),
+        Err(OrchestratorError::Layout(
+            LayoutError::EvmMemoryWindowTooLarge {
+                byte_len: UNASSIGNED_REGION.size() + 1,
+            }
+        ))
+    );
 }
 
 #[test]

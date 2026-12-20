@@ -3,7 +3,7 @@ use super::{
     mstore::{append, constant, cost, i, r, s},
     pc_at_word, Image, Site, BGEU, BLTU, S0, S1, T0, ZERO,
 };
-use crate::rv64::memory::{EvmMemoryWindow, EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS};
+use crate::rv64::memory::{EVM_STACK_REGION, MAX_AFFORDABLE_MEMORY_WORDS};
 
 const META: u32 = 6;
 const LIMIT: u32 = 7;
@@ -18,15 +18,14 @@ const ADDRESS: u32 = 28;
 pub(super) fn verify_body(
     image: &Image<'_>,
     start: u64,
-    window: EvmMemoryWindow,
     underflow: u64,
     oog: u64,
     resource: u64,
 ) -> Result<u64, String> {
     let pc = |word| pc_at_word(start, word);
-    let mut sites = Vec::with_capacity(164);
+    let mut sites = Vec::with_capacity(160);
     append(&mut sites, [i(0x13, 0, LIMIT, S0, 32)]);
-    sites.push(Site::branch(1, BLTU, S1, LIMIT, pc(161)?));
+    sites.push(Site::branch(1, BLTU, S1, LIMIT, pc(157)?));
     append(
         &mut sites,
         [
@@ -37,10 +36,10 @@ pub(super) fn verify_body(
             r(0, 6, BYTE, BYTE, 16),
         ],
     );
-    sites.push(Site::branch(7, 1, BYTE, ZERO, pc(162)?));
+    sites.push(Site::branch(7, 1, BYTE, ZERO, pc(158)?));
     append(&mut sites, [i(0x03, 3, OFFSET, S1, -32)]);
     constant(&mut sites, (MAX_AFFORDABLE_MEMORY_WORDS - 1) * 32, 33);
-    sites.push(Site::branch(16, BLTU, LIMIT, OFFSET, pc(162)?));
+    sites.push(Site::branch(16, BLTU, LIMIT, OFFSET, pc(158)?));
     append(
         &mut sites,
         [
@@ -54,12 +53,17 @@ pub(super) fn verify_body(
     append(&mut sites, cost(TARGET, DELTA));
     append(&mut sites, cost(ACTIVE, BYTE));
     append(&mut sites, [r(0x20, 0, DELTA, DELTA, BYTE)]);
-    sites.push(Site::branch(39, BLTU, T0, DELTA, pc(162)?));
+    sites.push(Site::branch(39, BLTU, T0, DELTA, pc(158)?));
     sites.push(Site::jal(40, ZERO, pc(42)?));
-    append(&mut sites, [i(0x13, 0, TARGET, ACTIVE, 0)]);
-    constant(&mut sites, window.available_words(), 22);
-    sites.push(Site::branch(47, BLTU, LIMIT, TARGET, pc(163)?));
-    sites.push(Site::branch(48, 0, DELTA, ZERO, pc(51)?));
+    append(
+        &mut sites,
+        [
+            i(0x13, 0, TARGET, ACTIVE, 0),
+            i(0x03, 3, LIMIT, META, 168), // ld t2, 0xa8(t1): runtime available_memory_words
+        ],
+    );
+    sites.push(Site::branch(43, BLTU, LIMIT, TARGET, pc(159)?));
+    sites.push(Site::branch(44, 0, DELTA, ZERO, pc(47)?));
     append(
         &mut sites,
         [
@@ -88,16 +92,16 @@ pub(super) fn verify_body(
         append(&mut sites, [s(3, S1, RESULT, destination_offset)]);
     }
     sites.extend([
-        Site::branch(158, 0, TARGET, ACTIVE, pc(160)?),
-        Site::fixed(159, s(3, META, TARGET, 56)),
-        Site::jal(160, ZERO, pc(164)?),
-        Site::jal(161, ZERO, underflow),
-        Site::jal(162, ZERO, oog),
-        Site::jal(163, ZERO, resource),
+        Site::branch(154, 0, TARGET, ACTIVE, pc(156)?),
+        Site::fixed(155, s(3, META, TARGET, 56)),
+        Site::jal(156, ZERO, pc(160)?),
+        Site::jal(157, ZERO, underflow),
+        Site::jal(158, ZERO, oog),
+        Site::jal(159, ZERO, resource),
     ]);
-    if sites.len() != 164 {
+    if sites.len() != 160 {
         return Err("incomplete MLOAD word specification".to_owned());
     }
-    image.verify_block(start, 164, &sites)?;
-    pc(164)
+    image.verify_block(start, 160, &sites)?;
+    pc(160)
 }

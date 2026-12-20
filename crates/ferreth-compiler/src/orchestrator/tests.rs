@@ -13,34 +13,44 @@ fn executor_identity_is_owned_by_backend_package_metadata() {
 }
 
 #[test]
-fn verified_execution_requires_the_selected_window_even_at_equal_capacity() {
+fn verified_execution_reuses_one_image_across_admissible_windows_and_rejects_oversize() {
     let stop = compile_evm_bytecode(&[0x00]).unwrap();
     let verified = VerifiedImage::new(
         stop.machine_code().to_vec(),
         [Fragment::Stop].into_iter(),
         stop.termination_entry_pcs().to_vec(),
-        65,
     )
     .unwrap();
 
-    // The two windows round to the same usable extent. The requested
-    // window must still equal the one attached to the verified image.
+    // One verified image runs with any admissible window (including unaligned
+    // 65 bytes and exact 64 bytes) and rejects windows exceeding the aperture.
     assert_eq!(
-        execute_verified_program(String::new(), verified.clone(), 64, &[], u64::MAX),
+        execute_verified_program(
+            String::new(),
+            verified.clone(),
+            UNASSIGNED_REGION.size() + 1,
+            &[],
+            u64::MAX,
+        ),
         Err(OrchestratorError::Layout(
-            LayoutError::EvmMemoryWindowMismatch {
-                verified_bytes: 65,
-                requested_bytes: 64,
+            LayoutError::EvmMemoryWindowTooLarge {
+                byte_len: UNASSIGNED_REGION.size() + 1,
             }
         )),
     );
 
-    let directed =
-        execute_verified_program(stop.assembly().to_owned(), verified, 65, &[], u64::MAX).unwrap();
-    assert_eq!(
-        directed,
-        execute_guest_evm_bytecode(&[0x00], u64::MAX).unwrap()
-    );
+    let canonical = execute_guest_evm_bytecode(&[0x00], u64::MAX).unwrap();
+    for window in [0, 31, 64, 65, UNASSIGNED_REGION.size()] {
+        let directed = execute_verified_program(
+            stop.assembly().to_owned(),
+            verified.clone(),
+            window,
+            &[],
+            u64::MAX,
+        )
+        .unwrap();
+        assert_eq!(directed, canonical);
+    }
 }
 
 #[test]

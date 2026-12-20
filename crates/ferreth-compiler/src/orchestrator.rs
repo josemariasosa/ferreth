@@ -12,8 +12,9 @@ use crate::{
         executor::{ExecutorError, IntegerRegister, Rv64Executor, RvemuExecutor},
         guest::{
             initialize_guest_frame_state_with_capacity, read_guest_result, read_resource_request,
-            read_verified_guest_result, write_evm_word, FrameInputs, GuestInitializationError,
-            GuestMemoryError, GuestResult, GuestResultError, GuestTerminalRoute,
+            read_verified_guest_result, verify_frame_inputs_immutable, write_evm_word, FrameInputs,
+            GuestInitializationError, GuestMemoryError, GuestResult, GuestResultError,
+            GuestTerminalRoute,
         },
         memory::{
             image_word_count, LayoutError, ENTRY_PC, EVM_STACK_CAPACITY, EVM_STACK_REGION, EXIT_PC,
@@ -117,7 +118,7 @@ pub enum OrchestratorError {
     InitialStackTooDeep {
         depth: usize,
     },
-    /// The guest could pay for the requested extent, which exceeds the bound window.
+    /// The guest could pay for the requested extent, which exceeds the runtime capacity (`available_memory_words`).
     MemoryCapacityExceeded {
         requested_words: u64,
         available_words: u64,
@@ -258,14 +259,46 @@ pub fn execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
 }
 
 /// Executes an already compiled and verified program in a fresh frame with
-/// explicit immutable [`FrameInputs`], initial stack, and `u64` gas budget.
+/// explicit immutable [`FrameInputs`], initial stack, canonical EVM memory
+/// window, and `u64` gas budget.
 pub fn execute_compiled_program_with_frame_inputs(
     linked: &CompiledRv64Program,
     initial_stack: &[U256],
     frame_inputs: &FrameInputs,
     gas_limit: u64,
 ) -> Result<OrchestratorResult, OrchestratorError> {
-    execute_linked_program_with_frame_inputs(linked.clone(), initial_stack, frame_inputs, gas_limit)
+    execute_compiled_program_with_memory_window(
+        linked,
+        initial_stack,
+        frame_inputs,
+        UNASSIGNED_REGION.size(),
+        gas_limit,
+    )
+}
+
+/// Executes an already compiled and verified program in a fresh frame with an
+/// explicit EVM memory window in bytes, immutable [`FrameInputs`], initial
+/// stack, and `u64` gas budget.
+///
+/// The verified image reads `available_memory_words = floor(memory_window_bytes / 32)`
+/// from host-initialized immutable metadata, so one compiled program is reusable
+/// across any admissible window in `0..=UNASSIGNED_REGION.size()`.
+pub fn execute_compiled_program_with_memory_window(
+    linked: &CompiledRv64Program,
+    initial_stack: &[U256],
+    frame_inputs: &FrameInputs,
+    memory_window_bytes: u64,
+    gas_limit: u64,
+) -> Result<OrchestratorResult, OrchestratorError> {
+    let (assembly, image) = linked.clone().into_parts();
+    execute_verified_program_with_frame_inputs(
+        assembly,
+        image,
+        memory_window_bytes,
+        initial_stack,
+        frame_inputs,
+        gas_limit,
+    )
 }
 
 fn execute_linked_program(
@@ -438,6 +471,9 @@ fn execute_program_with_frame_inputs(
         stops.available_words,
         |address, record| executor.read_memory(address, record),
     )? {
+        if stops.terminal_routes.is_some() {
+            verify_frame_inputs_immutable(&mut executor, frame_inputs, stops.available_words)?;
+        }
         return Err(OrchestratorError::MemoryCapacityExceeded {
             requested_words,
             available_words: stops.available_words,
@@ -498,3 +534,6 @@ mod mstore_tests;
 
 #[cfg(test)]
 mod return_tests;
+
+#[cfg(test)]
+mod runtime_capacity_tests;

@@ -111,15 +111,18 @@ guard is EVM OOG. The guest reuses active memory with zero expansion debit.
 Growth uses inline unsigned `MUL` and `MULHU` and computes both floored totals.
 
 Unsigned dynamic affordability admits equality and precedes the check against
-the bound rounded physical capacity. On success the guest debits the dynamic
-charge and commits the store, growth and operand retirement. Failed preflight
-preserves the input operands and prior memory and active words. EVM exceptions
-settle gas to zero. An affordable capacity stop preserves post-static live gas
-in the abandoned guest and returns a host error through the resource publisher.
+the host-initialized runtime capacity (`available_memory_words` at metadata
+offset `+0xa8`, introduced in Frame Inputs Increment 2). On success the guest
+debits the dynamic charge and commits the store, growth and operand retirement.
+Failed preflight preserves the input operands and prior memory and active words.
+EVM exceptions settle gas to zero. An affordable capacity stop preserves
+post-static live gas in the abandoned guest and returns a host error through
+the resource publisher.
 [Memory and resource ABI](001-evm-guest-state-abi.md#first-coin-mstore-and-resource-publication)
 
-The independent verifier checks the linked preflight, arithmetic, memory writes,
-publisher roles and transfers from decoded bytecode and the validated window.
+The independent verifier checks the linked preflight, arithmetic, runtime
+capacity load (`ld t2, 168(t1)`), memory writes, publisher roles and transfers
+from decoded bytecode without binding a fixed window into the image.
 Verified physical PCs do not repeat, including along arithmetic leaf returns.
 Both stages share the image-word budget with the publisher receiving only the
 remaining steps. Frame gas, RV64 instruction counts and host errors are separate.
