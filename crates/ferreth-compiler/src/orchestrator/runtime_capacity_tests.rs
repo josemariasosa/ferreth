@@ -1,4 +1,4 @@
-use super::mstore_tests::{check_stack, integer_cost, metadata, read, seeded_for_window, trace};
+use super::mstore_tests::{check_stack, integer_cost, metadata, read, trace};
 use super::*;
 use crate::rv64::{
     guest::{
@@ -336,18 +336,102 @@ fn runtime_capacity_preserves_guest_state_and_immutable_metadata_on_all_routes()
             _ => unreachable!(),
         }
     }
+}
 
-    // Host immutability check rejects tampered +0xa8 even on a valid resource record.
-    let mut executor = seeded_for_window(&program, &[U256::ONE], 16, 32);
-    executor
-        .write_memory(
-            METADATA_REGION.start() + GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET as u64,
-            &99u64.to_le_bytes(),
+/// Minimal hand-assembled image that reaches the orchestrator's resource
+/// termination route with a well-formed marker (`TAG | 2` words requested).
+/// When `tamper` is set, the body first overwrites `available_memory_words`
+/// at `+0xa8`. A guest-controlled fault is otherwise unreachable through
+/// verified images, so this exercises the host-side immutability check on the
+/// resource route through `execute_program_with_frame_inputs`.
+fn resource_route_image(tamper: bool) -> (Vec<u8>, u64) {
+    const T1: u32 = 6;
+    const T2: u32 = 7;
+    const T3: u32 = 28;
+    const T4: u32 = 29;
+    let i = |op: u32, funct3: u32, rd: u32, rs1: u32, imm: u32| {
+        ((imm & 0xfff) << 20) | (rs1 << 15) | (funct3 << 12) | (rd << 7) | op
+    };
+    let sd = |rs2: u32, rs1: u32, imm: u32| {
+        (((imm >> 5) & 0x7f) << 25)
+            | (rs2 << 20)
+            | (rs1 << 15)
+            | (3 << 12)
+            | ((imm & 0x1f) << 7)
+            | 0x23
+    };
+    let mut words = vec![
+        i(0x13, 0, T1, 0, 1),                       // addi t1, zero, 1
+        i(0x13, 1, T1, T1, 31),                     // slli t1, t1, 31
+        (0x100 << 12) | (T3 << 7) | 0x37,           // lui t3, 0x100
+        (T3 << 20) | (T1 << 15) | (T1 << 7) | 0x33, // add t1, t1, t3 (metadata base)
+    ];
+    if tamper {
+        words.push(i(0x13, 0, T2, 0, 99)); // addi t2, zero, 99
+        words.push(sd(
+            T2,
+            T1,
+            GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET as u32,
+        ));
+    }
+    let publisher_index = words.len();
+    words.extend([
+        i(0x13, 0, T4, 0, 1),   // addi t4, zero, 1
+        i(0x13, 1, T4, T4, 63), // slli t4, t4, 63
+        i(0x13, 0, T4, T4, 2),  // addi t4, t4, 2
+        sd(T4, T1, 0x30),       // sd t4, 0x30(t1): resource marker
+    ]);
+    let jal_pc = ENTRY_PC + words.len() as u64 * 4;
+    let offset = u32::try_from(EXIT_PC - jal_pc).unwrap();
+    words.push(
+        (((offset >> 20) & 1) << 31)
+            | (((offset >> 1) & 0x3ff) << 21)
+            | (((offset >> 11) & 1) << 20)
+            | (((offset >> 12) & 0xff) << 12)
+            | 0x6f,
+    );
+    words.extend([0x0000_0013; 4]); // nop padding for the instruction budget
+    let bytes = words.iter().flat_map(|word| word.to_le_bytes()).collect();
+    (bytes, ENTRY_PC + publisher_index as u64 * 4)
+}
+
+#[test]
+fn resource_route_validates_frame_input_immutability_through_the_orchestrator() {
+    let inputs = FrameInputs::new(Address::repeat_byte(0xab), U256::from(12345));
+    let run = |tamper| {
+        let (bytes, resource_pc) = resource_route_image(tamper);
+        let entries = [resource_pc];
+        let routes = [None];
+        execute_program_with_frame_inputs(
+            String::new(),
+            bytes,
+            PublisherStops {
+                entries: &entries,
+                terminal_routes: Some(&routes),
+                resource_pc: Some(resource_pc),
+                available_words: 1,
+            },
+            &[],
+            &inputs,
+            100,
         )
-        .unwrap();
+    };
+
+    // Control: untouched metadata reports the typed host capacity failure.
     assert_eq!(
-        verify_frame_inputs_immutable(&mut executor, &FrameInputs::default(), 1),
-        Err(GuestMetadataError::FrameInputsMutated.into())
+        run(false),
+        Err(OrchestratorError::MemoryCapacityExceeded {
+            requested_words: 2,
+            available_words: 1,
+        })
+    );
+    // A mutated +0xa8 on an otherwise valid resource record is rejected as a
+    // metadata mutation, not reported as a capacity failure.
+    assert_eq!(
+        run(true),
+        Err(OrchestratorError::GuestResult(
+            GuestMetadataError::FrameInputsMutated.into()
+        ))
     );
 }
 
