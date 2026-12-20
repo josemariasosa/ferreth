@@ -1,11 +1,17 @@
-use alloy_primitives::U256;
+use alloy_primitives::{Address, U256};
 use ferreth_compiler::rv64::{
     executor::{IntegerRegister, Rv64Executor, RvemuExecutor},
     guest::{
-        initialize_guest_state, write_evm_word, GuestExecutionStatus, GuestMetadata,
+        initialize_guest_frame_state, initialize_guest_state, write_evm_word, FrameInputs,
+        GuestExecutionStatus, GuestMetadata, GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET,
+        GUEST_METADATA_CALLDATA_BASE_OFFSET, GUEST_METADATA_CALLDATA_LEN_OFFSET,
+        GUEST_METADATA_CALLER_OFFSET, GUEST_METADATA_CALL_VALUE_OFFSET,
         GUEST_METADATA_ENCODED_SIZE,
     },
-    memory::{evm_stack_depth, EVM_STACK_REGION, EXIT_PC, METADATA_REGION},
+    memory::{
+        evm_stack_depth, EVM_STACK_REGION, EVM_WORD_SIZE, EXIT_PC, METADATA_REGION,
+        UNASSIGNED_REGION,
+    },
 };
 
 fn initialized_executor() -> RvemuExecutor {
@@ -113,12 +119,75 @@ fn initializes_frame_budget_before_execution() {
     executor
         .read_memory(METADATA_REGION.start(), &mut bytes)
         .unwrap();
-    let mut expected = [0; 88];
+    let mut expected = [0; 176];
     expected[0x10..0x18].copy_from_slice(&0x8010_1000_u64.to_le_bytes());
     expected[0x18..0x20].copy_from_slice(&[0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01]);
     expected[0x20..0x28].copy_from_slice(&[0xef, 0xcd, 0xab, 0x89, 0x67, 0x45, 0x23, 0x01]);
-    assert_eq!(&bytes[..88], expected.as_slice());
-    assert_eq!(&bytes[88..], &[0xff; 4096 - 88]);
+    expected[GUEST_METADATA_CALLDATA_LEN_OFFSET..GUEST_METADATA_CALLDATA_BASE_OFFSET]
+        .copy_from_slice(&0u64.to_le_bytes());
+    expected[GUEST_METADATA_CALLDATA_BASE_OFFSET..GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET]
+        .copy_from_slice(&UNASSIGNED_REGION.end().to_le_bytes());
+    expected[GUEST_METADATA_AVAILABLE_MEMORY_WORDS_OFFSET..176]
+        .copy_from_slice(&(UNASSIGNED_REGION.size() / EVM_WORD_SIZE).to_le_bytes());
+    assert_eq!(&bytes[..176], expected.as_slice());
+    assert_eq!(&bytes[176..], &[0xff; 4096 - 176]);
+}
+
+#[test]
+fn initializes_explicit_frame_inputs_in_little_endian_limb_order() {
+    let mut executor = RvemuExecutor::new().unwrap();
+    executor
+        .write_memory(METADATA_REGION.start(), &[0xff; 4096])
+        .unwrap();
+    let caller = Address::from([
+        0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e,
+        0x1f, 0x20, 0x21, 0x22, 0x23,
+    ]);
+    let value = U256::from_be_bytes([
+        0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+        0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e,
+        0x1f, 0x20,
+    ]);
+    let inputs = FrameInputs::new(caller, value);
+    initialize_guest_frame_state(&mut executor, 42, &inputs).unwrap();
+
+    let mut bytes = [0; 4096];
+    executor
+        .read_memory(METADATA_REGION.start(), &mut bytes)
+        .unwrap();
+    // Caller is zero-extended to 256 bits and encoded as four LE u64 limbs:
+    // limb 0: 0x1c1d1e1f20212223, limb 1: 0x1415161718191a1b,
+    // limb 2: 0x0000000010111213, limb 3: 0x0000000000000000.
+    let caller_slice = &bytes[GUEST_METADATA_CALLER_OFFSET..GUEST_METADATA_CALL_VALUE_OFFSET];
+    assert_eq!(
+        &caller_slice[0..8],
+        &0x1c1d_1e1f_2021_2223_u64.to_le_bytes()
+    );
+    assert_eq!(
+        &caller_slice[8..16],
+        &0x1415_1617_1819_1a1b_u64.to_le_bytes()
+    );
+    assert_eq!(
+        &caller_slice[16..24],
+        &0x0000_0000_1011_1213_u64.to_le_bytes()
+    );
+    assert_eq!(&caller_slice[24..32], &0u64.to_le_bytes());
+
+    let value_slice = &bytes[GUEST_METADATA_CALL_VALUE_OFFSET..GUEST_METADATA_CALLDATA_LEN_OFFSET];
+    assert_eq!(&value_slice[0..8], &0x191a_1b1c_1d1e_1f20_u64.to_le_bytes());
+    assert_eq!(
+        &value_slice[8..16],
+        &0x1112_1314_1516_1718_u64.to_le_bytes()
+    );
+    assert_eq!(
+        &value_slice[16..24],
+        &0x090a_0b0c_0d0e_0f10_u64.to_le_bytes()
+    );
+    assert_eq!(
+        &value_slice[24..32],
+        &0x0102_0304_0506_0708_u64.to_le_bytes()
+    );
+    assert_eq!(&bytes[176..], &[0xff; 4096 - 176]);
 }
 
 #[test]

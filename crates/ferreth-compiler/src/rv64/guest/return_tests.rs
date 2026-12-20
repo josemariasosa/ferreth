@@ -158,7 +158,8 @@ fn return_verified_reader_keeps_metadata_and_output_read_failures_distinct() {
     let code = compile_evm_bytecode(&[0x60, 2, 0x5f, 0xf3]).unwrap();
     let mut executor = RvemuExecutor::new().unwrap();
     executor.load_code(code.machine_code()).unwrap();
-    initialize_guest_state(&mut executor, 8).unwrap();
+    let default_inputs = FrameInputs::default();
+    initialize_guest_frame_state_with_capacity(&mut executor, 8, &default_inputs, 2).unwrap();
     let limit = code.instruction_limit();
     let body = executor
         .execute_until(code.entry_pc(), code.termination_entry_pcs(), limit)
@@ -185,8 +186,34 @@ fn return_verified_reader_keeps_metadata_and_output_read_failures_distinct() {
             }
         };
         assert_eq!(
-            read_verified_guest_result(&mut reader, &terminal, 8, GuestTerminalRoute::Return, 2),
+            read_verified_guest_result(
+                &mut reader,
+                &terminal,
+                8,
+                GuestTerminalRoute::Return,
+                2,
+                &default_inputs,
+            ),
             Err(expected)
         );
     }
+
+    // Mutating any byte in the immutable frame-input metadata block must be rejected.
+    executor
+        .write_memory(
+            METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
+            &[0x01],
+        )
+        .unwrap();
+    assert_eq!(
+        read_verified_guest_result(
+            &mut executor,
+            &terminal,
+            8,
+            GuestTerminalRoute::Return,
+            2,
+            &default_inputs,
+        ),
+        Err(GuestMetadataError::FrameInputsMutated.into())
+    );
 }

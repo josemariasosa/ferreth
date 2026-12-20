@@ -140,11 +140,13 @@ fn unmetered_charge_sites(input: &[u8]) -> Vec<(u64, u64)> {
                 DecodedInstruction::Add { .. } | DecodedInstruction::Sub { .. } => (172, 3),
                 DecodedInstruction::Stop { .. } => return None,
                 DecodedInstruction::Gas { .. }
+                | DecodedInstruction::Caller { .. }
+                | DecodedInstruction::CallValue { .. }
                 | DecodedInstruction::Mstore { .. }
                 | DecodedInstruction::Mload { .. }
                 | DecodedInstruction::Return { .. }
                 | DecodedInstruction::Word { .. } => {
-                    panic!("GAS, memory and word operations are outside the stack and arithmetic fixtures")
+                    panic!("GAS, frame-input, memory and word operations are outside the stack and arithmetic fixtures")
                 }
             };
             let site = at;

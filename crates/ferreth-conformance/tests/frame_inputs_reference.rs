@@ -1,15 +1,24 @@
-//! Direct Cancun REVM reference vectors and baseline Ferreth RED probes for
-//! the four immutable Frame Input opcodes:
-//! CALLER (0x33), CALLVALUE (0x34), CALLDATALOAD (0x35), CALLDATASIZE (0x36).
+//! Direct Cancun REVM reference vectors, Increment 1 differential conformance
+//! for CALLER (0x33) and CALLVALUE (0x34), and pre-Increment-2 reference/RED
+//! baselines for CALLDATALOAD (0x35) and CALLDATASIZE (0x36).
 //!
-//! These tests pin raw direct-frame REVM 43.0.3 / interpreter 43.0.2 behavior
-//! and record the pre-implementation Ferreth admission baseline without
-//! modifying production compiler code.
+//! Pins raw direct-frame REVM 43.0.3 / interpreter 43.0.2 behavior and verifies
+//! Ferreth's compiled RV64 execution against it under the ADR-002 charge-first
+//! and settled-gas conformance policy.
 
 use ferreth_compiler::{
     DecodeError,
-    compiler::{CompileError, compile_evm_bytecode},
+    compiler::{
+        CompileError, OUT_OF_GAS_EXCEPTION_CODE, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE,
+        compile_evm_bytecode,
+    },
     decode_detailed,
+    orchestrator::{
+        execute_compiled_program_with_frame_inputs, execute_guest_evm_bytecode,
+        execute_guest_evm_bytecode_with_frame_inputs,
+        execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs,
+    },
+    rv64::guest::{FrameInputs, GuestExecutionStatus, GuestSuccessReason},
 };
 use revm::{
     interpreter::{InstructionResult, InstructionResult::*, interpreter_types::Jumps},
@@ -40,6 +49,10 @@ fn address_to_u256(address: Address) -> U256 {
     U256::from_be_bytes(word)
 }
 
+fn ferreth_inputs(inputs: &CancunFrameInputs) -> FrameInputs {
+    FrameInputs::new(inputs.caller, inputs.call_value)
+}
+
 /// Independent specification oracle for CALLDATALOAD: big-endian 32-byte slice
 /// starting at full-width `offset`, right-padded with zeros past `calldata.len()`.
 fn expected_calldataload(calldata: &[u8], offset: U256) -> U256 {
@@ -68,15 +81,80 @@ fn settled_remaining(result: InstructionResult, raw_remaining: u64) -> u64 {
     if result.is_ok() { raw_remaining } else { 0 }
 }
 
+fn assert_ferreth_matches_revm(
+    id: &str,
+    code: &[u8],
+    initial_stack: &[U256],
+    inputs: &CancunFrameInputs,
+    limit: u64,
+    expected_failure_stack: Option<&[U256]>,
+) {
+    let (interp, raw) = run_cancun_frame_with_inputs(id, code, initial_stack, inputs, limit)
+        .expect("direct Cancun REVM frame");
+    let observed = execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
+        code,
+        initial_stack,
+        &ferreth_inputs(inputs),
+        limit,
+    )
+    .expect("verified Ferreth RV64 frame");
+    let guest = observed.guest_result();
+
+    let settled = settled_remaining(raw.result, raw.gas.remaining());
+    let (reason, exception_code) = match raw.result {
+        Stop => (Some(GuestSuccessReason::Stop), 0),
+        Return => (Some(GuestSuccessReason::Return), 0),
+        OutOfGas => (None, OUT_OF_GAS_EXCEPTION_CODE),
+        StackOverflow => (None, PROVISIONAL_STACK_OVERFLOW_EXCEPTION_CODE),
+        other => panic!("{id}: unexpected REVM disposition {other:?}"),
+    };
+
+    assert_eq!(guest.success_reason(), reason, "{id} success reason");
+    assert_eq!(guest.exception_code(), exception_code, "{id} exception");
+    assert_eq!(guest.gas_limit(), limit, "{id} gas limit");
+    assert_eq!(guest.remaining_gas(), settled, "{id} settled remaining gas");
+    assert_eq!(guest.gas_used(), limit - settled, "{id} gross gas used");
+    assert_eq!(
+        guest.return_data(),
+        raw.output.as_ref(),
+        "{id} exact return data"
+    );
+
+    if reason.is_some() {
+        assert_eq!(guest.status(), GuestExecutionStatus::Normal, "{id} status");
+        assert_eq!(
+            guest.stack(),
+            interp.stack.data().as_slice(),
+            "{id} successful final stack"
+        );
+    } else {
+        assert_eq!(
+            guest.status(),
+            GuestExecutionStatus::GuestException,
+            "{id} status"
+        );
+        if let Some(preserved) = expected_failure_stack {
+            assert_eq!(guest.stack(), preserved, "{id} preserved failure stack");
+        }
+    }
+}
+
 #[test]
-fn ferreth_baseline_rejects_frame_input_opcodes_at_decode() {
-    // RED probes confirming the untouched compiler rejects 0x33..=0x36 at exact offsets.
-    let cases: &[(&str, &[u8], usize, u8)] = &[
-        ("caller-at-0", &[0x33, 0x00], 0, 0x33),
-        ("callvalue-at-0", &[0x34, 0x00], 0, 0x34),
+fn ferreth_increment1_admits_caller_and_callvalue_while_rejecting_deferred_calldata() {
+    // CALLER (0x33) and CALLVALUE (0x34) are admitted in Increment 1.
+    for code in [
+        &[0x33u8, 0x00][..],
+        &[0x34, 0x00][..],
+        &[0x33, 0x34, 0x00][..],
+    ] {
+        assert!(decode_detailed(code).is_ok());
+        assert!(compile_evm_bytecode(code).is_ok());
+    }
+
+    // CALLDATALOAD (0x35) and CALLDATASIZE (0x36) remain deferred to Increment 2.
+    let deferred: &[(&str, &[u8], usize, u8)] = &[
         ("calldataload-at-0", &[0x35, 0x00], 0, 0x35),
         ("calldatasize-at-0", &[0x36, 0x00], 0, 0x36),
-        ("caller-after-push1", &[0x60, 0x00, 0x33, 0x00], 2, 0x33),
         ("calldataload-after-push0", &[0x5f, 0x35, 0x00], 1, 0x35),
         (
             "calldatasize-after-push32",
@@ -85,8 +163,7 @@ fn ferreth_baseline_rejects_frame_input_opcodes_at_decode() {
             0x36,
         ),
     ];
-
-    for &(id, bytecode, expected_offset, expected_opcode) in cases {
+    for &(id, bytecode, expected_offset, expected_opcode) in deferred {
         let decode_err = decode_detailed(bytecode).expect_err(id);
         assert_eq!(
             decode_err,
@@ -107,9 +184,9 @@ fn ferreth_baseline_rejects_frame_input_opcodes_at_decode() {
         );
     }
 
-    // STOP and RETURN continue to cut decoding before trailing unimplemented bytes.
-    assert!(compile_evm_bytecode(&[0x00, 0x33, 0x34, 0x35, 0x36]).is_ok());
-    assert!(compile_evm_bytecode(&[0x5f, 0x5f, 0xf3, 0x33, 0x34, 0x35, 0x36]).is_ok());
+    // STOP and RETURN continue to cut decoding before trailing deferred bytes.
+    assert!(compile_evm_bytecode(&[0x00, 0x35, 0x36]).is_ok());
+    assert!(compile_evm_bytecode(&[0x5f, 0x5f, 0xf3, 0x35, 0x36]).is_ok());
 }
 
 #[test]
@@ -141,7 +218,7 @@ fn revm_caller_reference_values_origin_isolation_gas_and_stack_bounds() {
             "{id} origin vs caller"
         );
 
-        // CALLER alone followed by GAS and STOP.
+        // CALLER alone followed by GAS and STOP — differential REVM vs Ferreth.
         let (interp, raw) =
             run_cancun_frame_with_inputs(id, &[0x33, 0x5a, 0x00], &[], &inputs, 10).unwrap();
         assert_eq!(raw.result, Stop, "{id} gas successor");
@@ -152,9 +229,10 @@ fn revm_caller_reference_values_origin_isolation_gas_and_stack_bounds() {
             &[address_to_u256(caller), U256::from(6)],
             "{id} caller + gas"
         );
+        assert_ferreth_matches_revm(id, &[0x33, 0x5a, 0x00], &[], &inputs, 10, None);
     }
 
-    // 2. Exact gas boundaries (0, 1, 2, 3, u64::MAX).
+    // 2. Exact gas boundaries (0, 1, 2, 3, u64::MAX) — differential REVM vs Ferreth.
     let inputs = CancunFrameInputs {
         caller: Address::from(CALLER_FULL),
         origin,
@@ -172,16 +250,16 @@ fn revm_caller_reference_values_origin_isolation_gas_and_stack_bounds() {
             run_cancun_frame_with_inputs("caller-gas", &[0x33, 0x00], &[], &inputs, gas).unwrap();
         assert_eq!(raw.result, expected_res, "CALLER gas={gas}");
         assert_eq!(raw.gas.remaining(), expected_raw_rem, "CALLER gas={gas}");
-        assert_eq!(
-            settled_remaining(raw.result, raw.gas.remaining()),
-            if expected_res.is_ok() {
-                expected_raw_rem
-            } else {
-                0
-            }
-        );
         assert_eq!(interp.stack.data(), expected_stack.as_slice());
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("caller-gas-{gas}"),
+            &[0x33, 0x00],
+            &[],
+            &inputs,
+            gas,
+            Some(&[]),
+        );
     }
 
     // 3. Stack capacity boundaries: depth 1023 succeeds, depth 1024 overflows after charge.
@@ -193,6 +271,7 @@ fn revm_caller_reference_values_origin_isolation_gas_and_stack_bounds() {
     assert_eq!(raw.gas.remaining(), 0);
     assert_eq!(interp.stack.len(), 1024);
     assert_eq!(interp.stack.data()[1023], expected_word);
+    assert_ferreth_matches_revm("caller-1023", &[0x33, 0x00], &stack_1023, &inputs, 2, None);
 
     let stack_1024: Vec<_> = (0..1024).map(U256::from).collect();
     for (gas, expected_res, expected_raw_rem) in [
@@ -211,6 +290,14 @@ fn revm_caller_reference_values_origin_isolation_gas_and_stack_bounds() {
         );
         assert_eq!(interp.stack.data(), stack_1024.as_slice());
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("caller-1024-gas-{gas}"),
+            &[0x33, 0x00],
+            &stack_1024,
+            &inputs,
+            gas,
+            Some(&stack_1024),
+        );
     }
 }
 
@@ -237,6 +324,7 @@ fn revm_callvalue_reference_values_gas_and_stack_bounds() {
         assert_eq!(raw.gas.remaining(), 6, "{id}");
         assert_eq!(interp.memory.len(), 0, "{id}");
         assert_eq!(interp.stack.data(), &[value, U256::from(6)], "{id}");
+        assert_ferreth_matches_revm(id, &[0x34, 0x5a, 0x00], &[], &inputs, 10, None);
     }
 
     let inputs = CancunFrameInputs {
@@ -261,6 +349,14 @@ fn revm_callvalue_reference_values_gas_and_stack_bounds() {
             assert!(interp.stack.is_empty());
         }
         assert_eq!(interp.memory.len(), 0);
+        assert_ferreth_matches_revm(
+            &format!("callvalue-gas-{gas}"),
+            &[0x34, 0x00],
+            &[],
+            &inputs,
+            gas,
+            Some(&[]),
+        );
     }
 
     let stack_1023: Vec<_> = (0..1023).map(U256::from).collect();
@@ -270,6 +366,14 @@ fn revm_callvalue_reference_values_gas_and_stack_bounds() {
     assert_eq!(raw.result, Stop);
     assert_eq!(interp.stack.len(), 1024);
     assert_eq!(interp.stack.data()[1023], ascending);
+    assert_ferreth_matches_revm(
+        "callvalue-1023",
+        &[0x34, 0x00],
+        &stack_1023,
+        &inputs,
+        2,
+        None,
+    );
 
     let stack_1024: Vec<_> = (0..1024).map(U256::from).collect();
     for (gas, expected_res, expected_raw_rem) in [
@@ -287,7 +391,90 @@ fn revm_callvalue_reference_values_gas_and_stack_bounds() {
         .unwrap();
         assert_eq!(raw.result, expected_res, "CALLVALUE depth=1024 gas={gas}");
         assert_eq!(raw.gas.remaining(), expected_raw_rem);
+        assert_ferreth_matches_revm(
+            &format!("callvalue-1024-gas-{gas}"),
+            &[0x34, 0x00],
+            &stack_1024,
+            &inputs,
+            gas,
+            Some(&stack_1024),
+        );
     }
+}
+
+#[test]
+fn ferreth_increment1_caller_and_callvalue_compose_with_memory_word_and_return() {
+    // Straight-line Increment 1 program (no calldata opcodes, no jumps):
+    //   33       CALLER      (2)   -> [caller]
+    //   34       CALLVALUE   (2)   -> [caller, value]
+    //   01       ADD         (3)   -> [sum]
+    //   5f       PUSH0       (2)   -> [sum, 0]
+    //   52       MSTORE      (3+3) -> [], mem[0..32] = sum
+    //   5f       PUSH0       (2)   -> [0]
+    //   51       MLOAD       (3)   -> [sum]
+    //   33       CALLER      (2)   -> [sum, caller]
+    //   14       EQ          (3)   -> [sum == caller] (0 for nonzero value, 1 for zero value)
+    //   5a       GAS         (2)   -> [eq, rem]
+    //   60 20    PUSH1 32    (3)   -> [eq, rem, 32]
+    //   5f       PUSH0       (2)   -> [eq, rem, 32, 0]
+    //   f3       RETURN      (0)   -> output = mem[0..32], stack = [eq, rem]
+    // Total exact gas: 2+2+3+2+6+2+3+2+3+2+3+2+0 = 32.
+    let code = hex::decode("3334015f525f5133145a60205ff3").unwrap();
+    let compiled = compile_evm_bytecode(&code).unwrap();
+
+    for (id, caller, call_value) in [
+        (
+            "inc1-compose-nonzero",
+            Address::from(CALLER_FULL),
+            U256::from_be_bytes(ASCENDING_WORD),
+        ),
+        (
+            "inc1-compose-zero-value",
+            Address::from(CALLER_LEADING_ZERO),
+            U256::ZERO,
+        ),
+        ("inc1-compose-default", Address::ZERO, U256::ZERO),
+    ] {
+        let inputs = CancunFrameInputs {
+            caller,
+            origin: Address::from(DISTINCT_ORIGIN),
+            call_value,
+            calldata: Bytes::new(),
+        };
+        assert_ferreth_matches_revm(id, &code, &[], &inputs, 32, None);
+
+        // Reuse the exact compiled program across distinct inputs and verify parity.
+        let reused = execute_compiled_program_with_frame_inputs(
+            &compiled,
+            &[],
+            &ferreth_inputs(&inputs),
+            32,
+        )
+        .unwrap();
+        let expected_sum = address_to_u256(caller).wrapping_add(call_value);
+        assert_eq!(
+            reused.guest_result().return_data(),
+            expected_sum.to_be_bytes::<32>().as_slice(),
+            "{id} reused output"
+        );
+
+        // One gas short fails on final PUSH0 before RETURN with preserved stack [eq, 4, 32].
+        let eq_flag = U256::from(u64::from(call_value.is_zero()));
+        assert_ferreth_matches_revm(
+            &format!("{id}-short"),
+            &code,
+            &[],
+            &inputs,
+            31,
+            Some(&[eq_flag, U256::from(4), U256::from(32)]),
+        );
+    }
+
+    // Legacy execute_guest_evm_bytecode uses default zero FrameInputs.
+    let legacy = execute_guest_evm_bytecode(&code, 32).unwrap();
+    let explicit_zero =
+        execute_guest_evm_bytecode_with_frame_inputs(&code, &FrameInputs::default(), 32).unwrap();
+    assert_eq!(legacy, explicit_zero);
 }
 
 #[test]
@@ -559,7 +746,7 @@ fn revm_calldataload_reference_offsets_short_tails_full_width_and_stack_bounds()
 
 #[test]
 fn revm_straight_line_frame_inputs_compose_with_memory_word_and_return() {
-    // Calldata mimics balanceOf(CALLER_FULL): 4-byte selector 0x70a08231 + 32-byte padded address.
+    // Pre-Increment-2 reference composition combining all four frame-input opcodes.
     let mut calldata = Vec::with_capacity(36);
     calldata.extend_from_slice(&[0x70, 0xa0, 0x82, 0x31]);
     calldata.extend_from_slice(&[0u8; 12]);
@@ -572,31 +759,6 @@ fn revm_straight_line_frame_inputs_compose_with_memory_word_and_return() {
         calldata: Bytes::from(calldata),
     };
 
-    // Straight-line program (no jumps):
-    //   5f          PUSH0             (2)  -> [0]
-    //   35          CALLDATALOAD      (3)  -> [selector << 224 | ...]
-    //   60 e0       PUSH1 0xe0        (3)  -> [word, 224]
-    //   1c          SHR               (3)  -> [0x70a08231]
-    //   60 04       PUSH1 4           (3)  -> [sel, 4]
-    //   35          CALLDATALOAD      (3)  -> [sel, caller_arg]
-    //   33          CALLER            (2)  -> [sel, caller_arg, caller]
-    //   14          EQ                (3)  -> [sel, 1]
-    //   34          CALLVALUE         (2)  -> [sel, 1, 7]
-    //   01          ADD               (3)  -> [sel, 8]
-    //   36          CALLDATASIZE      (2)  -> [sel, 8, 36]
-    //   01          ADD               (3)  -> [sel, 44]
-    //   5f          PUSH0             (2)  -> [sel, 44, 0]
-    //   52          MSTORE            (3+3)-> [sel], mem[0..32] = 44
-    //   5f          PUSH0             (2)  -> [sel, 0]
-    //   51          MLOAD             (3)  -> [sel, 44]
-    //   01          ADD               (3)  -> [0x70a08231 + 44]
-    //   5f          PUSH0             (2)  -> [sum, 0]
-    //   52          MSTORE            (3)  -> [], mem[0..32] = sum
-    //   5a          GAS               (2)  -> [rem]
-    //   60 20       PUSH1 32          (3)  -> [rem, 32]
-    //   5f          PUSH0             (2)  -> [rem, 32, 0]
-    //   f3          RETURN            (0)  -> output = mem[0..32], stack = [rem]
-    // Total exact gas: 2+3+3+3+3+3+2+3+2+3+2+3+2+6+2+3+3+2+3+2+3+2+0 = 60.
     let code = hex::decode("5f3560e01c6004353314340136015f525f51015f525a60205ff3").unwrap();
     let expected_sum = U256::from(0x70a0_8231_u64 + 44);
     let expected_output = expected_sum.to_be_bytes::<32>();

@@ -37,6 +37,8 @@ pub enum Instruction {
     Mload,
     Mstore,
     Return,
+    Caller,
+    CallValue,
 }
 
 /// One decoded EVM instruction with source metadata for compiler diagnostics.
@@ -84,6 +86,12 @@ pub enum DecodedInstruction {
         offset: usize,
     },
     Gas {
+        offset: usize,
+    },
+    Caller {
+        offset: usize,
+    },
+    CallValue {
         offset: usize,
     },
 }
@@ -148,6 +156,8 @@ pub fn decode(bytecode: &[u8]) -> Result<Vec<Instruction>, DecodeError> {
                 DecodedInstruction::Mstore { .. } => Instruction::Mstore,
                 DecodedInstruction::Mload { .. } => Instruction::Mload,
                 DecodedInstruction::Gas { .. } => Instruction::Gas,
+                DecodedInstruction::Caller { .. } => Instruction::Caller,
+                DecodedInstruction::CallValue { .. } => Instruction::CallValue,
             })
             .collect()
     })
@@ -207,6 +217,8 @@ pub fn decode_detailed(bytecode: &[u8]) -> Result<Vec<DecodedInstruction>, Decod
                 op: WordOp::Shr,
                 offset,
             },
+            0x33 => DecodedInstruction::Caller { offset },
+            0x34 => DecodedInstruction::CallValue { offset },
             0x50 => DecodedInstruction::Pop { offset },
             0xf3 => DecodedInstruction::Return { offset },
             0x51 => DecodedInstruction::Mload { offset },

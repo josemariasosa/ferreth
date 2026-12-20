@@ -221,3 +221,34 @@ fn decodes_comparison_bitwise_with_exact_offsets() {
         );
     }
 }
+
+#[test]
+fn decodes_caller_and_callvalue_while_rejecting_deferred_calldata_opcodes() {
+    assert_eq!(
+        decode(&[0x33, 0x34, 0x00]),
+        Ok(vec![
+            Instruction::Caller,
+            Instruction::CallValue,
+            Instruction::Stop,
+        ])
+    );
+    assert_eq!(
+        decode_detailed(&[0x60, 0x33, 0x33, 0x34, 0xf3, 0x35, 0x36]),
+        Ok(vec![
+            DecodedInstruction::Push {
+                value: U256::from(0x33),
+                opcode: 0x60,
+                offset: 0,
+            },
+            DecodedInstruction::Caller { offset: 2 },
+            DecodedInstruction::CallValue { offset: 3 },
+            DecodedInstruction::Return { offset: 4 },
+        ])
+    );
+    for opcode in [0x35, 0x36] {
+        assert_eq!(
+            decode_detailed(&[0x33, opcode]),
+            Err(DecodeError::UnsupportedOpcode { offset: 1, opcode })
+        );
+    }
+}

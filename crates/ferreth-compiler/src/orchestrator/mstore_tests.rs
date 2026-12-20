@@ -3,7 +3,7 @@ use crate::{
     compiler::symbolic::compile_for_window,
     rv64::{
         executor::ExecutionReport,
-        guest::{read_evm_word, GuestMetadataError},
+        guest::{initialize_guest_state, read_evm_word, GuestMetadataError},
         memory::{MAX_AFFORDABLE_MEMORY_WORDS, METADATA_REGION},
     },
 };

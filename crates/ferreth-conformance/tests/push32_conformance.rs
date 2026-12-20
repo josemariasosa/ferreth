@@ -160,6 +160,8 @@ fn encode_program(program: &[Instruction]) -> Vec<u8> {
             Add => bytecode.push(Opcode::Add.evm_byte()),
             Sub => bytecode.push(Opcode::Sub.evm_byte()),
             Instruction::Gas
+            | Instruction::Caller
+            | Instruction::CallValue
             | Instruction::Mload
             | Instruction::Mstore
             | Instruction::Return
