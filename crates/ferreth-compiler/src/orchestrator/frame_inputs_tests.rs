@@ -840,6 +840,226 @@ fn calldata_partition_derives_runtime_memory_capacity_and_isolates_calldata_byte
     );
 }
 
+fn memory_expansion_cost(words: u64) -> u64 {
+    let words = u128::from(words);
+    u64::try_from(3 * words + (words * words) / 512).expect("partition word cost fits u64")
+}
+
+#[test]
+fn canonical_unwindowed_partition_enforces_calldata_boundary_and_isolation() {
+    // End-to-end regression for the canonical unwindowed partition (`requested_memory_window = None`)
+    // with nonempty calldata:
+    //   Initial stack (bottom-to-top): [sentinel_word, offset]
+    //   DUP1; SWAP2; SWAP1; MSTORE; MLOAD; PUSH0; CALLDATALOAD; STOP
+    // Static gas through MSTORE = 3+3+3+3 = 12; remaining ops = 3+2+3 = 8 (total static = 20).
+    let code = [0x80u8, 0x91, 0x90, 0x52, 0x51, 0x5f, 0x35, 0x00];
+    let program = compile_evm_bytecode(&code).unwrap();
+    let sentinel = U256::from_be_bytes(ASCENDING_VALUE);
+    let aperture = UNASSIGNED_REGION.size();
+    let total_words = aperture / 32;
+
+    for (calldata, expected_reserved) in [
+        (vec![0xa5u8], 32u64),
+        ((0xa0u8..0xc1).collect::<Vec<_>>(), 64u64),
+    ] {
+        let inputs = FrameInputs::new(
+            Address::from(CALLER_ADDR),
+            U256::from_be_bytes(ASCENDING_VALUE),
+        )
+        .with_calldata(calldata.clone());
+        let partition = FrameMemoryPartition::new(calldata.len() as u64, None).unwrap();
+        let available_words = total_words - expected_reserved / 32;
+        assert_eq!(partition.available_memory_words(), available_words);
+        let max_memory_bytes = aperture - expected_reserved;
+        assert_eq!(
+            partition.calldata_base(),
+            UNASSIGNED_REGION.start() + max_memory_bytes
+        );
+
+        let last_valid_offset = max_memory_bytes - 32;
+        let first_calldata_offset = max_memory_bytes;
+        let mut expected_cd0 = [0u8; 32];
+        let copy_len = 32.min(calldata.len());
+        expected_cd0[..copy_len].copy_from_slice(&calldata[..copy_len]);
+        let expected_cd0 = U256::from_be_bytes(expected_cd0);
+
+        // 1. Canonical unwindowed execution: MSTORE at the last available memory word succeeds,
+        //    MLOAD reads back the sentinel, and CALLDATALOAD(0) still observes intact calldata.
+        let exact_last_word_gas = 20 + memory_expansion_cost(available_words);
+        let ok_exact = execute_compiled_program_with_frame_inputs(
+            &program,
+            &[sentinel, U256::from(last_valid_offset)],
+            &inputs,
+            exact_last_word_gas,
+        )
+        .unwrap();
+        assert_eq!(
+            ok_exact.guest_result().status(),
+            GuestExecutionStatus::Normal
+        );
+        assert_eq!(ok_exact.guest_result().remaining_gas(), 0);
+        assert_eq!(ok_exact.guest_result().stack(), &[sentinel, expected_cd0]);
+
+        let ok_max = execute_guest_evm_bytecode_with_initial_stack_and_frame_inputs(
+            &code,
+            &[sentinel, U256::from(last_valid_offset)],
+            &inputs,
+            u64::MAX,
+        )
+        .unwrap();
+        assert_eq!(ok_max.guest_result().status(), GuestExecutionStatus::Normal);
+        assert_eq!(
+            ok_max.guest_result().remaining_gas(),
+            u64::MAX - exact_last_word_gas
+        );
+        assert_eq!(ok_max.guest_result().stack(), &[sentinel, expected_cd0]);
+
+        // 2. Direct executor observation of the successful last-word MSTORE:
+        //    bytes immediately below `calldata_base` equal `sentinel`, while
+        //    `[calldata_base, calldata_base + calldata.len())` and trailing dirty
+        //    padding remain completely untouched and active words == available_words.
+        let trailing_len = (expected_reserved - calldata.len() as u64) as usize;
+        let dirty_padding = vec![0xdd; trailing_len];
+        let mut ok_exec = seeded_with_inputs(
+            &program,
+            &[sentinel, U256::from(last_valid_offset)],
+            &inputs,
+            u64::MAX,
+        );
+        if !dirty_padding.is_empty() {
+            ok_exec
+                .write_memory(
+                    partition.calldata_base() + calldata.len() as u64,
+                    &dirty_padding,
+                )
+                .unwrap();
+        }
+        let (ok_entry, ok_body) = trace(
+            &mut ok_exec,
+            &program,
+            ENTRY_PC,
+            program.termination_entry_pcs(),
+            program.instruction_limit(),
+        );
+        assert_eq!(ok_entry, program.termination_entry_pcs()[0]);
+        let _ = trace(
+            &mut ok_exec,
+            &program,
+            ok_entry,
+            &[EXIT_PC],
+            program.instruction_limit() - ok_body.len() as u64,
+        );
+        assert_eq!(
+            read(&mut ok_exec, partition.calldata_base() - 32, 32),
+            ASCENDING_VALUE
+        );
+        assert_eq!(
+            read(&mut ok_exec, partition.calldata_base(), calldata.len()),
+            calldata
+        );
+        if !dirty_padding.is_empty() {
+            assert_eq!(
+                read(
+                    &mut ok_exec,
+                    partition.calldata_base() + calldata.len() as u64,
+                    trailing_len,
+                ),
+                dirty_padding
+            );
+        }
+        assert_eq!(metadata(&mut ok_exec, 0x38), available_words);
+        assert_eq!(
+            read(
+                &mut ok_exec,
+                METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
+                0x58,
+            ),
+            encode_frame_inputs_record(&inputs, partition)
+        );
+
+        // 3. Canonical unwindowed execution: affordable MSTORE targeting the first
+        //    reserved calldata word (both 1-byte overshoot and exact `calldata_base`
+        //    word) returns the exact typed MemoryCapacityExceeded error; one gas short
+        //    still resolves to EVM OutOfGas before the capacity check.
+        let requested_words = available_words + 1;
+        let min_affordable_overshoot_gas = 12 + memory_expansion_cost(requested_words);
+        for overshoot_offset in [first_calldata_offset - 31, first_calldata_offset] {
+            for gas in [min_affordable_overshoot_gas, u64::MAX] {
+                assert_eq!(
+                    execute_compiled_program_with_frame_inputs(
+                        &program,
+                        &[sentinel, U256::from(overshoot_offset)],
+                        &inputs,
+                        gas,
+                    ),
+                    Err(OrchestratorError::MemoryCapacityExceeded {
+                        requested_words,
+                        available_words,
+                    })
+                );
+            }
+            let oog = execute_compiled_program_with_frame_inputs(
+                &program,
+                &[sentinel, U256::from(overshoot_offset)],
+                &inputs,
+                min_affordable_overshoot_gas - 1,
+            )
+            .unwrap();
+            assert_eq!(
+                oog.guest_result().exception_code(),
+                crate::compiler::OUT_OF_GAS_EXCEPTION_CODE
+            );
+            assert_eq!(oog.guest_result().remaining_gas(), 0);
+        }
+
+        // 4. Direct executor observation of the capacity stop targeting `calldata_base`:
+        //    hits the verified resource publisher, leaves calldata and the preceding
+        //    word untouched, preserves active words == 0, and preserves `[+0x58, +0xb0)`.
+        let mut cap_exec = seeded_with_inputs(
+            &program,
+            &[sentinel, U256::from(first_calldata_offset)],
+            &inputs,
+            u64::MAX,
+        );
+        let (cap_entry, cap_body) = trace(
+            &mut cap_exec,
+            &program,
+            ENTRY_PC,
+            program.termination_entry_pcs(),
+            program.instruction_limit(),
+        );
+        assert_eq!(cap_entry, *program.termination_entry_pcs().last().unwrap());
+        let _ = trace(
+            &mut cap_exec,
+            &program,
+            cap_entry,
+            &[EXIT_PC],
+            program.instruction_limit() - cap_body.len() as u64,
+        );
+        assert_eq!(
+            metadata(&mut cap_exec, 0x30),
+            (1u64 << 63) | requested_words
+        );
+        assert_eq!(metadata(&mut cap_exec, 0x38), 0);
+        assert_eq!(
+            read(&mut cap_exec, partition.calldata_base() - 32, 32),
+            [0u8; 32]
+        );
+        assert_eq!(
+            read(&mut cap_exec, partition.calldata_base(), calldata.len()),
+            calldata
+        );
+        assert_eq!(
+            read(
+                &mut cap_exec,
+                METADATA_REGION.start() + GUEST_METADATA_CALLER_OFFSET as u64,
+                0x58,
+            ),
+            encode_frame_inputs_record(&inputs, partition)
+        );
+    }
+}
+
 #[test]
 fn single_verified_image_reuses_across_all_four_frame_inputs_calldata_and_windows() {
     // Combine CALLER, CALLVALUE, CALLDATASIZE, CALLDATALOAD (offsets 0, 32, U256::MAX),
@@ -847,7 +1067,7 @@ fn single_verified_image_reuses_across_all_four_frame_inputs_calldata_and_window
     //   mem[0..32]   = CALLER
     //   mem[32..64]  = CALLVALUE
     //   mem[64..96]  = CALLDATASIZE
-    //   mem[96..128] = CALLDATALOAD(0) ^ CALLDATALOAD(32) ^ CALLDATALOAD(U256::MAX)
+    //   mem[96..128] = CALLDATALOAD(0) + CALLDATALOAD(32) + CALLDATALOAD(U256::MAX)
     //   stack        = [MLOAD(96), GAS]
     //   RETURN(0, 128)
     let mut code = Vec::new();
