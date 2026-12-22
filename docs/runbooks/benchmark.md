@@ -17,21 +17,11 @@ Do not compare their totals as if they were the same workload.
 
 ## JSON stdout
 
-Both benchmark commands require a working `dtc` (Device Tree Compiler) on
-`PATH` for clean JSON capture. From the repository root, check that it starts:
-
-```sh
-command -v dtc && dtc --version
-```
-
-The maintainer reported that the previously observed warning prefix disappeared
-after installing `dtc`. Without `dtc`, ROM initialization in ferrum-rv 0.3.0
-(forked from rvemu 0.0.11) can print device-tree warnings to stdout before the
-JSON report. The command can still exit successfully. Other device-tree file
-or launch errors can reach the same warning path. Validate the entire
-captured stdout as shown below. This behavior is inherited unchanged from the
-v0.2.0 backend.
-[LF-031 reproduction and raw-stream evidence](../../research/lf-031/README.md)
+Starting with `ferrum-rv` 0.3.1, ROM initialization embeds the static DTB and no
+longer requires runtime `dtc` on `PATH` or writes `rvemu.dts` / `rvemu.dtb` to
+the current working directory. Validate the entire captured stdout as shown
+below. Historical `dtc` warning evidence from earlier backend versions is
+preserved in [LF-031 reproduction and raw-stream evidence](../../research/lf-031/README.md).
 
 ## Historical arithmetic benchmarks
 
@@ -127,10 +117,11 @@ has top-level `schema_version`, `experiment`, `backend`, `measurement`,
 `input`, `status`, and `rv64`; `rv64` contains `opcode_body`,
 `guest_termination`, and `total`.
 
-The backend object identifies package `ferrum-rv`, version `0.3.0`, and the
-Cargo-derived identity `ferrum-rv 0.3.0`. Candidate output is captured at
+The backend object identifies package `ferrum-rv`, version `0.3.1`, and the
+Cargo-derived identity `ferrum-rv 0.3.1`. The preserved `ferrum-rv` 0.3.0
+schema v2 capture remains at
 [`runs/rv64-guest-benchmarks-v2.json`](../../runs/rv64-guest-benchmarks-v2.json);
-the frozen v1 guest reports remain unchanged. All 15 statuses are `normal`.
+the frozen v1 guest reports also remain unchanged. All 15 statuses are `normal`.
 Current measurements include guest charging and gas publication. The frozen
 guest report retains its original five singleton and ten frame workloads.
 GAS and PUSH32 capacity measurements have separate release evidence.
@@ -192,7 +183,7 @@ counts remain unchanged. The identity/schema transition is tracked separately.
 
 Never redirect a new benchmark into the canonical artifact path. The following
 commands save both reports in temporary files and parse each complete stdout
-stream. Run from the workspace root with `dtc` and `python3` available. Check
+stream. Run from the workspace root with `python3` available. Check
 both the benchmark and parser exit statuses.
 
 ```sh
@@ -208,11 +199,12 @@ cargo run --frozen -p ferreth-conformance -- bench guest --format json \
 python3 -m json.tool "$capture/guest.stdout"
 ```
 
-Because live output uses schema v2 while the frozen baselines use schema v1,
-do not assert full-payload or byte equality against the frozen v1 files.
-Instead, validate the v2 schema and backend metadata explicitly, compare all
-unchanged measurement fields separately against the frozen v1 baselines, and
-check byte identity against the schema v2 candidate captures:
+Because live output uses schema v2 with `ferrum-rv` `0.3.1` while the frozen
+v1 baselines use schema v1 and the preserved v2 captures record `ferrum-rv`
+`0.3.0`, do not assert full-payload or byte equality against those historical
+files. Instead, validate the v2 schema and backend metadata explicitly and
+compare all unchanged measurement fields separately against the preserved
+baselines:
 
 ```sh
 python3 - "$capture" <<'PY'
@@ -223,8 +215,8 @@ import sys
 capture = Path(sys.argv[1])
 expected_backend = {
     "package": "ferrum-rv",
-    "version": "0.3.0",
-    "identity": "ferrum-rv 0.3.0",
+    "version": "0.3.1",
+    "identity": "ferrum-rv 0.3.1",
 }
 
 arith_v1 = json.loads(Path("runs/rv64-arithmetic.json").read_text())
@@ -272,13 +264,23 @@ assert guest_v2["measurement"] == guest_v1["measurement"]
 assert guest_v2["opcode_guest"] == guest_v1["opcode_guest"]
 assert guest_v2["program_guest"] == guest_v1["program_guest"]
 
-for actual_name, candidate_path in [
+for actual_name, historical_v2_path in [
     ("arithmetic.stdout", "runs/rv64-arithmetic-v2.json"),
     ("guest.stdout", "runs/rv64-guest-benchmarks-v2.json"),
 ]:
-    assert (capture / actual_name).read_bytes() == Path(candidate_path).read_bytes(), actual_name
+    actual_obj = json.loads((capture / actual_name).read_text())
+    hist_obj = json.loads(Path(historical_v2_path).read_text())
+    if "configuration" in actual_obj:
+        assert actual_obj["configuration"]["backend"] == expected_backend
+        assert actual_obj["configuration"]["dependencies"]["ferrum-rv"] == expected_backend["version"]
+        actual_obj["configuration"]["backend"] = hist_obj["configuration"]["backend"]
+        actual_obj["configuration"]["dependencies"]["ferrum-rv"] = hist_obj["configuration"]["dependencies"]["ferrum-rv"]
+    else:
+        assert actual_obj["backend"] == expected_backend
+        actual_obj["backend"] = hist_obj["backend"]
+    assert actual_obj == hist_obj, actual_name
 
-print("v2 metadata, v1 measurement parity, and v2 candidate byte identity verified")
+print("v2 metadata, v1 measurement parity, and historical v2 parity verified")
 PY
 ```
 
@@ -292,7 +294,7 @@ candidate as an approved baseline without explicit authorization.
 
 ## Regression checklist
 
-- [ ] Check `dtc` and validate the complete stdout of both benchmark commands.
+- [ ] Validate the complete stdout of both benchmark commands.
 - [ ] Run the historical arithmetic command and confirm ADD and SUB each pass
       1,012 cases at 34 instructions per case (34,408 total).
 - [ ] Confirm the arithmetic machine-code hashes remain

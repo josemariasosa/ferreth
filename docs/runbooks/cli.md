@@ -150,7 +150,7 @@ See the [EVM Bytecode Disassembler](decode.md) runbook for output details,
 examples, and limitations.
 
 The separate `ferreth-conformance` CLI provides arithmetic and guest benchmarks.
-Check the `dtc` prerequisite before capturing JSON output.
+Validate the complete stdout stream when capturing JSON output.
 [Benchmark stdout requirements](benchmark.md#json-stdout)
 
 ```sh

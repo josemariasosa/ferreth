@@ -570,9 +570,9 @@ mod tests {
         assert_eq!(first.to_json(), second.to_json());
         assert!(first.to_json().starts_with("{\"schema_version\":2,"));
         assert!(first.to_json().contains(
-            "\"backend\":{\"package\":\"ferrum-rv\",\"version\":\"0.3.0\",\"identity\":\"ferrum-rv 0.3.0\"}"
+            "\"backend\":{\"package\":\"ferrum-rv\",\"version\":\"0.3.1\",\"identity\":\"ferrum-rv 0.3.1\"}"
         ));
-        assert!(first.to_json().contains("\"ferrum-rv\":\"0.3.0\""));
+        assert!(first.to_json().contains("\"ferrum-rv\":\"0.3.1\""));
         assert!(first.to_json().contains("\"name\":\"ADD\""));
         assert!(first.to_json().contains("\"name\":\"SUB\""));
         for operation in &first.operations {
@@ -592,7 +592,7 @@ mod tests {
             "{\"schema_version\":2,\"experiment\":\"rv64-guest-instruction-metrics\",\"backend\":"
         ));
         assert!(!first.to_json().contains("\"executor\""));
-        assert!(first.to_json().contains("\"identity\":\"ferrum-rv 0.3.0\""));
+        assert!(first.to_json().contains("\"identity\":\"ferrum-rv 0.3.1\""));
 
         let opcode_totals = first
             .opcode_guest
