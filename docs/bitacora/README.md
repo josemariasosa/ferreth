@@ -10,6 +10,7 @@ The bitácora is our working memory. One file per working day (`YYYY/MM-DD.md` u
 
 ## Entries
 
+- [2026-12-22](2026/12-22.md)
 - [2026-12-20](2026/12-20.md)
 - [2026-12-19](2026/12-19.md)
 - [2026-12-18](2026/12-18.md) · Checkpoint: [English](2026/12-18-checkpoint-en.md) · [Español](2026/12-18-checkpoint-es.md)

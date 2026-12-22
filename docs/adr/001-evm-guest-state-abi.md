@@ -571,6 +571,15 @@ high-end immutable calldata:
   and physical-PC acyclicity. One verified image is reusable across distinct
   `FrameInputs`, calldata contents/lengths, and admissible memory capacities.
 
+The maintainer accepted Frame Inputs Increment 3 at candidate
+`56dd2856cd895fc850296d3836e7ec8c83844d9c` (merged on `main` at
+`405c256bccb90828c861486ba64a40346dd02a2f`, identical tree
+`e3d9b834366620d29a1c6f89e7f41a8f1e5e069d`) following independent **APPROVE**
+with two non-blocking review items (L-1 unwindowed default-partition boundary
+regression, I-1 reuse-test comment fix), resolved in the subsequent test-and-docs
+follow-up PR without modifying production code, ABI, or `Cargo.lock`.
+[Acceptance and follow-up evidence](../bitacora/2026/12-22.md)
+
 ## 7. Error Handling
 
 This ADR does not define a complete production EVM error model. The initial
