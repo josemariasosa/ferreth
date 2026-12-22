@@ -25,8 +25,8 @@ RETURN exposes its exact owned bytes and a distinct success reason.
 [Guest ABI](../../docs/adr/001-evm-guest-state-abi.md) ·
 [Frame metering](../../docs/adr/002-cancun-evm-gas-metering.md)
 
-Native and WASM builds use ferrum-rv 0.3.0 from `ferrum-rv-v0.3.0`
-(`7a2069b466ff19c1dbdf557243cfda69b405e9de`). Native builds select its
+Native and WASM builds use ferrum-rv 0.3.1 from `ferrum-rv-v0.3.1`
+(`bc15c63a2fadc2b9c74c4f42c1807eec948ca644`). Native builds select its
 contiguous headless constructor; WASM builds use its browser UART constructor.
 Both create a fresh executor for each frame. The AUD-002 lifecycle regression
 runs on macOS and Linux.
@@ -98,8 +98,8 @@ Downstream code that imports either helper must migrate before it can compile.
 The `bench --op` command uses the isolated arithmetic differential harness.
 It assembles the routines with `asm-rs`, executes them in ferrum-rv, and compares
 the complete 256-bit result with REVM under Cancun. The baseline measures
-retired RV64 instructions. For machine-readable capture, check `dtc` before
-running the command and validate the complete stdout stream.
+retired RV64 instructions. For machine-readable capture, validate the complete
+stdout stream.
 [Benchmark stdout requirements](../../docs/runbooks/benchmark.md#json-stdout)
 
 ```sh

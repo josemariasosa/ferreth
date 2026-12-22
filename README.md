@@ -130,11 +130,12 @@ those standalone routines.
 The recorded checks used Rust and Cargo 1.98.1 on `aarch64-apple-darwin`.
 Populate a fresh Cargo cache with `cargo fetch --locked`. After dependency
 resolution, build, run and test with `--frozen` and the checked-in `Cargo.lock`.
-Native execution requires `dtc` on `PATH`.
+Native execution embeds the static DTB in `ferrum-rv` and does not require `dtc`
+on `PATH`.
 
-The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv 0.3.0
-from release tag `ferrum-rv-v0.3.0`. The lockfile resolves the tag to commit
-`7a2069b466ff19c1dbdf557243cfda69b405e9de`. Published ferrum-rv release tags
+The compiler uses `alloy-primitives` 1.7.3, `asm-rs` 0.2.0 and ferrum-rv 0.3.1
+from release tag `ferrum-rv-v0.3.1`. The lockfile resolves the tag to commit
+`bc15c63a2fadc2b9c74c4f42c1807eec948ca644`. Published ferrum-rv release tags
 must never be reassigned. The separate
 `ferreth-conformance` crate uses REVM 43.0.3 with `revm-interpreter` 43.0.2 resolved
 in the lockfile. [Lockfile](Cargo.lock) · [Dependency qualification](docs/research/the-hollow.md#ferreth-dependency-qualification)
@@ -166,8 +167,8 @@ Disassemble the EVM bytecode:
 cargo run --frozen -p ferreth-compiler -- decode --bytecode 600560030100
 ```
 
-Run the arithmetic benchmarks with a working `dtc` on `PATH` for JSON
-capture. [Benchmark stdout requirements](docs/runbooks/benchmark.md#json-stdout)
+Run the arithmetic benchmarks for JSON capture.
+[Benchmark stdout requirements](docs/runbooks/benchmark.md#json-stdout)
 
 ```bash
 cargo run --frozen -p ferreth-conformance -- \

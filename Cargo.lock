@@ -1300,8 +1300,8 @@ dependencies = [
 
 [[package]]
 name = "ferrum-rv"
-version = "0.3.0"
-source = "git+https://github.com/josemariasosa/ferrum-rv.git?tag=ferrum-rv-v0.3.0#7a2069b466ff19c1dbdf557243cfda69b405e9de"
+version = "0.3.1"
+source = "git+https://github.com/josemariasosa/ferrum-rv.git?tag=ferrum-rv-v0.3.1#bc15c63a2fadc2b9c74c4f42c1807eec948ca644"
 dependencies = [
  "js-sys",
  "wasm-bindgen",
