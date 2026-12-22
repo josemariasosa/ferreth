@@ -32,7 +32,10 @@ v0.2.1 release hardened the original
 
 ## How It Works
 
-Ferreth uses a single canonical pipeline for supported opcodes. The
+Ferreth uses a single canonical pipeline for supported opcodes that is
+*independently verifiable and fail-fast focused*, deriving final-image
+expectations directly from raw input bytecode and rejecting unsupported
+opcodes or malformed images before execution. The
 [Cancun coverage matrix](docs/opcodes-cancun.md) identifies those opcodes.
 
 ```text

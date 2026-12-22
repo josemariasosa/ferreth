@@ -1172,3 +1172,293 @@ mod mstore;
 
 mod evm_return;
 mod word;
+
+fn p1_bind_forged_frontend(
+    bytecode: &[u8],
+    instructions: &[DecodedInstruction],
+) -> Result<CompiledRv64Program, CompileError> {
+    let fragments = lower_decoded(bytecode, instructions);
+    let ComposedImage {
+        publishers,
+        assembly,
+        image,
+        ..
+    } = compose_image(&fragments).unwrap();
+    bind_program_for_bytecode(&fragments, &publishers, assembly, image, bytecode)
+}
+
+#[test]
+fn p1_w3_rejects_coherent_frontend_misdecoding() {
+    let push = DecodedInstruction::Push {
+        value: U256::from(5),
+        opcode: 0x60,
+        offset: 0,
+    };
+    let mut failures = Vec::new();
+    for (bytecode, instructions) in [
+        (&[0x03][..], &[DecodedInstruction::Add { offset: 0 }][..]),
+        (&[0x60, 5, 0x50][..], &[push][..]),
+        (&[0x60, 5, 0x00][..], &[push][..]),
+    ] {
+        match p1_bind_forged_frontend(bytecode, instructions) {
+            Err(CompileError::Link { description }) => println!("{bytecode:02x?}: {description}"),
+            Ok(program) => failures.push(format!(
+                "{bytecode:02x?}: accepted {} image bytes",
+                program.machine_code().len()
+            )),
+            Err(error) => failures.push(format!("{bytecode:02x?}: unexpected {error:?}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn p1_w4_rejects_push_immediate_as_instruction() {
+    let bytecode = [0x61, 0x01, 0x50];
+    let instructions = [
+        DecodedInstruction::Push {
+            value: U256::ONE,
+            opcode: 0x60,
+            offset: 0,
+        },
+        DecodedInstruction::Pop { offset: 2 },
+    ];
+    match p1_bind_forged_frontend(&bytecode, &instructions) {
+        Err(CompileError::Link { description }) => println!("{description}"),
+        Ok(program) => panic!("accepted {} image bytes", program.machine_code().len()),
+        Err(error) => panic!("unexpected {error:?}"),
+    }
+}
+
+#[test]
+fn p1_production_error_precedence() {
+    let mut oversized = vec![0x52; 1969];
+    oversized.extend([0x60, 0].repeat(4));
+    oversized.extend([0x50; 12]);
+    oversized.push(0);
+    assert_eq!(
+        compile_evm_bytecode(&oversized),
+        Err(CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+            code_end: ENTRY_PC + 262_144 * RV64_INSTRUCTION_SIZE,
+        }))
+    );
+    // Replace the STOP, making the unsupported byte reachable.
+    *oversized.last_mut().unwrap() = 0xfe;
+    assert_eq!(
+        compile_evm_bytecode(&oversized),
+        Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
+            offset: oversized.len() - 1,
+            opcode: 0xfe,
+        }))
+    );
+
+    let mut fragment = stop_fragment();
+    fragment.source = fragment
+        .source
+        .replace("guest_stop:\n", "guest_stop:\n    li t0, 0x12345\n");
+    let fragments = [fragment];
+    let composed = compose_image(&fragments).unwrap();
+    assert_eq!(composed.projected_len, 44);
+    assert_eq!(composed.image.len(), 48);
+    assert_eq!(
+        compose_verified_for_bytecode(&fragments, &[0x00]),
+        Err(verification_error(
+            "unexpected control transfer 0x0040006f at 0x80000008".to_owned()
+        ))
+    );
+}
+
+#[test]
+fn p1_l1_rejects_push_immediate_forgery_with_identical_publisher_inventory() {
+    let push1_one = DecodedInstruction::Push {
+        value: U256::ONE,
+        opcode: 0x60,
+        offset: 0,
+    };
+    let cases = [
+        (
+            &[0x61, 0x01, 0x5f][..],
+            [
+                push1_one,
+                DecodedInstruction::Push {
+                    value: U256::ZERO,
+                    opcode: 0x5f,
+                    offset: 2,
+                },
+            ],
+        ),
+        (
+            &[0x61, 0x01, 0x5a][..],
+            [push1_one, DecodedInstruction::Gas { offset: 2 }],
+        ),
+    ];
+    for (bytecode, forged_instructions) in cases {
+        let canonical_fragments = lower(bytecode).unwrap();
+        let canonical = compose_image(&canonical_fragments).unwrap();
+        let forged_fragments = lower_decoded(bytecode, &forged_instructions);
+        let forged = compose_image(&forged_fragments).unwrap();
+        assert_eq!(
+            forged.publishers, canonical.publishers,
+            "forged fixture for {bytecode:02x?} must share the canonical publisher inventory"
+        );
+        match bind_program_for_bytecode(
+            &forged_fragments,
+            &forged.publishers,
+            forged.assembly,
+            forged.image,
+            bytecode,
+        ) {
+            Err(CompileError::Link { description }) => {
+                assert!(
+                    !description.contains("incorrect publisher count"),
+                    "{bytecode:02x?}: expected rejection past publisher-count check, got: {description}"
+                );
+            }
+            Ok(program) => panic!(
+                "{bytecode:02x?}: accepted {} image bytes",
+                program.machine_code().len()
+            ),
+            Err(error) => panic!("{bytecode:02x?}: unexpected {error:?}"),
+        }
+    }
+}
+
+#[test]
+fn p1_l1_rejects_post_terminal_instruction_forgery() {
+    let push5 = DecodedInstruction::Push {
+        value: U256::from(5),
+        opcode: 0x60,
+        offset: 0,
+    };
+    let cases: [(&[u8], &[DecodedInstruction], bool); 6] = [
+        (
+            &[0x00, 0x01],
+            &[
+                DecodedInstruction::Stop { offset: 0 },
+                DecodedInstruction::Add { offset: 1 },
+            ],
+            false,
+        ),
+        (
+            &[0x00, 0x01],
+            &[DecodedInstruction::Add { offset: 1 }],
+            false,
+        ),
+        (
+            &[0x60, 5, 0x00, 0x5f],
+            &[
+                push5,
+                DecodedInstruction::Stop { offset: 2 },
+                DecodedInstruction::Push {
+                    value: U256::ZERO,
+                    opcode: 0x5f,
+                    offset: 3,
+                },
+            ],
+            true,
+        ),
+        (
+            &[0x60, 5, 0xf3, 0x01],
+            &[
+                push5,
+                DecodedInstruction::Return { offset: 2 },
+                DecodedInstruction::Add { offset: 3 },
+            ],
+            false,
+        ),
+        (
+            &[0x60, 5, 0xf3, 0x01],
+            &[push5, DecodedInstruction::Add { offset: 3 }],
+            false,
+        ),
+        (
+            &[0x60, 5, 0xf3, 0x50],
+            &[
+                push5,
+                DecodedInstruction::Return { offset: 2 },
+                DecodedInstruction::Pop { offset: 3 },
+            ],
+            true,
+        ),
+    ];
+    for (bytecode, forged_instructions, same_inventory) in cases {
+        let canonical = compose_image(&lower(bytecode).unwrap()).unwrap();
+        let forged_fragments = lower_decoded(bytecode, forged_instructions);
+        let forged = compose_image(&forged_fragments).unwrap();
+        if same_inventory {
+            assert_eq!(
+                forged.publishers, canonical.publishers,
+                "forged fixture for {bytecode:02x?} must share the canonical publisher inventory"
+            );
+        }
+        match bind_program_for_bytecode(
+            &forged_fragments,
+            &forged.publishers,
+            forged.assembly,
+            forged.image,
+            bytecode,
+        ) {
+            Err(CompileError::Link { description }) => {
+                if same_inventory {
+                    assert!(
+                        !description.contains("incorrect publisher count"),
+                        "{bytecode:02x?}: expected rejection past publisher-count check, got: {description}"
+                    );
+                }
+            }
+            Ok(program) => panic!(
+                "{bytecode:02x?}: accepted {} image bytes",
+                program.machine_code().len()
+            ),
+            Err(error) => panic!("{bytecode:02x?}: unexpected {error:?}"),
+        }
+    }
+}
+
+#[test]
+fn p1_l1_rejects_truncated_push_alignment_forgery() {
+    let cases = [
+        (
+            &[0x60][..],
+            DecodedInstruction::Push {
+                value: U256::ONE,
+                opcode: 0x60,
+                offset: 0,
+            },
+            "at 0x8000002c",
+        ),
+        (
+            &[0x61, 0x01][..],
+            DecodedInstruction::Push {
+                value: U256::ONE,
+                opcode: 0x61,
+                offset: 0,
+            },
+            "incorrect PUSH2 value",
+        ),
+        (
+            &[0x7f, 0x01][..],
+            DecodedInstruction::Push {
+                value: U256::ONE,
+                opcode: 0x7f,
+                offset: 0,
+            },
+            "incorrect PUSH32 value",
+        ),
+    ];
+    for (bytecode, forged_instruction, expected_fragment) in cases {
+        match p1_bind_forged_frontend(bytecode, &[forged_instruction]) {
+            Err(CompileError::Link { description }) => {
+                assert!(
+                    description.contains(expected_fragment),
+                    "{bytecode:02x?}: expected error containing {expected_fragment:?}, got: {description}"
+                );
+            }
+            Ok(program) => panic!(
+                "{bytecode:02x?}: accepted {} image bytes",
+                program.machine_code().len()
+            ),
+            Err(error) => panic!("{bytecode:02x?}: unexpected {error:?}"),
+        }
+    }
+}
