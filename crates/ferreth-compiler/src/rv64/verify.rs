@@ -6,7 +6,12 @@ mod mload;
 mod mstore;
 mod word;
 
-use crate::{evm::opcodes::push_width, DecodedInstruction, WordOp};
+use crate::WordOp;
+
+#[cfg(test)]
+use crate::DecodedInstruction;
+#[cfg(test)]
+use alloy_primitives::U256;
 
 use super::{
     guest::{
@@ -37,6 +42,7 @@ const STACK_DECREMENT: u32 = 0xfe04_8493; // addi s1, s1, -32
 const LEAF_RETURN: u32 = 0x0000_8067; // jalr zero, 0(ra)
 
 #[derive(Clone, Copy)]
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 pub(crate) enum Fragment {
     MeteredPush0,
     MeteredPush1(u8),
@@ -58,6 +64,7 @@ pub(crate) enum Fragment {
 }
 
 #[derive(Clone, Copy)]
+#[cfg_attr(test, derive(Debug, PartialEq, Eq))]
 pub(crate) enum ArithmeticCore {
     Add,
     Sub,
@@ -174,8 +181,89 @@ pub(crate) struct VerifiedExecutionParts {
     pub partition: FrameMemoryPartition,
 }
 
+// Derive final-image expectations from the original input, independently of
+// the frontend's instruction identities, immediate values and boundaries.
+fn expected_fragments_from_bytecode(bytecode: &[u8]) -> Result<Vec<Fragment>, String> {
+    let mut fragments = Vec::new();
+    let mut pc = 0usize;
+    while pc < bytecode.len() {
+        let offset = pc;
+        let opcode = bytecode[pc];
+        pc += 1;
+        let fragment = match opcode {
+            0x00 => Fragment::Stop,
+            0x01 => Fragment::MeteredArithmetic(ArithmeticCore::Add),
+            0x03 => Fragment::MeteredArithmetic(ArithmeticCore::Sub),
+            0x10 => Fragment::MeteredWord(WordOp::Lt),
+            0x11 => Fragment::MeteredWord(WordOp::Gt),
+            0x12 => Fragment::MeteredWord(WordOp::Slt),
+            0x14 => Fragment::MeteredWord(WordOp::Eq),
+            0x15 => Fragment::MeteredWord(WordOp::Iszero),
+            0x16 => Fragment::MeteredWord(WordOp::And),
+            0x17 => Fragment::MeteredWord(WordOp::Or),
+            0x19 => Fragment::MeteredWord(WordOp::Not),
+            0x1b => Fragment::MeteredWord(WordOp::Shl),
+            0x1c => Fragment::MeteredWord(WordOp::Shr),
+            0x33 => Fragment::Caller,
+            0x34 => Fragment::CallValue,
+            0x35 => Fragment::CallDataLoad,
+            0x36 => Fragment::CallDataSize,
+            0x50 => Fragment::MeteredPop,
+            0x51 => Fragment::Mload,
+            0x52 => Fragment::Mstore,
+            0x5a => Fragment::Gas,
+            0x5f => Fragment::MeteredPush0,
+            0x60 => {
+                let byte = bytecode.get(pc).copied().unwrap_or(0);
+                pc = pc.saturating_add(1);
+                Fragment::MeteredPush1(byte)
+            }
+            0x61..=0x7f => {
+                let width = usize::from(opcode - 0x5f);
+                let tail = &bytecode[pc..];
+                let supplied = width.min(tail.len());
+                let mut expected = [0; 32];
+                expected[32 - width..32 - width + supplied].copy_from_slice(&tail[..supplied]);
+                pc = pc.saturating_add(width);
+                Fragment::MeteredWidePush { width, expected }
+            }
+            0x80..=0x8f => Fragment::MeteredDup(opcode - 0x7f),
+            0x90..=0x9f => Fragment::MeteredSwap(opcode - 0x8f),
+            0xf3 => Fragment::Return,
+            _ => {
+                return Err(format!(
+                    "unsupported opcode 0x{opcode:02x} at byte offset {offset}"
+                ))
+            }
+        };
+        fragments.push(fragment);
+        if matches!(fragment, Fragment::Stop | Fragment::Return) {
+            break;
+        }
+    }
+    Ok(fragments)
+}
+
 impl VerifiedImage {
+    pub(crate) fn from_bytecode(
+        bytes: Vec<u8>,
+        bytecode: &[u8],
+        publisher_pcs: Vec<u64>,
+    ) -> Result<Self, String> {
+        let expected = expected_fragments_from_bytecode(bytecode)?;
+        Self::verify_fragments(bytes, expected.into_iter(), publisher_pcs)
+    }
+
+    #[cfg(test)]
     pub(crate) fn new(
+        bytes: Vec<u8>,
+        fragments: impl Iterator<Item = Fragment> + Clone,
+        publisher_pcs: Vec<u64>,
+    ) -> Result<Self, String> {
+        Self::verify_fragments(bytes, fragments, publisher_pcs)
+    }
+
+    fn verify_fragments(
         bytes: Vec<u8>,
         fragments: impl Iterator<Item = Fragment> + Clone,
         publisher_pcs: Vec<u64>,
@@ -539,29 +627,61 @@ pub(crate) fn verify_declared_transfers(
 }
 
 impl Fragment {
+    #[cfg(test)]
     pub(crate) fn from_decoded(
         instruction: &DecodedInstruction,
         bytecode: &[u8],
     ) -> Result<Self, String> {
+        let check_source = |offset, opcode| {
+            if bytecode.get(offset) == Some(&opcode) {
+                Ok(())
+            } else {
+                Err("decoded instruction does not match source opcode".to_owned())
+            }
+        };
         Ok(match *instruction {
-            DecodedInstruction::Stop { .. } => Self::Stop,
-            DecodedInstruction::Push { opcode: 0x5f, .. } => Self::MeteredPush0,
+            DecodedInstruction::Stop { offset } => {
+                check_source(offset, 0x00)?;
+                Self::Stop
+            }
             DecodedInstruction::Push {
-                opcode: 0x60,
+                value,
+                opcode,
                 offset,
-                ..
-            } => Self::MeteredPush1(bytecode.get(offset + 1).copied().unwrap_or(0)),
-            DecodedInstruction::Push { opcode, offset, .. } => {
-                let width = push_width(opcode).expect("canonical PUSH opcode");
-                let tail = &bytecode[offset + 1..];
+            } => {
+                if !(0x5f..=0x7f).contains(&opcode) {
+                    return Err("decoded PUSH opcode is invalid".to_owned());
+                }
+                check_source(offset, opcode)?;
+                let tail = offset
+                    .checked_add(1)
+                    .and_then(|start| bytecode.get(start..))
+                    .ok_or("decoded PUSH offset is out of bounds")?;
+                let width = usize::from(opcode - 0x5f);
                 let supplied = width.min(tail.len());
                 let mut expected = [0; 32];
                 expected[32 - width..32 - width + supplied].copy_from_slice(&tail[..supplied]);
-                Self::MeteredWidePush { width, expected }
+                if value != U256::from_be_bytes(expected) {
+                    return Err("decoded PUSH value does not match source immediate".to_owned());
+                }
+                match width {
+                    0 => Self::MeteredPush0,
+                    1 => Self::MeteredPush1(expected[31]),
+                    _ => Self::MeteredWidePush { width, expected },
+                }
             }
-            DecodedInstruction::Add { .. } => Self::MeteredArithmetic(ArithmeticCore::Add),
-            DecodedInstruction::Sub { .. } => Self::MeteredArithmetic(ArithmeticCore::Sub),
-            DecodedInstruction::Pop { .. } => Self::MeteredPop,
+            DecodedInstruction::Add { offset } => {
+                check_source(offset, 0x01)?;
+                Self::MeteredArithmetic(ArithmeticCore::Add)
+            }
+            DecodedInstruction::Sub { offset } => {
+                check_source(offset, 0x03)?;
+                Self::MeteredArithmetic(ArithmeticCore::Sub)
+            }
+            DecodedInstruction::Pop { offset } => {
+                check_source(offset, 0x50)?;
+                Self::MeteredPop
+            }
             DecodedInstruction::Word { op, offset } => {
                 if bytecode.get(offset) != Some(&(op as u8)) {
                     return Err("decoded word operation does not match source opcode".to_owned());
@@ -598,15 +718,24 @@ impl Fragment {
                 }
                 Self::MeteredSwap(distance)
             }
-            DecodedInstruction::Gas { .. } => Self::Gas,
+            DecodedInstruction::Gas { offset } => {
+                check_source(offset, 0x5a)?;
+                Self::Gas
+            }
             DecodedInstruction::Mload { offset } => {
                 if bytecode.get(offset) != Some(&0x51) {
                     return Err("decoded MLOAD does not match source opcode".to_owned());
                 }
                 Self::Mload
             }
-            DecodedInstruction::Mstore { .. } => Self::Mstore,
-            DecodedInstruction::Return { .. } => Self::Return,
+            DecodedInstruction::Mstore { offset } => {
+                check_source(offset, 0x52)?;
+                Self::Mstore
+            }
+            DecodedInstruction::Return { offset } => {
+                check_source(offset, 0xf3)?;
+                Self::Return
+            }
             DecodedInstruction::Caller { offset } => {
                 if bytecode.get(offset) != Some(&0x33) {
                     return Err("decoded CALLER does not match source opcode".to_owned());

@@ -1172,3 +1172,98 @@ mod mstore;
 
 mod evm_return;
 mod word;
+
+fn p1_bind_forged_frontend(
+    bytecode: &[u8],
+    instructions: &[DecodedInstruction],
+) -> Result<CompiledRv64Program, CompileError> {
+    let fragments = lower_decoded(bytecode, instructions);
+    let ComposedImage {
+        publishers,
+        assembly,
+        image,
+        ..
+    } = compose_image(&fragments).unwrap();
+    bind_program_for_bytecode(&fragments, &publishers, assembly, image, bytecode)
+}
+
+#[test]
+fn p1_w3_rejects_coherent_frontend_misdecoding() {
+    let push = DecodedInstruction::Push {
+        value: U256::from(5),
+        opcode: 0x60,
+        offset: 0,
+    };
+    let mut failures = Vec::new();
+    for (bytecode, instructions) in [
+        (&[0x03][..], &[DecodedInstruction::Add { offset: 0 }][..]),
+        (&[0x60, 5, 0x50][..], &[push][..]),
+        (&[0x60, 5, 0x00][..], &[push][..]),
+    ] {
+        match p1_bind_forged_frontend(bytecode, instructions) {
+            Err(CompileError::Link { description }) => println!("{bytecode:02x?}: {description}"),
+            Ok(program) => failures.push(format!(
+                "{bytecode:02x?}: accepted {} image bytes",
+                program.machine_code().len()
+            )),
+            Err(error) => failures.push(format!("{bytecode:02x?}: unexpected {error:?}")),
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+#[test]
+fn p1_w4_rejects_push_immediate_as_instruction() {
+    let bytecode = [0x61, 0x01, 0x50];
+    let instructions = [
+        DecodedInstruction::Push {
+            value: U256::ONE,
+            opcode: 0x60,
+            offset: 0,
+        },
+        DecodedInstruction::Pop { offset: 2 },
+    ];
+    match p1_bind_forged_frontend(&bytecode, &instructions) {
+        Err(CompileError::Link { description }) => println!("{description}"),
+        Ok(program) => panic!("accepted {} image bytes", program.machine_code().len()),
+        Err(error) => panic!("unexpected {error:?}"),
+    }
+}
+
+#[test]
+fn p1_production_error_precedence() {
+    let mut oversized = vec![0x52; 1969];
+    oversized.extend([0x60, 0].repeat(4));
+    oversized.extend([0x50; 12]);
+    oversized.push(0);
+    assert_eq!(
+        compile_evm_bytecode(&oversized),
+        Err(CompileError::Layout(LayoutError::CodeOverlapsExitSlot {
+            code_end: ENTRY_PC + 262_144 * RV64_INSTRUCTION_SIZE,
+        }))
+    );
+    // Replace the STOP, making the unsupported byte reachable.
+    *oversized.last_mut().unwrap() = 0xfe;
+    assert_eq!(
+        compile_evm_bytecode(&oversized),
+        Err(CompileError::Decode(DecodeError::UnsupportedOpcode {
+            offset: oversized.len() - 1,
+            opcode: 0xfe,
+        }))
+    );
+
+    let mut fragment = stop_fragment();
+    fragment.source = fragment
+        .source
+        .replace("guest_stop:\n", "guest_stop:\n    li t0, 0x12345\n");
+    let fragments = [fragment];
+    let composed = compose_image(&fragments).unwrap();
+    assert_eq!(composed.projected_len, 44);
+    assert_eq!(composed.image.len(), 48);
+    assert_eq!(
+        compose_verified_for_bytecode(&fragments, &[0x00]),
+        Err(verification_error(
+            "unexpected control transfer 0x0040006f at 0x80000008".to_owned()
+        ))
+    );
+}

@@ -6,18 +6,46 @@ use crate::{
     compiler::{verification_error, CompileError, CompiledRv64Program},
     rv64::{
         memory::{validate_generated_code, ENTRY_PC, RV64_INSTRUCTION_SIZE},
-        verify::{verify_declared_transfers, DeclaredTransfer, Fragment, VerifiedImage},
+        verify::{verify_declared_transfers, DeclaredTransfer, VerifiedImage},
     },
 };
 
 use super::{PublisherRole, SymbolicFragment};
 
+#[cfg(test)]
+use crate::rv64::verify::Fragment;
+
+pub(super) fn bind_program_for_bytecode(
+    fragments: &[SymbolicFragment],
+    publishers: &[PublisherRole],
+    assembly: String,
+    image: AssemblyResult,
+    bytecode: &[u8],
+) -> Result<CompiledRv64Program, CompileError> {
+    bind_with_verifier(fragments, publishers, assembly, image, |bytes, pcs| {
+        VerifiedImage::from_bytecode(bytes, bytecode, pcs)
+    })
+}
+
+#[cfg(test)]
 pub(super) fn bind_program(
     fragments: &[SymbolicFragment],
     publishers: &[PublisherRole],
     assembly: String,
     image: AssemblyResult,
     expected: impl Iterator<Item = Fragment> + Clone,
+) -> Result<CompiledRv64Program, CompileError> {
+    bind_with_verifier(fragments, publishers, assembly, image, |bytes, pcs| {
+        VerifiedImage::new(bytes, expected, pcs)
+    })
+}
+
+fn bind_with_verifier(
+    fragments: &[SymbolicFragment],
+    publishers: &[PublisherRole],
+    assembly: String,
+    image: AssemblyResult,
+    verify: impl FnOnce(Vec<u8>, Vec<u64>) -> Result<VerifiedImage, String>,
 ) -> Result<CompiledRv64Program, CompileError> {
     validate_generated_code(image.base_address(), image.len())?;
     let publisher_pcs = publishers
@@ -75,8 +103,7 @@ pub(super) fn bind_program(
 
     verify_declared_transfers(image.bytes(), normal_pc, &declarations)
         .map_err(verification_error)?;
-    let image = VerifiedImage::new(image.into_bytes(), expected, publisher_pcs)
-        .map_err(verification_error)?;
+    let image = verify(image.into_bytes(), publisher_pcs).map_err(verification_error)?;
     let publisher_pcs = image.publisher_pcs();
 
     let end = ENTRY_PC
