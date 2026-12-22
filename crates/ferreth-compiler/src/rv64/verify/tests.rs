@@ -1338,3 +1338,257 @@ fn p1_raw_image_boundary_rejects_coherent_alternate_images_and_mutations() {
         VerifiedImage::from_bytecode(program.machine_code().to_vec(), MIXED_INPUT, pcs).is_err()
     );
 }
+
+#[test]
+fn p1_l1_raw_boundary_rejects_same_inventory_post_terminal_and_truncated_push_forgeries() {
+    use alloy_primitives::U256;
+
+    // PUSH-immediate forgery sharing identical publisher inventory [Normal, Overflow, OutOfGas].
+    let source = &[0x61, 0x01, 0x5f][..];
+    let alternate = &[0x60, 0x01, 0x5f][..];
+    let canonical = compile_evm_bytecode(source).unwrap();
+    let alt_program = compile_evm_bytecode(alternate).unwrap();
+    assert_eq!(
+        canonical.termination_entry_pcs().len(),
+        alt_program.termination_entry_pcs().len()
+    );
+    let error = VerifiedImage::from_bytecode(
+        alt_program.machine_code().to_vec(),
+        source,
+        alt_program.termination_entry_pcs().to_vec(),
+    )
+    .unwrap_err();
+    assert!(
+        !error.contains("incorrect publisher count"),
+        "expected word/layout rejection past publisher-count check, got: {error}"
+    );
+
+    // Post-terminal instruction forgery against compiled images for STOP and RETURN.
+    for (source, alternate) in [
+        (&[0x00, 0x01][..], &[0x01][..]),
+        (&[0x60, 5, 0xf3, 0x01][..], &[0x60, 5, 0x01][..]),
+    ] {
+        let alt_program = compile_evm_bytecode(alternate).unwrap();
+        assert!(
+            VerifiedImage::from_bytecode(
+                alt_program.machine_code().to_vec(),
+                source,
+                alt_program.termination_entry_pcs().to_vec(),
+            )
+            .is_err(),
+            "source {source:02x?}, alternate {alternate:02x?}"
+        );
+    }
+
+    // Incorrect truncated-PUSH alignment: right-aligned value instead of right-zero-padded.
+    let mut right_aligned_push32 = vec![0x7f];
+    right_aligned_push32.extend([0u8; 31]);
+    right_aligned_push32.push(0x01);
+    for (source, alternate, opcode, expected_error) in [
+        (
+            &[0x61, 0x01][..],
+            &[0x61, 0x00, 0x01][..],
+            0x61u8,
+            "incorrect PUSH2 value",
+        ),
+        (
+            &[0x7f, 0x01][..],
+            right_aligned_push32.as_slice(),
+            0x7fu8,
+            "incorrect PUSH32 value",
+        ),
+    ] {
+        let canonical = compile_evm_bytecode(source).unwrap();
+        let alt_program = compile_evm_bytecode(alternate).unwrap();
+        assert_eq!(
+            canonical.machine_code().len(),
+            alt_program.machine_code().len()
+        );
+        assert_eq!(
+            canonical.termination_entry_pcs(),
+            alt_program.termination_entry_pcs()
+        );
+        let error = VerifiedImage::from_bytecode(
+            alt_program.machine_code().to_vec(),
+            source,
+            alt_program.termination_entry_pcs().to_vec(),
+        )
+        .unwrap_err();
+        assert!(
+            error.contains(expected_error),
+            "source {source:02x?}: expected {expected_error:?}, got: {error}"
+        );
+        assert!(Fragment::from_decoded(
+            &DecodedInstruction::Push {
+                value: U256::ONE,
+                opcode,
+                offset: 0,
+            },
+            source,
+        )
+        .is_err());
+    }
+    assert!(Fragment::from_decoded(
+        &DecodedInstruction::Push {
+            value: U256::ONE,
+            opcode: 0x60,
+            offset: 0,
+        },
+        &[0x60],
+    )
+    .is_err());
+}
+
+#[test]
+fn p1_l1_from_bytecode_rejects_degenerate_inputs_without_panicking() {
+    use crate::rv64::memory::EXIT_PC;
+
+    let mut failures = Vec::new();
+    let mut expect_reject_no_panic =
+        |label: &str, bytes: Vec<u8>, bytecode: &[u8], pcs: Vec<u64>| {
+            let outcome =
+                std::panic::catch_unwind(|| VerifiedImage::from_bytecode(bytes, bytecode, pcs));
+            match outcome {
+                Ok(Err(_)) => (),
+                Ok(Ok(_)) => failures.push(format!("{label}: unexpectedly accepted")),
+                Err(_) => failures.push(format!("{label}: panicked")),
+            }
+        };
+
+    // Empty, unaligned, and oversized image buffers.
+    for (name, bytecode) in [
+        ("eof", &[][..]),
+        ("stop", &[0x00][..]),
+        ("mstore", &[0x52][..]),
+        ("return", &[0xf3][..]),
+        ("invalid", &[0xfe][..]),
+    ] {
+        expect_reject_no_panic(&format!("empty bytes/{name}"), vec![], bytecode, vec![]);
+        expect_reject_no_panic(
+            &format!("empty bytes with pc/{name}"),
+            vec![],
+            bytecode,
+            vec![ENTRY_PC],
+        );
+        for len in [1usize, 2, 3, 5] {
+            expect_reject_no_panic(
+                &format!("unaligned {len}/{name}"),
+                vec![0u8; len],
+                bytecode,
+                vec![ENTRY_PC],
+            );
+        }
+    }
+    let exit_overlap_len = (EXIT_PC - ENTRY_PC) as usize + 4;
+    for len in [exit_overlap_len, exit_overlap_len + 4] {
+        expect_reject_no_panic(
+            &format!("oversized {len}/stop"),
+            vec![0u8; len],
+            &[0x00],
+            vec![ENTRY_PC],
+        );
+        expect_reject_no_panic(
+            &format!("oversized {len}/eof"),
+            vec![0u8; len],
+            &[],
+            vec![ENTRY_PC],
+        );
+    }
+
+    // Valid compiled images paired with degenerate publisher_pcs, truncated/extended bytes,
+    // and unsupported opcodes at offset 0 and non-zero offsets.
+    for (name, bytecode) in [
+        ("eof", &[][..]),
+        ("stop", &[0x00][..]),
+        ("push1", &[0x60, 5][..]),
+        ("mstore", &[0x52][..]),
+        ("return", &[0xf3][..]),
+    ] {
+        let program = compile_evm_bytecode(bytecode).unwrap();
+        let valid_bytes = program.machine_code().to_vec();
+        let valid_pcs = program.termination_entry_pcs().to_vec();
+
+        expect_reject_no_panic(
+            &format!("{name}/empty pcs"),
+            valid_bytes.clone(),
+            bytecode,
+            vec![],
+        );
+        if valid_pcs.len() > 1 {
+            expect_reject_no_panic(
+                &format!("{name}/short pcs by 1"),
+                valid_bytes.clone(),
+                bytecode,
+                valid_pcs[..valid_pcs.len() - 1].to_vec(),
+            );
+            expect_reject_no_panic(
+                &format!("{name}/single pc"),
+                valid_bytes.clone(),
+                bytecode,
+                vec![valid_pcs[0]],
+            );
+        }
+        let mut extra_pcs = valid_pcs.clone();
+        extra_pcs.push(*valid_pcs.last().unwrap());
+        expect_reject_no_panic(
+            &format!("{name}/extra duplicate pc"),
+            valid_bytes.clone(),
+            bytecode,
+            extra_pcs,
+        );
+        for bad_pc in [
+            0u64,
+            ENTRY_PC - 4,
+            ENTRY_PC + 1,
+            ENTRY_PC + 2,
+            EXIT_PC,
+            u64::MAX - 3,
+            u64::MAX,
+        ] {
+            let mut mutated_pcs = valid_pcs.clone();
+            mutated_pcs[0] = bad_pc;
+            expect_reject_no_panic(
+                &format!("{name}/bad pc0 {bad_pc:#x}"),
+                valid_bytes.clone(),
+                bytecode,
+                mutated_pcs,
+            );
+            if valid_pcs.len() > 1 {
+                let mut mutated_last = valid_pcs.clone();
+                *mutated_last.last_mut().unwrap() = bad_pc;
+                expect_reject_no_panic(
+                    &format!("{name}/bad last pc {bad_pc:#x}"),
+                    valid_bytes.clone(),
+                    bytecode,
+                    mutated_last,
+                );
+            }
+        }
+        expect_reject_no_panic(
+            &format!("{name}/truncated image"),
+            valid_bytes[..valid_bytes.len() - 4].to_vec(),
+            bytecode,
+            valid_pcs.clone(),
+        );
+        let mut extended = valid_bytes.clone();
+        extended.extend_from_slice(&NOP.to_le_bytes());
+        expect_reject_no_panic(
+            &format!("{name}/extended image"),
+            extended,
+            bytecode,
+            valid_pcs.clone(),
+        );
+    }
+
+    let stop_program = compile_evm_bytecode(&[0x00]).unwrap();
+    for unsupported in [&[0xfe][..], &[0x60, 0xfe, 0xfe][..], &[0x5f, 0x02][..]] {
+        expect_reject_no_panic(
+            &format!("unsupported {unsupported:02x?}"),
+            stop_program.machine_code().to_vec(),
+            unsupported,
+            stop_program.termination_entry_pcs().to_vec(),
+        );
+    }
+
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
