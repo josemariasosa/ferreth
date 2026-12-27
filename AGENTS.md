@@ -36,7 +36,8 @@ The documentation policy and research template apply to future work. Existing re
 | `docs/adr/` | Architectural decisions and intended contracts |
 | `docs/runbooks/` | Operational procedures |
 | `docs/plans/` | Proposed or approved work sequences and checkpoints |
-| `docs/research/` | Official research, established conclusions, and implications |
+| `docs/research/` | Internal Ferreth investigations, established conclusions, and implications |
+| `docs/references/` | External literature, tools, and associated research notes |
 | `research/` | Experiments, reproduction instructions, fixtures, captures, annexes, and historical investigations |
 | `runs/` | Selected execution captures |
 | `docs/audits/`, `research/audits/` | Audit conclusions and supporting evidence |

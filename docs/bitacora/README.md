@@ -10,6 +10,7 @@ The bitácora is our working memory. One file per working day (`YYYY/MM-DD.md` u
 
 ## Entries
 
+- [2026-12-26](2026/12-26.md)
 - [2026-12-22](2026/12-22.md)
 - [2026-12-20](2026/12-20.md)
 - [2026-12-19](2026/12-19.md)
@@ -33,7 +34,7 @@ The bitácora is our working memory. One file per working day (`YYYY/MM-DD.md` u
 ## The rules of the swamp
 
 - **Self-contained.** Carry forward the context, unfinished work and agreed plans needed to resume.
-- **Memory, not backlog.** Research belongs in `docs/research/`, architectural contracts in `docs/adr/`, and operational procedures in `docs/runbooks/`. Reference rather than duplicate formal artifacts.
+- **Memory, not backlog.** Internal investigations belong in `docs/research/`, external literature and tool notes in `docs/references/`, architectural contracts in `docs/adr/`, and operational procedures in `docs/runbooks/`. Reference rather than duplicate formal artifacts.
 - **Evidence matters.** Distinguish verified observations, hypotheses and untested claims.
 - **Human at the helm.** Bitácora entries are not specifications, accepted ADRs or authorization to implement. Respect pending human checkpoints.
 - **Don't lose things.** Flag stale or superseded work before dropping it.
